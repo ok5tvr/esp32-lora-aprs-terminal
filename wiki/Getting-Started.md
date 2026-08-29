@@ -54,7 +54,7 @@ Open **Settings** and configure:
 For normal Czech LoRa APRS operation, keep the preset:
 
 ```text
-433.775 MHz | BW 125 kHz | SF12 | CR 4/5 | TX 10 dBm
+433.775 MHz | BW 125 kHz | SF12 | CR 4/5 | TX 17 dBm
 ```
 
 Press **Save**. Settings are stored in ESP32 NVS and survive reset and power loss.

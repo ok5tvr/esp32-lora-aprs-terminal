@@ -1,7 +1,7 @@
 # Waveshare ESP32-Touch-LCD-3.5 - LoRa APRS terminal
 
-> Version 2.7.11 adds SmartBeacon profiles for car, bicycle and walking, confirmed start/stop beacons, completed-TX scheduling and APRS-compliant compressed comments.
-> Devices that already use the v2.7.8 A/B partition table can install v2.7.11 through Web OTA. Older single-slot installations must first receive a complete USB upload.
+> Version 2.7.12 adds selectable Europe 300 and Poland 1200 LoRa APRS radio presets. Both presets use the firmware maximum of 17 dBm by default, while the validated Custom profile remains available.
+> Devices that already use the v2.7.8 A/B partition table can install v2.7.12 through Web OTA. Older single-slot installations must first receive a complete USB upload.
 
 
 PlatformIO project for the **classic ESP32-D0WDR2-V3** Waveshare board with:
@@ -22,7 +22,7 @@ This project is **not** for the ESP32-S3 version of the board.
 - Current Sun altitude is displayed in degrees, including negative values below the horizon.
 - Dynamic astronomy values refresh every five minutes, while date or significant position changes force an immediate recalculation.
 
-## Main menu order in version 2.7.11
+## Main menu order in version 2.7.12
 
 1. LoRa APRS
 2. Prijate stanice / Received stations
@@ -111,7 +111,7 @@ LVGL objects are allocated preferentially in the onboard PSRAM. The display draw
 - Tracker settings include an editable 48-character APRS comment and selectable `DIRECT`/`WIDE1-1`/`WIDE2-2` path for scheduled, SmartBeacon and BOOT-button packets
 - firmware name and version displayed on the **Nastaveni** page
 - hardened A/B Web OTA from Settings with a WPA2 access point, progress/status reporting, ESP32 application-image validation and safe abort at `192.168.4.1`
-- touchscreen LoRa profile configuration with default CZE APRS and a validated custom profile stored in NVS
+- touchscreen LoRa profile configuration with Europe 300, Poland 1200 and a validated Custom profile stored in NVS
 - safe SX1278-only reconfiguration after the active TX and central TX queue complete
 - battery-only display brightness and inactivity timeout stored in NVS
 - two-stage battery backlight policy: selected brightness for 30 seconds, then 15 percent, then off at the configured timeout
@@ -176,11 +176,11 @@ survive reset and power loss. Initial defaults are:
 CALL:       OK5TVR-15
 latitude:   49.786333
 longitude:  13.285000
-LoRa:       CZE APRS
+LoRa:       Europe 300 / Poland 1200 / Custom
 frequency:  433.775 MHz
 bandwidth:  125 kHz
 SF / CR:    SF12 / 4/5
-TX power:   10 dBm
+TX power:   17 dBm
 UI language: Cestina
 ```
 
@@ -213,14 +213,20 @@ replies remain unchanged because they are protocol data rather than UI text. New
 logger files use a localized first header line. The built-in Montserrat font currently
 uses ASCII labels, therefore Czech strings are displayed without diacritics.
 
-## LoRa module settings in version 2.4.0
+## LoRa module settings in version 2.7.12
 
 The **Nastaveni** page contains a new **LoRa modul** section. The default
-`CZE APRS` profile is intentionally identical to the previously hard-coded
-configuration:
+`Europe 300` profile is intentionally identical to the previously hard-coded
+European configuration:
 
 ```text
-433.775 MHz | BW 125 kHz | SF12 | CR 4/5 | TX 10 dBm
+433.775 MHz | BW 125 kHz | SF12 | CR 4/5 | TX 17 dBm
+```
+
+The Polish fast profile is:
+
+```text
+434.855 MHz | BW 125 kHz | SF9 | CR 4/7 | TX 17 dBm
 ```
 
 Selecting `Vlastni` enables these controls:

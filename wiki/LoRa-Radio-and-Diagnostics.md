@@ -14,27 +14,27 @@ The LoRa APRS page reports the active radio profile and runtime state, including
 - current TX source
 - radio recovery attempts and results
 
-## Czech APRS profile
+## Fixed LoRa APRS profiles
 
-The default compatible profile is:
+The default **Europe 300** profile is:
 
 ```text
-433.775 MHz
-Bandwidth 125 kHz
-SF12
-CR 4/5
-TX power 10 dBm
-Sync word 0x12
-Explicit header
-Preamble 8
-RadioLib payload CRC disabled
+433.775 MHz | BW 125 kHz | SF12 | CR 4/5 | TX 17 dBm
 ```
+
+The **Poland 1200** profile is:
+
+```text
+434.855 MHz | BW 125 kHz | SF9 | CR 4/7 | TX 17 dBm
+```
+
+Both profiles use sync word `0x12`, explicit header, preamble 8 and disabled RadioLib payload CRC.
 
 The disabled RadioLib payload CRC is intentional for compatibility with the deployed LoRa APRS profile. APRS/TNC2 structure is still validated by the parser.
 
 ## Safe profile changes
 
-A custom profile is stored in NVS. When settings change, the firmware waits until:
+The selected preset or Custom profile is stored in NVS. When settings change, the firmware waits until:
 
 - no transmission is active
 - the central TX queue is empty

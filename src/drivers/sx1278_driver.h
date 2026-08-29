@@ -73,7 +73,7 @@ private:
     SX1278 radio_;
 
     volatile bool interruptFlag_ = false;
-    LoRaProfile::Config config_ = LoRaProfile::czeAprsConfig();
+    LoRaProfile::Config config_ = LoRaProfile::europe300Config();
     Status status_;
     Packet pendingPacket_;
     bool packetAvailable_ = false;

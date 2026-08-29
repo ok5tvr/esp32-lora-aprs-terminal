@@ -9,14 +9,14 @@ The firmware turns the classic Waveshare ESP32-Touch-LCD-3.5 board into a standa
 
 ## Current release
 
-This manual describes firmware **v2.7.11**.
+This manual describes firmware **v2.7.12**.
 
-Version 2.7.11 adds SmartBeacon profiles for car, bicycle and walking, confirmed movement beacons and completed-RF-TX scheduling. The dedicated Beacon page and the A/B Web OTA layout remain available.
+Version 2.7.12 adds selectable **Europe 300** and **Poland 1200** radio presets. Both fixed presets use 17 dBm, while the Custom profile keeps its independently saved RF parameters.
 
 ## Main capabilities
 
-- LoRa APRS reception and transmission on the Czech 433.775 MHz profile
-- Configurable custom LoRa profile
+- LoRa APRS reception and transmission using Europe 300 or Poland 1200 presets
+- Configurable Custom LoRa profile
 - APRS station, object, item and weather decoding
 - D/1-9+/I/? route badges and full DIRECT / VIA DIGI / Internet route analysis
 - APRS text messaging with ACK and retry handling

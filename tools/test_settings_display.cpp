@@ -20,19 +20,19 @@ int main() {
     assert(service.viewState().batteryBrightnessPercent == 70);
     assert(service.viewState().displayTimeoutSeconds == 60);
     assert(service.viewState().uiLanguage == App::UiLanguage::Czech);
-    assert(service.viewState().loraPreset == App::LoRaPreset::CzeAprs);
+    assert(service.viewState().loraPreset == App::LoRaPreset::Europe300);
     assert(near(service.viewState().loraFrequencyMHz, 433.775F));
     assert(near(service.viewState().loraBandwidthKHz, 125.0F));
     assert(service.viewState().loraSpreadingFactor == 12);
     assert(service.viewState().loraCodingRate == 5);
-    assert(service.viewState().loraOutputPowerDbm == 10);
+    assert(service.viewState().loraOutputPowerDbm == 17);
 
     char error[160] = {};
     assert(!service.save(
         "OK5TVR-15", 49.7, 13.3, 5, 60,
         App::UiLanguage::Czech,
         false,
-        App::LoRaPreset::CzeAprs,
+        App::LoRaPreset::Europe300,
         LoRaProfile::FREQUENCY_MHZ,
         LoRaProfile::BANDWIDTH_KHZ,
         LoRaProfile::SPREADING_FACTOR,
@@ -43,7 +43,7 @@ int main() {
         "OK5TVR-15", 49.7, 13.3, 70, 77,
         App::UiLanguage::Czech,
         false,
-        App::LoRaPreset::CzeAprs,
+        App::LoRaPreset::Europe300,
         LoRaProfile::FREQUENCY_MHZ,
         LoRaProfile::BANDWIDTH_KHZ,
         LoRaProfile::SPREADING_FACTOR,
@@ -117,11 +117,33 @@ int main() {
         "OK5TVR-15", 49.7, 13.3, 70, 60,
         App::UiLanguage::Czech,
         false,
-        App::LoRaPreset::CzeAprs,
+        App::LoRaPreset::Poland1200,
+        420.0F, 500.0F, 7, 8, 2,
+        error, sizeof(error)));
+    assert(reloaded.viewState().loraPreset == App::LoRaPreset::Poland1200);
+    assert(near(reloaded.viewState().loraFrequencyMHz, 434.855F));
+    assert(near(reloaded.viewState().loraBandwidthKHz, 125.0F));
+    assert(reloaded.viewState().loraSpreadingFactor == 9);
+    assert(reloaded.viewState().loraCodingRate == 7);
+    assert(reloaded.viewState().loraOutputPowerDbm == 17);
+
+    Services::SettingsService polandReloaded;
+    assert(polandReloaded.begin());
+    assert(polandReloaded.viewState().loraPreset == App::LoRaPreset::Poland1200);
+    assert(near(polandReloaded.viewState().loraFrequencyMHz, 434.855F));
+    assert(polandReloaded.viewState().loraSpreadingFactor == 9);
+    assert(polandReloaded.viewState().loraCodingRate == 7);
+    assert(polandReloaded.viewState().loraOutputPowerDbm == 17);
+
+    assert(reloaded.save(
+        "OK5TVR-15", 49.7, 13.3, 70, 60,
+        App::UiLanguage::Czech,
+        false,
+        App::LoRaPreset::Europe300,
         420.0F, 500.0F, 7, 8, 17,
         error, sizeof(error)));
     assert(reloaded.viewState().uiLanguage == App::UiLanguage::Czech);
-    assert(reloaded.viewState().loraPreset == App::LoRaPreset::CzeAprs);
+    assert(reloaded.viewState().loraPreset == App::LoRaPreset::Europe300);
     assert(near(reloaded.viewState().loraFrequencyMHz, LoRaProfile::FREQUENCY_MHZ));
     assert(near(reloaded.viewState().loraBandwidthKHz, LoRaProfile::BANDWIDTH_KHZ));
     assert(reloaded.viewState().loraSpreadingFactor == LoRaProfile::SPREADING_FACTOR);

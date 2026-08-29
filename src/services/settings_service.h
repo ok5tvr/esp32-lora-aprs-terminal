@@ -48,7 +48,7 @@ public:
         std::uint16_t displayTimeoutSeconds = 60;
         App::UiLanguage uiLanguage = App::UiLanguage::Czech;
         bool otaEnabled = false;
-        App::LoRaPreset loraPreset = App::LoRaPreset::CzeAprs;
+        App::LoRaPreset loraPreset = App::LoRaPreset::Europe300;
         float loraFrequencyMHz = LoRaProfile::FREQUENCY_MHZ;
         float loraBandwidthKHz = LoRaProfile::BANDWIDTH_KHZ;
         std::uint8_t loraSpreadingFactor = LoRaProfile::SPREADING_FACTOR;

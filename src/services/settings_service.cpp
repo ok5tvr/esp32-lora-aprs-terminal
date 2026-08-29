@@ -84,7 +84,7 @@ bool validDisplayTimeout(std::uint16_t value) {
 }
 
 bool validLoRaPreset(std::uint8_t value) {
-    return value <= static_cast<std::uint8_t>(App::LoRaPreset::Custom);
+    return value <= static_cast<std::uint8_t>(App::LoRaPreset::Poland1200);
 }
 
 bool validUiLanguage(std::uint8_t value) {
@@ -105,6 +105,17 @@ LoRaProfile::Config makeLoRaConfig(
     config.codingRate = codingRate;
     config.outputPowerDbm = outputPowerDbm;
     return config;
+}
+
+LoRaProfile::Config configForPreset(App::LoRaPreset preset) {
+    switch (preset) {
+        case App::LoRaPreset::Poland1200:
+            return LoRaProfile::poland1200Config();
+        case App::LoRaPreset::Europe300:
+        case App::LoRaPreset::Custom:
+        default:
+            return LoRaProfile::europe300Config();
+    }
 }
 
 bool validAprsIsRfCallsign(const char* callsign) {
@@ -220,7 +231,7 @@ bool SettingsService::begin() {
     view_.defaultLongitude = AppConfig::DEFAULT_LONGITUDE;
     view_.batteryBrightnessPercent = AppConfig::DISPLAY_DEFAULT_BATTERY_BRIGHTNESS_PERCENT;
     view_.displayTimeoutSeconds = AppConfig::DISPLAY_DEFAULT_TIMEOUT_SECONDS;
-    view_.loraPreset = App::LoRaPreset::CzeAprs;
+    view_.loraPreset = App::LoRaPreset::Europe300;
     view_.loraFrequencyMHz = LoRaProfile::FREQUENCY_MHZ;
     view_.loraBandwidthKHz = LoRaProfile::BANDWIDTH_KHZ;
     view_.loraSpreadingFactor = LoRaProfile::SPREADING_FACTOR;
@@ -290,7 +301,7 @@ bool SettingsService::begin() {
 
     const std::uint8_t storedLoRaPreset = preferences.getUChar(
         KEY_LORA_PRESET,
-        static_cast<std::uint8_t>(App::LoRaPreset::CzeAprs));
+        static_cast<std::uint8_t>(App::LoRaPreset::Europe300));
     if (validLoRaPreset(storedLoRaPreset)) {
         view_.loraPreset = static_cast<App::LoRaPreset>(storedLoRaPreset);
     }
@@ -320,8 +331,21 @@ bool SettingsService::begin() {
             view_.loraCodingRate = storedConfig.codingRate;
             view_.loraOutputPowerDbm = storedConfig.outputPowerDbm;
         } else {
-            view_.loraPreset = App::LoRaPreset::CzeAprs;
+            view_.loraPreset = App::LoRaPreset::Europe300;
+            const LoRaProfile::Config fallback = LoRaProfile::europe300Config();
+            view_.loraFrequencyMHz = fallback.frequencyMHz;
+            view_.loraBandwidthKHz = fallback.bandwidthKHz;
+            view_.loraSpreadingFactor = fallback.spreadingFactor;
+            view_.loraCodingRate = fallback.codingRate;
+            view_.loraOutputPowerDbm = fallback.outputPowerDbm;
         }
+    } else {
+        const LoRaProfile::Config presetConfig = configForPreset(view_.loraPreset);
+        view_.loraFrequencyMHz = presetConfig.frequencyMHz;
+        view_.loraBandwidthKHz = presetConfig.bandwidthKHz;
+        view_.loraSpreadingFactor = presetConfig.spreadingFactor;
+        view_.loraCodingRate = presetConfig.codingRate;
+        view_.loraOutputPowerDbm = presetConfig.outputPowerDbm;
     }
 
     view_.trackerEnabled = preferences.getBool(KEY_TRACKER_ENABLED, false);
@@ -526,13 +550,14 @@ bool SettingsService::save(
         setError(errorText, errorTextCapacity, english ? "Invalid user interface language." : "Neplatny jazyk rozhrani.");
         return false;
     }
-    if (loraPreset != App::LoRaPreset::CzeAprs &&
+    if (loraPreset != App::LoRaPreset::Europe300 &&
+        loraPreset != App::LoRaPreset::Poland1200 &&
         loraPreset != App::LoRaPreset::Custom) {
         setError(errorText, errorTextCapacity, english ? "Invalid LoRa profile." : "Neplatny profil LoRa.");
         return false;
     }
 
-    LoRaProfile::Config loraConfig = LoRaProfile::czeAprsConfig();
+    LoRaProfile::Config loraConfig = configForPreset(loraPreset);
     if (loraPreset == App::LoRaPreset::Custom) {
         loraConfig = makeLoRaConfig(
             loraFrequencyMHz,

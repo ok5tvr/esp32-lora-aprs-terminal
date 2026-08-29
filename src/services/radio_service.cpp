@@ -28,7 +28,7 @@ LoRaProfile::Config configFromSettings(
     config.outputPowerDbm = settings.loraOutputPowerDbm;
     return LoRaProfile::isValidConfig(config)
         ? config
-        : LoRaProfile::czeAprsConfig();
+        : LoRaProfile::europe300Config();
 }
 
 }  // namespace

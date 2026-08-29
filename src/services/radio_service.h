@@ -46,7 +46,7 @@ public:
         float lastRssiDbm = 0.0F;
         float lastSnrDb = 0.0F;
         float lastFrequencyErrorHz = 0.0F;
-        App::LoRaPreset loraPreset = App::LoRaPreset::CzeAprs;
+        App::LoRaPreset loraPreset = App::LoRaPreset::Europe300;
         float loraFrequencyMHz = LoRaProfile::FREQUENCY_MHZ;
         float loraBandwidthKHz = LoRaProfile::BANDWIDTH_KHZ;
         std::uint8_t loraSpreadingFactor = LoRaProfile::SPREADING_FACTOR;
@@ -168,8 +168,8 @@ private:
     float noiseBurstPeakDbm_ = -170.0F;
     std::uint8_t noiseBurstSamples_ = 0;
     bool noiseBurstActive_ = false;
-    LoRaProfile::Config desiredConfig_ = LoRaProfile::czeAprsConfig();
-    App::LoRaPreset desiredPreset_ = App::LoRaPreset::CzeAprs;
+    LoRaProfile::Config desiredConfig_ = LoRaProfile::europe300Config();
+    App::LoRaPreset desiredPreset_ = App::LoRaPreset::Europe300;
     bool configurationPending_ = false;
     std::uint32_t localizationRevision_ = 0;
     NoticeKind noticeKind_ = NoticeKind::NotNeeded;

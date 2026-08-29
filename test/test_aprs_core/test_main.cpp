@@ -1,9 +1,29 @@
 #include <unity.h>
 
 #include <aprs_codec.h>
+#include <lora_profile.h>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+
+void test_lora_fixed_presets() {
+    const LoRaProfile::Config europe = LoRaProfile::europe300Config();
+    TEST_ASSERT_FLOAT_WITHIN(0.001F, 433.775F, europe.frequencyMHz);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 125.0F, europe.bandwidthKHz);
+    TEST_ASSERT_EQUAL_UINT8(12, europe.spreadingFactor);
+    TEST_ASSERT_EQUAL_UINT8(5, europe.codingRate);
+    TEST_ASSERT_EQUAL(17, europe.outputPowerDbm);
+    TEST_ASSERT_TRUE(LoRaProfile::isValidConfig(europe));
+
+    const LoRaProfile::Config poland = LoRaProfile::poland1200Config();
+    TEST_ASSERT_FLOAT_WITHIN(0.001F, 434.855F, poland.frequencyMHz);
+    TEST_ASSERT_FLOAT_WITHIN(0.01F, 125.0F, poland.bandwidthKHz);
+    TEST_ASSERT_EQUAL_UINT8(9, poland.spreadingFactor);
+    TEST_ASSERT_EQUAL_UINT8(7, poland.codingRate);
+    TEST_ASSERT_EQUAL(17, poland.outputPowerDbm);
+    TEST_ASSERT_TRUE(LoRaProfile::isValidConfig(poland));
+}
 
 void test_encode_with_oe_header() {
     std::uint8_t output[64] = {};
@@ -421,6 +441,7 @@ void test_third_party_path_uses_inner_frame() {
 
 int main(int, char**) {
     UNITY_BEGIN();
+    RUN_TEST(test_lora_fixed_presets);
     RUN_TEST(test_encode_with_oe_header);
     RUN_TEST(test_decode_with_oe_header);
     RUN_TEST(test_decode_raw_preserves_mice_binary);

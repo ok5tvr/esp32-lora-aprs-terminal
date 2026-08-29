@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.7.12
+
+- Added `Europe 300` preset: 433.775 MHz, BW125, SF12, CR 4/5.
+- Added `Poland 1200` preset: 434.855 MHz, BW125, SF9, CR 4/7.
+- Both fixed presets now always select the maximum firmware TX power of 17 dBm.
+- New Custom configurations default to 17 dBm; previously saved Custom power remains respected.
+- Preset selector keeps the old NVS numeric value of `Custom` for upgrade compatibility.
+- Radio reconfiguration remains deferred until TX is idle, then restarts RX and clears the old RSSI history.
+- LoRa status now identifies the active profile as `EU300`, `PL1200` or `CUSTOM`.
+
 ## 2.7.11
 
 - Added selectable SmartBeacon profiles for **Car**, **Bicycle** and **Walking** with independent speed thresholds, adaptive intervals, turn sensitivity and confirmed movement transitions.

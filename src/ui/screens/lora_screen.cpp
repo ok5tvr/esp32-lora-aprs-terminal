@@ -12,6 +12,18 @@ namespace Ui {
 namespace LoRaScreen {
 namespace {
 
+const char* presetLabel(App::LoRaPreset preset) {
+    switch (preset) {
+        case App::LoRaPreset::Poland1200:
+            return "PL1200";
+        case App::LoRaPreset::Custom:
+            return App::Localization::text("VLASTNI", "CUSTOM");
+        case App::LoRaPreset::Europe300:
+        default:
+            return "EU300";
+    }
+}
+
 lv_obj_t* stateLabel = nullptr;
 lv_obj_t* paramsLabel = nullptr;
 lv_obj_t* packetLabel = nullptr;
@@ -100,9 +112,7 @@ void update(const Services::RadioService::ViewState& state) {
     lv_label_set_text_fmt(
         paramsLabel,
         "%s | %.3f MHz | BW %.1f | SF%u | CR4/%u | %d dBm%s",
-        state.loraPreset == App::LoRaPreset::CzeAprs
-            ? "CZE"
-            : App::Localization::text("VLASTNI", "CUSTOM"),
+        presetLabel(state.loraPreset),
         static_cast<double>(state.loraFrequencyMHz),
         static_cast<double>(state.loraBandwidthKHz),
         static_cast<unsigned>(state.loraSpreadingFactor),

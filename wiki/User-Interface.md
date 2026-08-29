@@ -2,7 +2,7 @@
 
 ## Main menu
 
-Firmware v2.7.11 uses this menu order:
+Firmware v2.7.12 uses this menu order:
 
 1. LoRa APRS
 2. Received stations

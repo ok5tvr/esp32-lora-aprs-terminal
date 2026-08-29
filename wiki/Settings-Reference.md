@@ -45,15 +45,28 @@ On battery, the display first dims to 15% after 30 seconds. USB operation forces
 
 ## LoRa profile
 
-### CZE APRS preset
+### Europe 300 preset
 
 ```text
 Frequency: 433.775 MHz
 Bandwidth: 125 kHz
 Spreading factor: SF12
 Coding rate: 4/5
-TX power: 10 dBm
+TX power: 17 dBm
 ```
+
+
+### Poland 1200 preset
+
+```text
+Frequency: 434.855 MHz
+Bandwidth: 125 kHz
+Spreading factor: SF9
+Coding rate: 4/7
+TX power: 17 dBm
+```
+
+The preset is intended for the primary Polish 1200 bps LoRa APRS network. Selecting a fixed preset locks the RF fields and always restores 17 dBm. The Custom profile remains editable and keeps a previously saved lower power when selected.
 
 ### Custom profile
 

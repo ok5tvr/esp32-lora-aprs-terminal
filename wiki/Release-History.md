@@ -1,6 +1,6 @@
 # Release History
 
-## v2.7.11
+## v2.7.12
 
 - SmartBeacon profiles for car, bicycle and walking
 - profile-specific speed intervals, turn sensitivity and movement confirmation

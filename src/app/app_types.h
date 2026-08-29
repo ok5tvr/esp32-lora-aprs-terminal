@@ -77,8 +77,10 @@ enum class DigiMode : std::uint8_t {
 };
 
 enum class LoRaPreset : std::uint8_t {
-    CzeAprs = 0,
-    Custom = 1
+    // Values 0 and 1 are kept compatible with firmware <= 2.7.11.
+    Europe300 = 0,
+    Custom = 1,
+    Poland1200 = 2
 };
 
 enum class UiLanguage : std::uint8_t {

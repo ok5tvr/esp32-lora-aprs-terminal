@@ -107,12 +107,42 @@ std::uint16_t indexFromPower(std::int8_t value) {
             return static_cast<std::uint16_t>(index);
         }
     }
-    return 2U;
+    return static_cast<std::uint16_t>(count - 1U);
 }
 
 std::int8_t powerFromIndex(std::uint16_t index) {
     const std::size_t count = sizeof(powerValues) / sizeof(powerValues[0]);
     return index < count ? powerValues[index] : LoRaProfile::OUTPUT_POWER_DBM;
+}
+
+App::LoRaPreset presetFromDropdown(std::uint16_t index) {
+    switch (index) {
+        case 1U:
+            return App::LoRaPreset::Poland1200;
+        case 2U:
+            return App::LoRaPreset::Custom;
+        case 0U:
+        default:
+            return App::LoRaPreset::Europe300;
+    }
+}
+
+std::uint16_t dropdownFromPreset(App::LoRaPreset preset) {
+    switch (preset) {
+        case App::LoRaPreset::Poland1200:
+            return 1U;
+        case App::LoRaPreset::Custom:
+            return 2U;
+        case App::LoRaPreset::Europe300:
+        default:
+            return 0U;
+    }
+}
+
+LoRaProfile::Config configForPreset(App::LoRaPreset preset) {
+    return preset == App::LoRaPreset::Poland1200
+        ? LoRaProfile::poland1200Config()
+        : LoRaProfile::europe300Config();
 }
 
 void updateBrightnessLabel() {
@@ -158,26 +188,27 @@ void setCustomControlsEnabled(bool enabled) {
     }
 }
 
-void loadCzePresetIntoControls() {
-    std::snprintf(frequencyDraft, sizeof(frequencyDraft), "%.3f", LoRaProfile::FREQUENCY_MHZ);
+void loadPresetIntoControls(App::LoRaPreset preset) {
+    const LoRaProfile::Config config = configForPreset(preset);
+    std::snprintf(frequencyDraft, sizeof(frequencyDraft), "%.3f", config.frequencyMHz);
     if (frequencyArea != nullptr) {
         lv_textarea_set_text(frequencyArea, frequencyDraft);
     }
     if (bandwidthDropdown != nullptr) {
-        lv_dropdown_set_selected(bandwidthDropdown, indexFromBandwidth(LoRaProfile::BANDWIDTH_KHZ));
+        lv_dropdown_set_selected(bandwidthDropdown, indexFromBandwidth(config.bandwidthKHz));
     }
     if (spreadingFactorDropdown != nullptr) {
         lv_dropdown_set_selected(
             spreadingFactorDropdown,
-            LoRaProfile::SPREADING_FACTOR - LoRaProfile::MIN_SPREADING_FACTOR);
+            config.spreadingFactor - LoRaProfile::MIN_SPREADING_FACTOR);
     }
     if (codingRateDropdown != nullptr) {
         lv_dropdown_set_selected(
             codingRateDropdown,
-            LoRaProfile::CODING_RATE - LoRaProfile::MIN_CODING_RATE);
+            config.codingRate - LoRaProfile::MIN_CODING_RATE);
     }
     if (powerDropdown != nullptr) {
-        lv_dropdown_set_selected(powerDropdown, indexFromPower(LoRaProfile::OUTPUT_POWER_DBM));
+        lv_dropdown_set_selected(powerDropdown, indexFromPower(config.outputPowerDbm));
     }
 }
 
@@ -185,10 +216,11 @@ void applyPresetSelection(bool loadDefaults) {
     if (loraPresetDropdown == nullptr) {
         return;
     }
-    const bool custom = lv_dropdown_get_selected(loraPresetDropdown) ==
-        static_cast<std::uint16_t>(App::LoRaPreset::Custom);
+    const App::LoRaPreset preset = presetFromDropdown(
+        lv_dropdown_get_selected(loraPresetDropdown));
+    const bool custom = preset == App::LoRaPreset::Custom;
     if (!custom && loadDefaults) {
-        loadCzePresetIntoControls();
+        loadPresetIntoControls(preset);
     }
     setCustomControlsEnabled(custom);
 }
@@ -486,8 +518,10 @@ void create(
     loraPresetDropdown = createDropdownRow(
         card,
         App::Localization::text("Profil", "Profile"),
-        App::Localization::text("CZE APRS\nVlastni", "CZE APRS\nCustom"),
-        static_cast<std::uint16_t>(state.loraPreset),
+        App::Localization::text(
+            "Europe 300\nPolsko 1200\nVlastni",
+            "Europe 300\nPoland 1200\nCustom"),
+        dropdownFromPreset(state.loraPreset),
         371);
     lv_obj_add_event_cb(loraPresetDropdown, profileChanged, LV_EVENT_VALUE_CHANGED, nullptr);
 
@@ -528,8 +562,8 @@ void create(
     lv_label_set_text(
         loraInfo,
         App::Localization::text(
-            "CZE: 433.775 MHz, BW125, SF12, CR4/5, 10 dBm. Sync 0x12 a CRC zustavaji pevne.",
-            "CZE: 433.775 MHz, BW125, SF12, CR4/5, 10 dBm. Sync 0x12 and CRC remain fixed."));
+            "EU300: 433.775/SF12/4-5; PL1200: 434.855/SF9/4-7. Presety pouzivaji 17 dBm.",
+            "EU300: 433.775/SF12/4-5; PL1200: 434.855/SF9/4-7. Presets use 17 dBm."));
     lv_obj_set_width(loraInfo, 420);
     lv_label_set_long_mode(loraInfo, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(loraInfo, &lv_font_montserrat_14, 0);
@@ -644,9 +678,9 @@ void save() {
         return;
     }
 
-    const App::LoRaPreset preset = static_cast<App::LoRaPreset>(
+    const App::LoRaPreset preset = presetFromDropdown(
         lv_dropdown_get_selected(loraPresetDropdown));
-    LoRaProfile::Config config = LoRaProfile::czeAprsConfig();
+    LoRaProfile::Config config = configForPreset(preset);
     if (preset == App::LoRaPreset::Custom) {
         double frequency = 0.0;
         if (!parseNumber(frequencyDraft, frequency)) {

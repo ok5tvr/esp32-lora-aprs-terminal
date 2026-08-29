@@ -6,15 +6,32 @@
 
 namespace LoRaProfile {
 
-// Czech LoRa APRS profile used by the existing network.
-constexpr float FREQUENCY_MHZ = 433.775F;
-constexpr float BANDWIDTH_KHZ = 125.0F;
-constexpr std::uint8_t SPREADING_FACTOR = 12;
-constexpr std::uint8_t CODING_RATE = 5;  // 4/5
+// Maximum output power exposed by this firmware for the SX1278/RA-02.
+constexpr std::int8_t MIN_OUTPUT_POWER_DBM = 2;
+constexpr std::int8_t MAX_OUTPUT_POWER_DBM = 17;
+
+// Europe 300 bps LoRa APRS profile. It remains the default after upgrades.
+constexpr float EUROPE_300_FREQUENCY_MHZ = 433.775F;
+constexpr float EUROPE_300_BANDWIDTH_KHZ = 125.0F;
+constexpr std::uint8_t EUROPE_300_SPREADING_FACTOR = 12;
+constexpr std::uint8_t EUROPE_300_CODING_RATE = 5;  // 4/5
+
+// Poland 1200 bps LoRa APRS profile.
+constexpr float POLAND_1200_FREQUENCY_MHZ = 434.855F;
+constexpr float POLAND_1200_BANDWIDTH_KHZ = 125.0F;
+constexpr std::uint8_t POLAND_1200_SPREADING_FACTOR = 9;
+constexpr std::uint8_t POLAND_1200_CODING_RATE = 7;  // 4/7
+
+// Default aliases used by existing code and as defaults for the Custom editor.
+constexpr float FREQUENCY_MHZ = EUROPE_300_FREQUENCY_MHZ;
+constexpr float BANDWIDTH_KHZ = EUROPE_300_BANDWIDTH_KHZ;
+constexpr std::uint8_t SPREADING_FACTOR = EUROPE_300_SPREADING_FACTOR;
+constexpr std::uint8_t CODING_RATE = EUROPE_300_CODING_RATE;
+constexpr std::int8_t OUTPUT_POWER_DBM = MAX_OUTPUT_POWER_DBM;
+
 constexpr std::uint8_t SYNC_WORD = 0x12;
-constexpr std::int8_t OUTPUT_POWER_DBM = 10;
 constexpr std::uint16_t PREAMBLE_LENGTH = 8;
-constexpr std::uint8_t GAIN = 0;  // Automatic gain control.
+constexpr std::uint8_t GAIN = 0;  // Automatic gain control and LNA boost.
 constexpr std::uint8_t CURRENT_LIMIT_MA = 100;
 constexpr std::uint32_t SPI_FREQUENCY_HZ = 4000000;
 
@@ -27,8 +44,6 @@ constexpr std::uint8_t MIN_SPREADING_FACTOR = 7;
 constexpr std::uint8_t MAX_SPREADING_FACTOR = 12;
 constexpr std::uint8_t MIN_CODING_RATE = 5;
 constexpr std::uint8_t MAX_CODING_RATE = 8;
-constexpr std::int8_t MIN_OUTPUT_POWER_DBM = 2;
-constexpr std::int8_t MAX_OUTPUT_POWER_DBM = 17;
 
 constexpr std::size_t MAX_PACKET_LENGTH = 255;
 
@@ -40,8 +55,29 @@ struct Config {
     std::int8_t outputPowerDbm = OUTPUT_POWER_DBM;
 };
 
+inline Config europe300Config() {
+    Config config;
+    config.frequencyMHz = EUROPE_300_FREQUENCY_MHZ;
+    config.bandwidthKHz = EUROPE_300_BANDWIDTH_KHZ;
+    config.spreadingFactor = EUROPE_300_SPREADING_FACTOR;
+    config.codingRate = EUROPE_300_CODING_RATE;
+    config.outputPowerDbm = MAX_OUTPUT_POWER_DBM;
+    return config;
+}
+
+inline Config poland1200Config() {
+    Config config;
+    config.frequencyMHz = POLAND_1200_FREQUENCY_MHZ;
+    config.bandwidthKHz = POLAND_1200_BANDWIDTH_KHZ;
+    config.spreadingFactor = POLAND_1200_SPREADING_FACTOR;
+    config.codingRate = POLAND_1200_CODING_RATE;
+    config.outputPowerDbm = MAX_OUTPUT_POWER_DBM;
+    return config;
+}
+
+// Source compatibility for external code built against older releases.
 inline Config czeAprsConfig() {
-    return Config{};
+    return europe300Config();
 }
 
 inline bool isSupportedBandwidth(float value) {
