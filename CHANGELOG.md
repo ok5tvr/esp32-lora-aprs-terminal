@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.8.1-dev (experimental)
+
+- Radiosonde dashboard, RS41 scan, signal history, navigation and CSV logging.
+- Physical RF validation still required; no online SondeHub or weather-model landing prediction yet.
+
 ## 2.7.12
 
 - Added `Europe 300` preset: 433.775 MHz, BW125, SF12, CR 4/5.

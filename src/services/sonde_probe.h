@@ -1,7 +1,18 @@
 #pragma once
 #include <cstdint>
+#include <cstddef>
 #include "sonde/third_party/rs41.h"
 namespace Sonde {
-struct ProbeState {bool ready=false;uint32_t frequency=403500,frames=0,drops=0,valid=0,invalid=0,lastValidAt=0;float rssi=-170,temperature=0;bool temperatureValid=false;Rs41Result last{};};
+constexpr size_t TrackCapacity=64,SignalCapacity=48;
+struct TrackPoint {double lat=0,lon=0,alt=0,vertical=0;uint32_t at=0;};
+struct ProbeState {bool ready=false;uint32_t frequency=403500,frames=0,drops=0,valid=0,invalid=0,lastValidAt=0;float rssi=-170,temperature=0;bool temperatureValid=false;Rs41Result last{};
+bool scanning=false,scanLocked=false,inverted=false,logging=false,logError=false;
+TrackPoint track[TrackCapacity]{};size_t trackCount=0;uint32_t trackRevision=0;
+float signal[SignalCapacity]{};size_t signalCount=0;
+};
 void beginProbe();void updateProbe();void stopProbe();void tuneProbe(int delta);const ProbeState& probeState();
+void toggleScan();void togglePolarity();void toggleLogging();
+#ifndef SONDE_PROBE
+void serviceLog();
+#endif
 }
