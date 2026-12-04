@@ -21,6 +21,7 @@ constexpr MenuItem ITEMS_CZECH[ITEM_COUNT] = {
     {"Diagnostika", "Historie aktualniho RSSI na LoRa frekvenci.", ScreenId::Diagnostics},
     {"Napajeni", "AXP2101: baterie, USB-C, nabijeni a dlouhodoba historie.", ScreenId::Power},
     {"Radiosondy", "RS41 FSK prijem a telemetrie.", ScreenId::Radiosonde},
+    {"RF teplomery", "433.92 MHz OOK teplota a vlhkost.", ScreenId::RfTh},
     {"Nastaveni", "CALL, poloha, displej, jazyk a LoRa profil.", ScreenId::Settings}
 };
 
@@ -39,6 +40,7 @@ constexpr MenuItem ITEMS_ENGLISH[ITEM_COUNT] = {
     {"Diagnostics", "Current RSSI history on the LoRa frequency.", ScreenId::Diagnostics},
     {"Power", "AXP2101 battery, USB-C, charging and long-term history.", ScreenId::Power},
     {"Radiosondes", "RS41 FSK reception and telemetry.", ScreenId::Radiosonde},
+    {"RF TH sensors", "433.92 MHz OOK temperature and humidity.", ScreenId::RfTh},
     {"Settings", "Callsign, position, display, language and LoRa profile.", ScreenId::Settings}
 };
 

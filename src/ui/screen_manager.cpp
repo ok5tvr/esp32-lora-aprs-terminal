@@ -1,3 +1,4 @@
+#include "ui/screens/rf_th_screen.h"
 #include "ui/screens/sonde_screen.h"
 #include "ui/screen_manager.h"
 
@@ -219,6 +220,8 @@ void ScreenManager::update(
                 digiIgateState,
                 unreadMessageCount_,
                 newStationCount_));
+    } else if (currentScreen_ == App::ScreenId::RfTh) {
+        RfThScreen::update();
     } else if (currentScreen_ == App::ScreenId::Radiosonde) {
         SondeScreen::update(reference, mapState);
     } else if (currentScreen_ == App::ScreenId::LoRaStatus) {
@@ -341,6 +344,7 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
         return;
     }
 
+    if(currentScreen_==App::ScreenId::RfTh){RfThScreen::navigate(action,commandHandler_,commandContext_);return;}
     if(currentScreen_==App::ScreenId::Radiosonde){
         SondeScreen::navigate(action,commandHandler_,commandContext_);
         return;
@@ -496,6 +500,8 @@ void ScreenManager::show(App::ScreenId screen) {
                 digiIgateState_,
                 unreadMessageCount_,
                 newStationCount_));
+    } else if (screen == App::ScreenId::RfTh) {
+        RfThScreen::create();
     } else if (screen == App::ScreenId::Radiosonde) {
         SondeScreen::create();
     } else if (screen == App::ScreenId::LoRaStatus) {
