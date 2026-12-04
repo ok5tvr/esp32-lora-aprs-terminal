@@ -1,3 +1,4 @@
+#include "services/sonde_probe.h"
 #include "app/app_controller.h"
 
 #include <Arduino.h>
@@ -157,7 +158,9 @@ void AppController::update() {
         gps_.update(now);
     }
     time_.update(now, gps_.viewState());
-    if (AppConfig::ENABLE_LORA) {
+    if(radio_.sondeActive() && screens_.currentScreen()!=ScreenId::Radiosonde){Sonde::stopProbe();radio_.resumeFromSonde();}
+    if(radio_.sondeActive())Sonde::updateProbe();
+    else if (AppConfig::ENABLE_LORA) {
         radio_.update(now, settings_.viewState());
     }
     // Run after DIGI/iGate networking so OTA can restore AP+STA mode if the
@@ -176,11 +179,11 @@ void AppController::update() {
     }
 
     const bool bootBeaconRequested = buttons_.consumeBootClick();
-    if (bootBeaconRequested) {
+    if (bootBeaconRequested && !radio_.sondeActive()) {
         tracker_.requestImmediateBeacon(now);
     }
 
-    tracker_.update(now, settings_.viewState(), gps_.viewState(), radio_);
+    if(!radio_.sondeActive())tracker_.update(now, settings_.viewState(), gps_.viewState(), radio_);
     trail_.update(now, settings_.viewState().trailEnabled, gps_.viewState());
     updateReferencePosition();
     astronomy_.update(
@@ -650,6 +653,13 @@ bool AppController::sendMessage(
 }
 
 void AppController::handleCommand(Command command) {
+    if(command==Command::SondeToggle){
+        if(radio_.sondeActive()){Sonde::stopProbe();radio_.resumeFromSonde();}
+        else if(radio_.suspendForSonde()){Sonde::beginProbe();if(!Sonde::probeState().ready){Sonde::stopProbe();radio_.resumeFromSonde();}}
+        return;
+    }
+    if(command==Command::SondeUp){if(radio_.sondeActive())Sonde::tuneProbe(10);return;}
+    if(command==Command::SondeDown){if(radio_.sondeActive())Sonde::tuneProbe(-10);return;}
     if (command == Command::SendTestPacket) {
         if (!radio_.viewState().initialized) {
             screens_.setMessage(Localization::text(

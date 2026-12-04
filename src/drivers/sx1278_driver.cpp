@@ -127,6 +127,16 @@ bool Sx1278Driver::reconfigure(const LoRaProfile::Config& config) {
     return ready;
 }
 
+bool Sx1278Driver::suspend(){
+    if(status_.mode==Mode::Transmitting)return false;
+    radio_.clearPacketReceivedAction();
+    radio_.clearPacketSentAction();
+    radio_.standby();
+    interruptAction_=InterruptAction::None;
+    interruptFlag_=false;packetAvailable_=false;
+    status_.initialized=false;status_.mode=Mode::Offline;
+    spi_.end();return true;
+}
 bool Sx1278Driver::recover() {
     const Status previous = status_;
     const bool ready = initialize();

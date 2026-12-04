@@ -77,6 +77,9 @@ public:
     };
 
     bool begin(const SettingsService::ViewState& settings);
+    bool suspendForSonde();
+    void resumeFromSonde();
+    bool sondeActive() const {return sondeActive_;}
     void requestConfiguration(const SettingsService::ViewState& settings);
     void update(
         std::uint32_t now,
@@ -147,6 +150,7 @@ private:
     void onTransmissionCompleted(const TxQueue::Item& item, std::uint32_t now);
     void onTransmissionFailed(const TxQueue::Item& item, std::uint32_t now);
 
+    bool sondeActive_=false;
     Drivers::Sx1278Driver driver_;
     StationStore stationStore_;
     WeatherStore weatherStore_;

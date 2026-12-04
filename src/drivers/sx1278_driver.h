@@ -49,6 +49,7 @@ public:
     bool begin(const LoRaProfile::Config& config);
     bool reconfigure(const LoRaProfile::Config& config);
     bool recover();
+    bool suspend();
     void update(std::uint32_t now);
     bool startTransmit(const std::uint8_t* data, std::size_t length, std::uint32_t now);
     bool takePacket(Packet& packet);

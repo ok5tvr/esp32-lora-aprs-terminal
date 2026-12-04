@@ -20,6 +20,7 @@ constexpr MenuItem ITEMS_CZECH[ITEM_COUNT] = {
     {"Astronomie", "Vychod a zapad Slunce a Mesice, faze Mesice.", ScreenId::Astronomy},
     {"Diagnostika", "Historie aktualniho RSSI na LoRa frekvenci.", ScreenId::Diagnostics},
     {"Napajeni", "AXP2101: baterie, USB-C, nabijeni a dlouhodoba historie.", ScreenId::Power},
+    {"Radiosondy", "RS41 FSK prijem a telemetrie.", ScreenId::Radiosonde},
     {"Nastaveni", "CALL, poloha, displej, jazyk a LoRa profil.", ScreenId::Settings}
 };
 
@@ -37,6 +38,7 @@ constexpr MenuItem ITEMS_ENGLISH[ITEM_COUNT] = {
     {"Astronomy", "Sunrise, sunset, moonrise, moonset and Moon phase.", ScreenId::Astronomy},
     {"Diagnostics", "Current RSSI history on the LoRa frequency.", ScreenId::Diagnostics},
     {"Power", "AXP2101 battery, USB-C, charging and long-term history.", ScreenId::Power},
+    {"Radiosondes", "RS41 FSK reception and telemetry.", ScreenId::Radiosonde},
     {"Settings", "Callsign, position, display, language and LoRa profile.", ScreenId::Settings}
 };
 

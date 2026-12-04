@@ -24,7 +24,8 @@ enum class ScreenId : std::uint8_t {
     Trail,
     Power,
     DigiIgate,
-    Settings
+    Settings,
+    Radiosonde
 };
 
 enum class NavigationAction : std::uint8_t {
@@ -40,7 +41,10 @@ enum class Command : std::uint8_t {
     ToggleTrailPause,
     MapZoomIn,
     MapZoomOut,
-    MapRecenter
+    MapRecenter,
+    SondeToggle,
+    SondeUp,
+    SondeDown
 };
 
 enum class TrackerPositionSource : std::uint8_t {

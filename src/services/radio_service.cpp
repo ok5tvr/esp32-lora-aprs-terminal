@@ -76,6 +76,19 @@ bool RadioService::begin(const SettingsService::ViewState& settings) {
     return ready;
 }
 
+bool RadioService::suspendForSonde(){
+    if(sondeActive_)return true;
+    if(activeTxValid_ || txQueue_.stats().depth || driver_.status().mode==Drivers::Sx1278Driver::Mode::Transmitting)return false;
+    if(!driver_.suspend())return false;
+    sondeActive_=true;refreshDriverStatus();return true;
+}
+void RadioService::resumeFromSonde(){
+    if(!sondeActive_)return;
+    sondeActive_=false;
+    driver_.reconfigure(desiredConfig_);
+    configurationPending_=false;
+    updateConfigurationView();refreshDriverStatus();resetNoiseHistory(millis());
+}
 void RadioService::requestConfiguration(
     const SettingsService::ViewState& settings) {
 
@@ -114,6 +127,7 @@ void RadioService::update(
     std::uint32_t now,
     const SettingsService::ViewState& settings) {
 
+    if(sondeActive_)return;
     if (localizationRevision_ != App::Localization::revision()) {
         localizationRevision_ = App::Localization::revision();
         refreshLocalizedNotice();
@@ -480,7 +494,7 @@ bool RadioService::enqueueTnc2Bytes(
     const char* tagId,
     std::uint32_t* sequenceOut) {
 
-    if (frame == nullptr || frameLength == 0) {
+    if (sondeActive_ || frame == nullptr || frameLength == 0) {
         return false;
     }
     const std::size_t headerLength = AppConfig::ENABLE_OE_LORA_APRS_HEADER
@@ -533,6 +547,7 @@ bool RadioService::queueMessage(
     char* errorText,
     std::size_t errorTextCapacity) {
 
+    if(sondeActive_)return false;
     return messageStore_.queueOutgoing(
         recipient,
         text,
