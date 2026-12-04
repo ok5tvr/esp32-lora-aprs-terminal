@@ -1,0 +1,109 @@
+#ifdef SONDE_PROBE
+#include <Arduino.h>
+#include <SPI.h>
+#include <cstdlib>
+#include "board_pins.h"
+#include "sonde_capture_core.h"
+#include "services/sonde_probe.h"
+namespace Sonde {
+namespace {
+SPIClass spi(HSPI);
+SPISettings settings(1000000, MSBFIRST, SPI_MODE0);
+Capture capture;
+uint32_t frequency=403500, start=0, lastReport=0, frames=0, drops=0;
+bool active=false, ready=false, inverted=false;
+char command[24]{};
+size_t commandLen=0;
+bool commandOverflow=false;
+uint8_t readReg(uint8_t address){
+    spi.beginTransaction(settings);digitalWrite(BoardPins::LORA_CS,LOW);
+    spi.transfer(address&0x7f);uint8_t value=spi.transfer(0);
+    digitalWrite(BoardPins::LORA_CS,HIGH);spi.endTransaction();return value;
+}
+void writeReg(uint8_t address,uint8_t value){
+    spi.beginTransaction(settings);digitalWrite(BoardPins::LORA_CS,LOW);
+    spi.transfer(address|0x80);spi.transfer(value);
+    digitalWrite(BoardPins::LORA_CS,HIGH);spi.endTransaction();
+}
+void arm(){
+    writeReg(0x01,0x09); // FSK LF standby; never TX
+    writeReg(0x3f,0x10); // clear FIFO overrun / FIFO
+    capture.reset();active=false;
+    writeReg(0x01,0x0d); // FSK LF continuous receive
+}
+void configure(){
+    writeReg(0x01,0x08);delay(2);
+    writeReg(0x01,0x09);delay(2);
+    const uint32_t f=frf(frequency);
+    writeReg(0x06,uint8_t(f>>16));writeReg(0x07,uint8_t(f>>8));writeReg(0x08,uint8_t(f));
+    writeReg(0x02,0x1a);writeReg(0x03,0x0b); // 4800 bit/s
+    writeReg(0x04,0);writeReg(0x05,39); // 2.4 kHz deviation
+    writeReg(0x0d,0x1e); // AFC/AGC, preamble trigger
+    writeReg(0x12,0x0c);writeReg(0x13,0x0b); // 25 kHz RX, 50 kHz AFC
+    writeReg(0x1f,0xaa);
+    writeReg(0x27,0x17); // eight-byte sync, automatic restart disabled
+    constexpr uint8_t sync[]={0x08,0x6d,0x53,0x88,0x44,0x69,0x48,0x1f};
+    for(size_t i=0;i<8;i++)writeReg(0x28+i,inverted?uint8_t(~sync[i]):sync[i]);
+    writeReg(0x30,0x00); // fixed length; no hardware CRC or whitening
+    writeReg(0x31,0x41);writeReg(0x32,0x38); // 312 bytes (after sync)
+    writeReg(0x35,31); // FIFO threshold 32 bytes
+    arm();
+    Serial.printf("RX %lu kHz polarity=%s\n",(unsigned long)frequency,inverted?"inverted":"normal");
+}
+void handleCommand(){
+    command[commandLen]=0;
+    if(commandOverflow){Serial.println("ERR command too long");return;}
+    if(commandLen==1&&command[0]=='i'){inverted=!inverted;configure();return;}
+    if(commandLen<3||command[0]!='f'||command[1]!=' '){Serial.println("Use f 403500 or i");return;}
+    char* end=nullptr;unsigned long f=strtoul(command+2,&end,10);
+    if(end==command+2||*end||f<400000||f>406000){Serial.println("ERR frequency 400000..406000 kHz");return;}
+    frequency=uint32_t(f);configure();
+}
+void emit(){
+    ++frames;
+    Serial.printf("RS41_CANDIDATE %lu kHz RSSI %.1f bytes=%u RAW=",
+        (unsigned long)frequency,-0.5f*readReg(0x11),unsigned(capture.used));
+    for(size_t i=0;i<capture.used;i++)Serial.printf("%02X",inverted?uint8_t(~capture.bytes[i]):capture.bytes[i]);
+    Serial.println();
+}
+}
+void beginProbe(){
+    Serial.begin(115200);
+    pinMode(BoardPins::LORA_CS,OUTPUT);digitalWrite(BoardPins::LORA_CS,HIGH);
+    pinMode(BoardPins::LORA_RESET,OUTPUT);digitalWrite(BoardPins::LORA_RESET,LOW);
+    delay(2);digitalWrite(BoardPins::LORA_RESET,HIGH);delay(10);
+    spi.begin(BoardPins::LORA_SCLK,BoardPins::LORA_MISO,BoardPins::LORA_MOSI,BoardPins::LORA_CS);
+    ready=readReg(0x42)==0x12;
+    if(!ready){Serial.println("ERR SX1278 version; probe disabled");return;}
+    Serial.println("RS41 RX-only experimental probe; f 403500 / i; no APRS");
+    configure();
+}
+void updateProbe(){
+    if(!ready){delay(100);return;}
+    uint32_t now=millis();
+    uint8_t flags=readReg(0x3f);
+    if(flags&0x10){++drops;arm();return;}
+    if(!active&&((readReg(0x3e)&1)||(flags&0x24))){active=true;start=now;}
+    while((flags&0x20)&&capture.used+FifoChunk<=PayloadBytes){
+        for(size_t i=0;i<FifoChunk;i++)capture.append(readReg(0x00));
+        flags=readReg(0x3f);
+        if(flags&0x10){++drops;arm();return;}
+    }
+    if(flags&0x04){
+        while(!(readReg(0x3f)&0x40)&&!capture.complete())capture.append(readReg(0x00));
+        if(capture.complete())emit();else ++drops;
+        arm();
+    }else if(active&&timedOut(now,start)){++drops;arm();}
+    if(!active){
+        while(Serial.available()){
+            char c=char(Serial.read());
+            if(c=='\r'||c=='\n'){if(commandLen||commandOverflow)handleCommand();commandLen=0;commandOverflow=false;}
+            else if(commandLen<sizeof(command)-1)command[commandLen++]=c;
+            else commandOverflow=true;
+        }
+        if(uint32_t(now-lastReport)>=2000){lastReport=now;Serial.printf("RSSI %.1f dBm frames=%lu drops=%lu\n",-0.5f*readReg(0x11),(unsigned long)frames,(unsigned long)drops);}
+    }
+    delay(1);
+}
+}
+#endif

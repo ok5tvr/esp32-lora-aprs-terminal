@@ -1,0 +1,27 @@
+name: Radiosonde probe CI
+on:
+  push:
+    branches: [feature/radiosonde-v2.8.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_sonde_capture.cpp -o /tmp/test-sonde && /tmp/test-sonde
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install platformio
+      - run: pio run -e waveshare-esp32-sonde-probe
+      - run: pio run -e waveshare-esp32-release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonde-probe
+          path: .pio/build/waveshare-esp32-sonde-probe/firmware.bin
