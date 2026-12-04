@@ -7,6 +7,7 @@
 #include "sonde/third_party/rs_ecc.h"
 #include <cstring>
 #include <cmath>
+#include <new>
 #ifndef SONDE_PROBE
 #include <SD.h>
 #include "drivers/sd_card_driver.h"
@@ -113,7 +114,7 @@ void serviceLog(){
 #endif
 }
 void beginProbe(){
-    state=ProbeState{};frames=drops=0;trackId[0]=0;lastTrackAt=lastSignalAt=0;scanRequested=false;
+    state.~ProbeState();new (&state) ProbeState{};frames=drops=0;trackId[0]=0;lastTrackAt=lastSignalAt=0;scanRequested=false;
 #ifndef SONDE_PROBE
     loggedRevision=0;
 #endif
@@ -169,4 +170,15 @@ void updateProbe(){
     }
 #endif
 }
+#ifndef SONDE_PROBE
+void serviceLog(){
+    if(!ready||!state.logging||active||!state.trackCount||loggedRevision==state.trackRevision)return;
+    if(!Drivers::SdCard::status().mounted){state.logError=true;return;}
+    char path[48];char id[16]{};for(size_t i=0;i<sizeof(id)-1&&trackId[i];i++){char c=trackId[i];id[i]=((c>='A'&&c<='Z')||(c>='0'&&c<='9'))?c:'_';}
+    if(!SD.exists("/SONDE"))SD.mkdir("/SONDE");snprintf(path,sizeof(path),"/SONDE/%s.csv",id);
+    File file=SD.open(path,FILE_APPEND);if(!file){state.logError=true;return;}
+    if(!file.size())file.println("uptime_ms,lat,lon,alt_m,vertical_ms,frequency_khz");
+    const auto& t=state.track[state.trackCount-1];size_t n=file.printf("%lu,%.6f,%.6f,%.1f,%.2f,%lu\n",(unsigned long)t.at,t.lat,t.lon,t.alt,t.vertical,(unsigned long)frequency);file.close();state.logError=n==0;if(n)loggedRevision=state.trackRevision;
+}
+#endif
 }

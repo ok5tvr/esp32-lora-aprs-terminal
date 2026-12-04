@@ -1,3 +1,4 @@
+#include "ui/screens/sonde_screen.h"
 #include "services/sonde_probe.h"
 #include "app/app_controller.h"
 
@@ -199,10 +200,11 @@ void AppController::update() {
         time_.viewState().utcMinute,
         time_.viewState().utcSecond,
         referencePosition_);
-    map_.update(
-        now,
-        screens_.currentScreen() == App::ScreenId::Map,
-        referencePosition_);
+    const bool sondeMap=screens_.currentScreen()==ScreenId::Radiosonde&&Ui::SondeScreen::mapActive();
+    auto mapReference=referencePosition_;
+    if(sondeMap&&Sonde::probeState().last.gpsValid){const auto& s=Sonde::probeState();mapReference.valid=true;mapReference.fromGps=false;mapReference.latitude=s.last.lat;mapReference.longitude=s.last.lon;mapReference.revision=s.trackRevision+0x80000000U;}
+    map_.update(now,screens_.currentScreen()==ScreenId::Map||sondeMap,mapReference);
+    if(radio_.sondeActive())Sonde::serviceLog();
 
     diagnostics_.update(now);
 

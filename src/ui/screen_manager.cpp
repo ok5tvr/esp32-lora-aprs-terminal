@@ -220,7 +220,7 @@ void ScreenManager::update(
                 unreadMessageCount_,
                 newStationCount_));
     } else if (currentScreen_ == App::ScreenId::Radiosonde) {
-        SondeScreen::update();
+        SondeScreen::update(reference, mapState);
     } else if (currentScreen_ == App::ScreenId::LoRaStatus) {
         LoRaScreen::update(radioState);
     } else if (currentScreen_ == App::ScreenId::Diagnostics) {
@@ -327,6 +327,7 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
         return;
     }
 
+    if(currentScreen_==App::ScreenId::Radiosonde && action==App::NavigationAction::Back && SondeScreen::back())return;
     if (action == App::NavigationAction::Back) {
         if (currentScreen_ == App::ScreenId::StationNavigation) {
             show(App::ScreenId::StationDetail);
@@ -341,7 +342,7 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
     }
 
     if(currentScreen_==App::ScreenId::Radiosonde){
-        if(commandHandler_){if(action==App::NavigationAction::Confirm)commandHandler_(App::Command::SondeToggle,commandContext_);else if(action==App::NavigationAction::Up)commandHandler_(App::Command::SondeUp,commandContext_);else if(action==App::NavigationAction::Down)commandHandler_(App::Command::SondeDown,commandContext_);}
+        SondeScreen::navigate(action,commandHandler_,commandContext_);
         return;
     }
     if (currentScreen_ == App::ScreenId::LoRaStatus &&
