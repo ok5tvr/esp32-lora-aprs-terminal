@@ -3,3 +3,5 @@ RX only, 433.920 MHz, existing HSPI wiring, no DIO2. SX1278 packet mode unlimite
 Initial protocol families: Nexus (Solight TE82S, TFA 30.3209, compatible sensors), Rubicson CRC family (TFA 30.3197; EMOS E0107T / Solight TE44 family candidates), Prologue/ThermoPro TX2 (ambiguous battery polarity, not reported). PPM only; other Auriol/Bresser/EMOS models not yet implemented. Repeated identical rows required. No claim of actual market prevalence or RF validation.
 Protocol references: https://github.com/merbanan/rtl_433/tree/master/src/devices (nexus.c, rubicson.c, prologue.c, thermopro_tx2.c). Independent compact decoder based on documented field layouts. No full rtl_433_ESP library integrated.
 Main menu RF TH sensors, OK start/stop, UP/DOWN page, Back restores APRS. Up to 24 readings retained in RAM. RSSI is channel-level only; no per-sensor RSSI claim.
+
+2.9.1-dev: correct RegOokPeak to 0x28 (bit synchronizer and peak threshold), remove incorrect FIFO-fill comment on sync register bit 5, expose opmode/IRQ/RSSI diagnostics. FIFO streaming remains experimental.

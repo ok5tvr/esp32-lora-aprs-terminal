@@ -14,13 +14,14 @@ bool begin(){if(opened)return s.ready;pinMode(BoardPins::LORA_CS,OUTPUT);digital
     wr(1,0x28);delay(2);wr(1,0x29);delay(2);
     constexpr uint32_t f=(uint64_t(433920)*524288+16000)/32000;
     wr(6,f>>16);wr(7,f>>8);wr(8,f);wr(2,0x0f);wr(3,0xa0); // 8000 bits/s
-    wr(0x0d,0x08);wr(0x12,0x02); // AGC, RX BW 250 kHz
-    wr(0x14,0x40);wr(0x15,15); // peak OOK threshold
-    wr(0x1f,0);wr(0x27,0x20); // no sync, FIFO fill always
+    wr(0x0d,0x08);wr(0x12,0x02); // AGC, no trigger, RX BW 250 kHz (OOK)
+    wr(0x0e,0x01); // two-sample RSSI averaging
+    wr(0x14,0x28);wr(0x15,15); // bit synchronizer enabled, peak threshold
+    wr(0x1f,0);wr(0x27,0x00); // sync off, auto restart off, AA polarity
     wr(0x30,0);wr(0x31,0x40);wr(0x32,0); // unlimited fixed packet
-    wr(0x35,15);s.ready=true;arm();return true;
+    wr(0x35,15);s.peak=-170;s.ready=true;arm();delay(5);s.op=rd(1);s.irq1=rd(0x3e);s.irq2=rd(0x3f);Serial.printf("RFTH INIT op=%02X ook=%02X sync=%02X packet=%02X len=%02X irq=%02X/%02X\\n",s.op,rd(0x14),rd(0x27),rd(0x31),rd(0x32),s.irq1,s.irq2);return true;
 }
 void stop(){if(opened){wr(1,0x29);spi.end();opened=false;}s.ready=false;stream.reset();}
 const State& state(){return s;}
-void update(){if(!s.ready)return;uint32_t now=millis();s.rssi=-0.5f*rd(0x11);for(unsigned n=0;n<128;n++){uint8_t flags=rd(0x3f);if(flags&0x10){++s.overruns;arm();break;}if(flags&0x40)break;uint8_t b=rd(0);++s.bytes;stream.byte(b,now,accept);}}
+void update(){if(!s.ready)return;uint32_t now=millis();s.rssi=-0.5f*rd(0x11);if(s.rssi>s.peak)s.peak=s.rssi;static uint32_t report=0;if(uint32_t(now-report)>=2000){report=now;s.op=rd(1);s.irq1=rd(0x3e);s.irq2=rd(0x3f);Serial.printf("RFTH op=%02X irq=%02X/%02X RSSI=%.1f peak=%.1f FIFO=%lu ERR=%lu\\n",s.op,s.irq1,s.irq2,s.rssi,s.peak,(unsigned long)s.bytes,(unsigned long)s.overruns);}for(unsigned n=0;n<128;n++){uint8_t flags=rd(0x3f);if(flags&0x10){++s.overruns;arm();break;}if(flags&0x40)break;uint8_t b=rd(0);++s.bytes;stream.byte(b,now,accept);}}
 }
