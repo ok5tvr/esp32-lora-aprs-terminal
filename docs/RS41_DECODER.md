@@ -1,0 +1,1 @@
+RS41 decoder imported from https://github.com/N1k0droid/t-deck-sonde-tracker under GPL-3.0-or-later. Original notices retained. Combined firmware distribution must comply with GPL-3.0-or-later; see docs/licenses/sondetracker-GPL-3.0.txt. Host tests use synthetic Reed-Solomon errors and raw bit-order round trips. RF validation remains required.
