@@ -1,15 +1,19 @@
-#ifdef SONDE_PROBE
 #include <Arduino.h>
 #include <SPI.h>
 #include <cstdlib>
 #include "board_pins.h"
 #include "sonde_capture_core.h"
 #include "services/sonde_probe.h"
+#include "sonde/third_party/rs_ecc.h"
+#include <cstring>
 namespace Sonde {
 namespace {
 SPIClass spi(HSPI);
 SPISettings settings(1000000, MSBFIRST, SPI_MODE0);
 Capture capture;
+ProbeState state;
+Rs41Calib calibration;
+uint8_t decoded[RS41_EXT_LEN];
 uint32_t frequency=403500, start=0, lastReport=0, frames=0, drops=0;
 bool active=false, ready=false, inverted=false;
 char command[24]{};
@@ -60,26 +64,43 @@ void handleCommand(){
     frequency=uint32_t(f);configure();
 }
 void emit(){
-    ++frames;
+    ++frames;state.frames=frames;
+    Rs41Result result{};memset(decoded,0,sizeof(decoded));
+    rs41_raw_to_frame(capture.bytes,int(capture.used),inverted,decoded);
+    if(rs41_decode(decoded,RS41_STD_LEN,&result,false)&&result.eccOk&&result.frameCrcOk){
+        ++state.valid;state.last=result;state.lastValidAt=millis();
+        rs41_calib_update(&calibration,&result);
+        state.temperatureValid=rs41_temperature(&calibration,&result,&state.temperature);
+    }else ++state.invalid;
+#ifdef SONDE_PROBE
     Serial.printf("RS41_CANDIDATE %lu kHz RSSI %.1f bytes=%u RAW=",
         (unsigned long)frequency,-0.5f*readReg(0x11),unsigned(capture.used));
     for(size_t i=0;i<capture.used;i++)Serial.printf("%02X",inverted?uint8_t(~capture.bytes[i]):capture.bytes[i]);
     Serial.println();
+#endif
 }
 }
 void beginProbe(){
+    state=ProbeState{};frames=drops=0;rs_init();rs41_calib_reset(&calibration);
+#ifdef SONDE_PROBE
     Serial.begin(115200);
+#endif
     pinMode(BoardPins::LORA_CS,OUTPUT);digitalWrite(BoardPins::LORA_CS,HIGH);
     pinMode(BoardPins::LORA_RESET,OUTPUT);digitalWrite(BoardPins::LORA_RESET,LOW);
     delay(2);digitalWrite(BoardPins::LORA_RESET,HIGH);delay(10);
     spi.begin(BoardPins::LORA_SCLK,BoardPins::LORA_MISO,BoardPins::LORA_MOSI,BoardPins::LORA_CS);
     ready=readReg(0x42)==0x12;
+    state.ready=ready;
     if(!ready){Serial.println("ERR SX1278 version; probe disabled");return;}
     Serial.println("RS41 RX-only experimental probe; f 403500 / i; no APRS");
     configure();
 }
+void stopProbe(){if(ready)writeReg(0x01,0x09);ready=false;state.ready=false;spi.end();}
+const ProbeState& probeState(){return state;}
+void tuneProbe(int delta){if(!ready)return;int n=int(frequency)+delta;if(n>=400000&&n<=406000){frequency=uint32_t(n);state.last=Rs41Result{};state.lastValidAt=0;state.temperatureValid=false;rs41_calib_reset(&calibration);configure();}}
 void updateProbe(){
-    if(!ready){delay(100);return;}
+    if(!ready)return;
+    state.frequency=frequency;state.drops=drops;state.rssi=-0.5f*readReg(0x11);
     uint32_t now=millis();
     uint8_t flags=readReg(0x3f);
     if(flags&0x10){++drops;arm();return;}
@@ -94,6 +115,7 @@ void updateProbe(){
         if(capture.complete())emit();else ++drops;
         arm();
     }else if(active&&timedOut(now,start)){++drops;arm();}
+#ifdef SONDE_PROBE
     if(!active){
         while(Serial.available()){
             char c=char(Serial.read());
@@ -103,7 +125,6 @@ void updateProbe(){
         }
         if(uint32_t(now-lastReport)>=2000){lastReport=now;Serial.printf("RSSI %.1f dBm frames=%lu drops=%lu\n",-0.5f*readReg(0x11),(unsigned long)frames,(unsigned long)drops);}
     }
-    delay(1);
-}
-}
 #endif
+}
+}
