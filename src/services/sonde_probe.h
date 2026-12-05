@@ -6,6 +6,7 @@ namespace Sonde {
 constexpr size_t TrackCapacity=64,SignalCapacity=48;
 struct TrackPoint {double lat=0,lon=0,alt=0,vertical=0;uint32_t at=0;};
 struct ProbeState {bool ready=false;uint32_t frequency=403500,frames=0,drops=0,valid=0,invalid=0,lastValidAt=0;float rssi=-170,temperature=0;bool temperatureValid=false;Rs41Result last{};
+uint32_t fifoBytes=0,syncHits=0,overruns=0;uint8_t irq1=0,irq2=0;float peak=-170;
 bool scanning=false,scanLocked=false,inverted=false,logging=false,logError=false;
 TrackPoint track[TrackCapacity]{};size_t trackCount=0;uint32_t trackRevision=0;
 float signal[SignalCapacity]{};size_t signalCount=0;

@@ -15,7 +15,7 @@
 namespace Sonde {
 namespace {
 SPIClass spi(HSPI);
-SPISettings settings(1000000, MSBFIRST, SPI_MODE0);
+SPISettings settings(4000000, MSBFIRST, SPI_MODE0);
 Capture capture;
 ProbeState state;
 uint32_t scanAt=0,lastTrackAt=0,lastSignalAt=0;
@@ -54,15 +54,15 @@ void configure(){
     writeReg(0x06,uint8_t(f>>16));writeReg(0x07,uint8_t(f>>8));writeReg(0x08,uint8_t(f));
     writeReg(0x02,0x1a);writeReg(0x03,0x0b); // 4800 bit/s
     writeReg(0x04,0);writeReg(0x05,39); // 2.4 kHz deviation
-    writeReg(0x0d,0x1e); // AFC/AGC, preamble trigger
+    writeReg(0x0d,0x18); // AFC/AGC, no preamble trigger
     writeReg(0x12,0x0c);writeReg(0x13,0x0b); // 25 kHz RX, 50 kHz AFC
-    writeReg(0x1f,0xaa);
-    writeReg(0x27,0x17); // eight-byte sync, automatic restart disabled
+    writeReg(0x1f,0x00); // disable hardware preamble qualification
+    writeReg(0x27,0x13); // last four sync bytes, automatic restart disabled
     constexpr uint8_t sync[]={0x08,0x6d,0x53,0x88,0x44,0x69,0x48,0x1f};
-    for(size_t i=0;i<8;i++)writeReg(0x28+i,inverted?uint8_t(~sync[i]):sync[i]);
+    for(size_t i=0;i<4;i++)writeReg(0x28+i,inverted?uint8_t(~sync[i+4]):sync[i+4]);
     writeReg(0x30,0x00); // fixed length; no hardware CRC or whitening
     writeReg(0x31,0x41);writeReg(0x32,0x38); // 312 bytes (after sync)
-    writeReg(0x35,31); // FIFO threshold 32 bytes
+    writeReg(0x35,15); // FIFO threshold 16 bytes
     arm();
     Serial.printf("RX %lu kHz polarity=%s\n",(unsigned long)frequency,inverted?"inverted":"normal");
 }
@@ -134,7 +134,7 @@ void beginProbe(){
 }
 void stopProbe(){if(ready)writeReg(0x01,0x09);ready=false;state.ready=false;state.scanning=false;spi.end();}
 const ProbeState& probeState(){return state;}
-void tuneProbe(int delta){if(!ready)return;state.scanning=false;state.scanLocked=false;int n=int(frequency)+delta;if(n>=400000&&n<=406000){frequency=uint32_t(n);state.last=Rs41Result{};state.lastValidAt=0;state.temperatureValid=false;rs41_calib_reset(&calibration);configure();}}
+void tuneProbe(int delta){if(!ready)return;state.scanning=false;state.scanLocked=false;int n=int(frequency)+delta;if(n>=400000&&n<=406000){frequency=uint32_t(n);state.peak=-170;state.last=Rs41Result{};state.lastValidAt=0;state.temperatureValid=false;rs41_calib_reset(&calibration);configure();}}
 void toggleScan(){if(!ready)return;if(state.scanning){state.scanning=false;return;}state.scanning=true;state.scanLocked=false;scanAt=millis();frequency=400000;configure();}
 void togglePolarity(){if(!ready)return;inverted=!inverted;state.inverted=inverted;configure();}
 void toggleLogging(){state.logging=!state.logging;}
@@ -143,12 +143,15 @@ void updateProbe(){
     state.frequency=frequency;state.drops=drops;state.rssi=-0.5f*readReg(0x11);
     uint32_t now=millis();
     state.inverted=inverted;
+    if(state.rssi>state.peak)state.peak=state.rssi;
+    if(uint32_t(now-lastReport)>=2000&&!active){lastReport=now;Serial.printf("SONDE f=%lu pol=%u op=%02X irq=%02X/%02X RSSI=%.1f peak=%.1f sync=%lu FIFO=%lu RX=%lu OK=%lu ERR=%lu OVR=%lu\n",(unsigned long)frequency,unsigned(inverted),readReg(1),state.irq1,state.irq2,state.rssi,state.peak,(unsigned long)state.syncHits,(unsigned long)state.fifoBytes,(unsigned long)frames,(unsigned long)state.valid,(unsigned long)(state.invalid+drops),(unsigned long)state.overruns);}
     if(uint32_t(now-lastSignalAt)>=250){lastSignalAt=now;if(state.signalCount==SignalCapacity){memmove(state.signal,state.signal+1,sizeof(float)*(SignalCapacity-1));--state.signalCount;}state.signal[state.signalCount++]=state.rssi;}
     uint8_t flags=readReg(0x3f);
-    if(flags&0x10){++drops;arm();return;}
-    if(!active&&((readReg(0x3e)&1)||(flags&0x24))){active=true;start=now;}
-    while((flags&0x20)&&capture.used+FifoChunk<=PayloadBytes){
-        for(size_t i=0;i<FifoChunk;i++)capture.append(readReg(0x00));
+    if(flags&0x10){++drops;++state.overruns;arm();return;}
+    state.irq1=readReg(0x3e);state.irq2=flags;
+    if(!active&&((state.irq1&1)||(flags&0x24))){active=true;start=now;++state.syncHits;}
+    while((flags&0x20)&&capture.used+16<=PayloadBytes){
+        for(size_t i=0;i<16;i++){capture.append(readReg(0x00));++state.fifoBytes; }
         flags=readReg(0x3f);
         if(flags&0x10){++drops;arm();return;}
     }
@@ -158,7 +161,6 @@ void updateProbe(){
         arm();
     }else if(active&&timedOut(now,start)){++drops;arm();}
     if(state.scanning&&!active&&uint32_t(now-scanAt)>=1400){frequency=frequency>=406000?400000:frequency+20;scanAt=now;configure();}
-#ifdef SONDE_PROBE
     if(!active){
         while(Serial.available()){
             char c=char(Serial.read());
@@ -166,9 +168,7 @@ void updateProbe(){
             else if(commandLen<sizeof(command)-1)command[commandLen++]=c;
             else commandOverflow=true;
         }
-        if(uint32_t(now-lastReport)>=2000){lastReport=now;Serial.printf("RSSI %.1f dBm frames=%lu drops=%lu\n",-0.5f*readReg(0x11),(unsigned long)frames,(unsigned long)drops);}
     }
-#endif
 }
 #ifndef SONDE_PROBE
 void serviceLog(){
