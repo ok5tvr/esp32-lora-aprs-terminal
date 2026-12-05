@@ -43,8 +43,8 @@ void formatVoltage(char* output, std::size_t capacity, std::uint16_t millivolts)
 }
 
 void styleLine(lv_obj_t* label, lv_coord_t y, lv_color_t color = lv_color_hex(0xBDCAE0)) {
-    lv_obj_set_width(label, 452);
-    lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
+    lv_obj_set_width(label, 292);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(label, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(label, color, 0);
     lv_obj_align(label, LV_ALIGN_TOP_LEFT, 14, y);
@@ -177,27 +177,27 @@ void create() {
     lv_obj_set_style_text_font(stateLabel, &lv_font_montserrat_16, 0);
 
     batteryLabel = lv_label_create(lv_scr_act());
-    styleLine(batteryLabel, 78);
+    styleLine(batteryLabel, 100);
 
     chargerLabel = lv_label_create(lv_scr_act());
-    styleLine(chargerLabel, 101);
+    styleLine(chargerLabel, 144);
 
     inputLabel = lv_label_create(lv_scr_act());
-    styleLine(inputLabel, 124);
+    styleLine(inputLabel, 188);
 
     historyLabel = lv_label_create(lv_scr_act());
-    styleLine(historyLabel, 147, lv_color_hex(0x92A7C7));
+    styleLine(historyLabel, 232, lv_color_hex(0x92A7C7));
 
     historyChart = lv_chart_create(lv_scr_act());
-    lv_obj_set_size(historyChart, 452, 78);
-    lv_obj_align(historyChart, LV_ALIGN_TOP_MID, 0, 169);
+    lv_obj_set_size(historyChart, 300, 136);
+    lv_obj_align(historyChart, LV_ALIGN_TOP_MID, 0, 272);
     lv_chart_set_type(historyChart, LV_CHART_TYPE_LINE);
     lv_chart_set_point_count(historyChart, AppConfig::POWER_HISTORY_LENGTH);
     lv_chart_set_range(historyChart, LV_CHART_AXIS_PRIMARY_Y, 0, 100);
     lv_chart_set_div_line_count(historyChart, 5, 6);
     lv_obj_set_style_bg_color(historyChart, lv_color_hex(0x101D31), 0);
     lv_obj_set_style_bg_opa(historyChart, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(historyChart, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(historyChart, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(historyChart, 1, 0);
     lv_obj_set_style_line_color(historyChart, lv_color_hex(0x263A59), LV_PART_MAIN);
     lv_obj_set_style_line_width(historyChart, 1, LV_PART_MAIN);

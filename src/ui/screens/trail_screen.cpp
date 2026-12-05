@@ -51,10 +51,10 @@ void formatSize(std::uint32_t bytes, char* output, std::size_t capacity) {
 
 void createLogRow(const Services::TrailService::LogEntry& log) {
     lv_obj_t* row = lv_obj_create(logsList);
-    lv_obj_set_size(row, 438, 31);
-    lv_obj_set_style_bg_color(row, lv_color_hex(0x17243A), 0);
+    lv_obj_set_size(row, 282, 38);
+    lv_obj_set_style_bg_color(row, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(row, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(row, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(row, 1, 0);
     lv_obj_set_style_radius(row, 7, 0);
     lv_obj_set_style_pad_left(row, 9, 0);
@@ -62,7 +62,7 @@ void createLogRow(const Services::TrailService::LogEntry& log) {
     lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_t* name = lv_label_create(row);
-    lv_obj_set_width(name, 315);
+    lv_obj_set_width(name, 180);
     lv_label_set_long_mode(name, LV_LABEL_LONG_DOT);
     lv_label_set_text(name, log.name);
     lv_obj_set_style_text_font(name, &lv_font_montserrat_14, 0);
@@ -99,29 +99,29 @@ void create(
     createHeader(App::Localization::text("Stopar", "Trail logger"));
 
     statusLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(statusLabel, 292);
+    lv_obj_set_width(statusLabel, 166);
     lv_label_set_long_mode(statusLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(statusLabel, &lv_font_montserrat_16, 0);
     lv_obj_align(statusLabel, LV_ALIGN_TOP_LEFT, 14, 54);
 
     pauseButton = lv_btn_create(lv_scr_act());
-    lv_obj_set_size(pauseButton, 148, 36);
+    lv_obj_set_size(pauseButton, 112, 36);
     lv_obj_align(pauseButton, LV_ALIGN_TOP_RIGHT, -14, 49);
-    lv_obj_set_style_bg_color(pauseButton, lv_color_hex(0x2764D8), 0);
+    lv_obj_set_style_bg_color(pauseButton, lv_color_hex(0x156B79), 0);
     lv_obj_add_event_cb(pauseButton, pauseClicked, LV_EVENT_CLICKED, nullptr);
     pauseButtonLabel = lv_label_create(pauseButton);
     lv_obj_set_style_text_font(pauseButtonLabel, &lv_font_montserrat_14, 0);
     lv_obj_center(pauseButtonLabel);
 
     fileLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(fileLabel, 452);
+    lv_obj_set_width(fileLabel, 292);
     lv_label_set_long_mode(fileLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(fileLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(fileLabel, lv_color_hex(0x92A7C7), 0);
     lv_obj_align(fileLabel, LV_ALIGN_TOP_LEFT, 14, 86);
 
     metricsLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(metricsLabel, 452);
+    lv_obj_set_width(metricsLabel, 292);
     lv_label_set_long_mode(metricsLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(metricsLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(metricsLabel, lv_color_hex(0xBDCAE0), 0);
@@ -140,8 +140,8 @@ void create(
 
     logsList = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(logsList);
-    lv_obj_set_size(logsList, 452, 96);
-    lv_obj_align(logsList, LV_ALIGN_TOP_MID, 0, 153);
+    lv_obj_set_size(logsList, 300, 247);
+    lv_obj_align(logsList, LV_ALIGN_TOP_MID, 0, 161);
     lv_obj_set_style_pad_left(logsList, 5, 0);
     lv_obj_set_style_pad_right(logsList, 5, 0);
     lv_obj_set_style_pad_top(logsList, 1, 0);
@@ -219,7 +219,7 @@ void update(const Services::TrailService::ViewState& state) {
                 : App::Localization::text(
                     "SD karta neni dostupna.",
                     "The SD card is unavailable."));
-        lv_obj_set_width(empty, 420);
+        lv_obj_set_width(empty, 264);
         lv_label_set_long_mode(empty, LV_LABEL_LONG_WRAP);
         lv_obj_set_style_text_font(empty, &lv_font_montserrat_14, 0);
         lv_obj_set_style_text_color(empty, lv_color_hex(0x92A7C7), 0);

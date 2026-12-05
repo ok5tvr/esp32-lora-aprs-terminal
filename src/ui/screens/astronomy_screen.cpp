@@ -36,10 +36,10 @@ void styleLine(
     lv_coord_t y,
     const lv_font_t* font,
     lv_color_t color = lv_color_hex(0xBDCAE0),
-    lv_coord_t width = 452) {
+    lv_coord_t width = 292) {
 
-    lv_obj_set_width(label, width);
-    lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
+    lv_obj_set_width(label, width > 292 ? 292 : width);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(label, font, 0);
     lv_obj_set_style_text_color(label, color, 0);
     lv_obj_align(label, LV_ALIGN_TOP_LEFT, 14, y);
@@ -152,27 +152,27 @@ void create() {
     styleLine(dateLabel, 54, &lv_font_montserrat_14, lv_color_hex(0x92A7C7));
 
     positionLabel = lv_label_create(lv_scr_act());
-    styleLine(positionLabel, 75, &lv_font_montserrat_14, lv_color_hex(0x92A7C7));
+    styleLine(positionLabel, 82, &lv_font_montserrat_14, lv_color_hex(0x92A7C7));
 
     sunTitleLabel = lv_label_create(lv_scr_act());
-    styleLine(sunTitleLabel, 98, &lv_font_montserrat_18, lv_color_hex(0xFFD166));
+    styleLine(sunTitleLabel, 125, &lv_font_montserrat_18, lv_color_hex(0xFFD166));
     lv_label_set_text(sunTitleLabel, App::Localization::text("Slunce", "Sun"));
 
     sunTimesLabel = lv_label_create(lv_scr_act());
-    styleLine(sunTimesLabel, 123, &lv_font_montserrat_16, lv_color_hex(0xF4F7FF));
+    styleLine(sunTimesLabel, 152, &lv_font_montserrat_16, lv_color_hex(0xF4F7FF));
 
     daylightLabel = lv_label_create(lv_scr_act());
-    styleLine(daylightLabel, 148, &lv_font_montserrat_14, lv_color_hex(0xBDCAE0));
+    styleLine(daylightLabel, 204, &lv_font_montserrat_14, lv_color_hex(0xBDCAE0));
 
     moonTitleLabel = lv_label_create(lv_scr_act());
-    styleLine(moonTitleLabel, 174, &lv_font_montserrat_18, lv_color_hex(0xB8C8FF), 370);
+    styleLine(moonTitleLabel, 245, &lv_font_montserrat_18, lv_color_hex(0xB8C8FF), 208);
     lv_label_set_text(moonTitleLabel, App::Localization::text("Mesic", "Moon"));
 
     moonTimesLabel = lv_label_create(lv_scr_act());
-    styleLine(moonTimesLabel, 199, &lv_font_montserrat_16, lv_color_hex(0xF4F7FF), 370);
+    styleLine(moonTimesLabel, 273, &lv_font_montserrat_16, lv_color_hex(0xF4F7FF), 208);
 
     phaseLabel = lv_label_create(lv_scr_act());
-    styleLine(phaseLabel, 224, &lv_font_montserrat_14, lv_color_hex(0xBDCAE0), 370);
+    styleLine(phaseLabel, 330, &lv_font_montserrat_14, lv_color_hex(0xBDCAE0), 208);
 
     moonCanvas = lv_canvas_create(lv_scr_act());
     lv_canvas_set_buffer(
@@ -182,7 +182,7 @@ void create() {
         MOON_CANVAS_SIZE,
         LV_IMG_CF_TRUE_COLOR);
     lv_obj_set_size(moonCanvas, MOON_CANVAS_SIZE, MOON_CANVAS_SIZE);
-    lv_obj_align(moonCanvas, LV_ALIGN_TOP_RIGHT, -12, 174);
+    lv_obj_align(moonCanvas, LV_ALIGN_TOP_RIGHT, -12, 253);
     drawMoon(0.0);
 
     renderedRevision = 0xFFFFFFFFU;

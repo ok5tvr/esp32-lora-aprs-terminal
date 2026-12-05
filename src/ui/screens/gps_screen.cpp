@@ -25,8 +25,8 @@ lv_obj_t* sentenceLabel = nullptr;
 std::uint32_t renderedRevision = 0xFFFFFFFFU;
 
 void styleValue(lv_obj_t* label, lv_coord_t y, lv_color_t color = lv_color_hex(0xBDCAE0)) {
-    lv_obj_set_width(label, 452);
-    lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
+    lv_obj_set_width(label, 292);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(label, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(label, color, 0);
     lv_obj_align(label, LV_ALIGN_TOP_LEFT, 14, y);
@@ -53,26 +53,26 @@ void create() {
     lv_obj_set_style_text_font(stateLabel, &lv_font_montserrat_18, 0);
 
     packetLabel = lv_label_create(lv_scr_act());
-    styleValue(packetLabel, 84, lv_color_hex(0x92A7C7));
+    styleValue(packetLabel, 101, lv_color_hex(0x92A7C7));
 
     positionLabel = lv_label_create(lv_scr_act());
-    styleValue(positionLabel, 111);
+    styleValue(positionLabel, 155);
 
     locatorLabel = lv_label_create(lv_scr_act());
-    styleValue(locatorLabel, 138, lv_color_hex(0x56C7FF));
+    styleValue(locatorLabel, 210, lv_color_hex(0x56C7FF));
 
     movementLabel = lv_label_create(lv_scr_act());
-    styleValue(movementLabel, 165);
+    styleValue(movementLabel, 244);
 
     qualityLabel = lv_label_create(lv_scr_act());
-    styleValue(qualityLabel, 192);
+    styleValue(qualityLabel, 293);
 
     sentenceLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_size(sentenceLabel, 452, 42);
+    lv_obj_set_size(sentenceLabel, 292, 63);
     lv_label_set_long_mode(sentenceLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(sentenceLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(sentenceLabel, lv_color_hex(0x92A7C7), 0);
-    lv_obj_align(sentenceLabel, LV_ALIGN_TOP_LEFT, 14, 219);
+    lv_obj_align(sentenceLabel, LV_ALIGN_TOP_LEFT, 14, 344);
 
     renderedRevision = 0xFFFFFFFFU;
 }

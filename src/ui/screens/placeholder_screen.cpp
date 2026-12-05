@@ -16,18 +16,18 @@ void create(const char* title, const char* description) {
     createHeader(title);
 
     lv_obj_t* card = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(card, 444, 180);
+    lv_obj_set_size(card, 296, 300);
     lv_obj_align(card, LV_ALIGN_TOP_MID, 0, 62);
-    lv_obj_set_style_bg_color(card, lv_color_hex(0x17243A), 0);
+    lv_obj_set_style_bg_color(card, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(card, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(card, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(card, 1, 0);
     lv_obj_set_style_radius(card, 14, 0);
     lv_obj_set_style_pad_all(card, 18, 0);
     lv_obj_clear_flag(card, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_t* descriptionLabel = lv_label_create(card);
-    lv_obj_set_width(descriptionLabel, 400);
+    lv_obj_set_width(descriptionLabel, 268);
     lv_label_set_long_mode(descriptionLabel, LV_LABEL_LONG_WRAP);
     lv_label_set_text(descriptionLabel, description);
     lv_obj_set_style_text_font(descriptionLabel, &lv_font_montserrat_18, 0);
@@ -52,6 +52,7 @@ void create(const char* title, const char* description) {
             "Left arrow = main menu"));
     lv_obj_set_style_text_font(messageLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(messageLabel, lv_color_hex(0x92A7C7), 0);
+    lv_obj_set_width(messageLabel, 292);
     lv_obj_align(messageLabel, LV_ALIGN_BOTTOM_MID, 0, -72);
 }
 

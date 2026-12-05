@@ -89,8 +89,8 @@ void refreshChart(const Services::RadioService::ViewState& state) {
 }
 
 void styleCompactLabel(lv_obj_t* label, lv_color_t color, int y) {
-    lv_obj_set_width(label, 434);
-    lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
+    lv_obj_set_width(label, 274);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(label, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(label, color, 0);
     lv_obj_align(label, LV_ALIGN_TOP_LEFT, 0, y);
@@ -103,39 +103,39 @@ void create() {
     createHeader(App::Localization::text("Diagnostika", "Diagnostics"));
 
     lv_obj_t* summary = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(summary, 452, 57);
+    lv_obj_set_size(summary, 300, 104);
     lv_obj_align(summary, LV_ALIGN_TOP_MID, 0, 52);
-    lv_obj_set_style_bg_color(summary, lv_color_hex(0x17243A), 0);
+    lv_obj_set_style_bg_color(summary, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(summary, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(summary, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(summary, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(summary, 1, 0);
     lv_obj_set_style_radius(summary, 9, 0);
     lv_obj_set_style_pad_all(summary, 6, 0);
     lv_obj_clear_flag(summary, LV_OBJ_FLAG_SCROLLABLE);
 
     latestLabel = lv_label_create(summary);
-    lv_obj_set_width(latestLabel, 438);
-    lv_label_set_long_mode(latestLabel, LV_LABEL_LONG_DOT);
+    lv_obj_set_width(latestLabel, 280);
+    lv_label_set_long_mode(latestLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(latestLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(latestLabel, lv_color_hex(0xF4F7FF), 0);
     lv_obj_align(latestLabel, LV_ALIGN_TOP_LEFT, 0, 0);
 
     statsLabel = lv_label_create(summary);
-    styleCompactLabel(statsLabel, lv_color_hex(0xBDCAE0), 19);
+    styleCompactLabel(statsLabel, lv_color_hex(0xBDCAE0), 34);
 
     scheduleLabel = lv_label_create(summary);
-    styleCompactLabel(scheduleLabel, lv_color_hex(0x92A7C7), 36);
+    styleCompactLabel(scheduleLabel, lv_color_hex(0x92A7C7), 69);
 
     chart = lv_chart_create(lv_scr_act());
-    lv_obj_set_size(chart, 452, 76);
-    lv_obj_align(chart, LV_ALIGN_TOP_MID, 0, 113);
+    lv_obj_set_size(chart, 300, 135);
+    lv_obj_align(chart, LV_ALIGN_TOP_MID, 0, 163);
     lv_chart_set_type(chart, LV_CHART_TYPE_LINE);
     lv_chart_set_point_count(chart, AppConfig::RADIO_NOISE_HISTORY_LENGTH);
     lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, -165, -40);
     lv_chart_set_div_line_count(chart, 4, 4);
     lv_obj_set_style_bg_color(chart, lv_color_hex(0x101D31), 0);
     lv_obj_set_style_bg_opa(chart, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(chart, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(chart, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(chart, 1, 0);
     lv_obj_set_style_line_color(chart, lv_color_hex(0x263A59), LV_PART_MAIN);
     lv_obj_set_style_line_width(chart, 1, LV_PART_MAIN);
@@ -147,11 +147,11 @@ void create() {
         chart, lv_color_hex(0xFFB454), LV_CHART_AXIS_PRIMARY_Y);
 
     lv_obj_t* system = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(system, 452, 56);
-    lv_obj_align(system, LV_ALIGN_TOP_MID, 0, 193);
-    lv_obj_set_style_bg_color(system, lv_color_hex(0x17243A), 0);
+    lv_obj_set_size(system, 300, 104);
+    lv_obj_align(system, LV_ALIGN_TOP_MID, 0, 304);
+    lv_obj_set_style_bg_color(system, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(system, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(system, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(system, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(system, 1, 0);
     lv_obj_set_style_radius(system, 9, 0);
     lv_obj_set_style_pad_all(system, 5, 0);
@@ -160,9 +160,9 @@ void create() {
     memoryLabel = lv_label_create(system);
     styleCompactLabel(memoryLabel, lv_color_hex(0xBDCAE0), 0);
     systemLabel = lv_label_create(system);
-    styleCompactLabel(systemLabel, lv_color_hex(0xBDCAE0), 17);
+    styleCompactLabel(systemLabel, lv_color_hex(0xBDCAE0), 34);
     stateLabel = lv_label_create(system);
-    styleCompactLabel(stateLabel, lv_color_hex(0x92A7C7), 34);
+    styleCompactLabel(stateLabel, lv_color_hex(0x92A7C7), 69);
 
     renderedRadioRevision = 0xFFFFFFFFUL;
 }

@@ -260,10 +260,13 @@ void createFieldRow(
     lv_label_set_text(label, labelText);
     lv_obj_set_style_text_font(label, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(label, lv_color_hex(0xBDCAE0), 0);
-    lv_obj_align(label, LV_ALIGN_TOP_LEFT, 4, y + 9);
+    lv_obj_set_width(label, 126);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_font(label, &lv_font_montserrat_14, 0);
+    lv_obj_align(label, LV_ALIGN_TOP_LEFT, 4, y + 3);
 
     area = lv_textarea_create(parent);
-    lv_obj_set_size(area, 300, 39);
+    lv_obj_set_size(area, 146, 39);
     lv_obj_align(area, LV_ALIGN_TOP_RIGHT, -2, y);
     lv_textarea_set_one_line(area, true);
     lv_textarea_set_text(area, value);
@@ -286,10 +289,13 @@ lv_obj_t* createDropdownRow(
     lv_label_set_text(label, labelText);
     lv_obj_set_style_text_font(label, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(label, lv_color_hex(0xBDCAE0), 0);
-    lv_obj_align(label, LV_ALIGN_TOP_LEFT, 4, y + 9);
+    lv_obj_set_width(label, 126);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
+    lv_obj_set_style_text_font(label, &lv_font_montserrat_14, 0);
+    lv_obj_align(label, LV_ALIGN_TOP_LEFT, 4, y + 3);
 
     lv_obj_t* dropdown = lv_dropdown_create(parent);
-    lv_obj_set_size(dropdown, 270, 40);
+    lv_obj_set_size(dropdown, 146, 40);
     lv_obj_align(dropdown, LV_ALIGN_TOP_RIGHT, -2, y);
     lv_dropdown_set_options(dropdown, options);
     lv_dropdown_set_selected(dropdown, selected);
@@ -305,7 +311,7 @@ void openEditor(Field field) {
 
     editorOverlay = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(editorOverlay);
-    lv_obj_set_size(editorOverlay, 480, 320);
+    lv_obj_set_size(editorOverlay, 320, 480);
     lv_obj_align(editorOverlay, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_bg_color(editorOverlay, lv_color_hex(0x0B1424), 0);
     lv_obj_set_style_bg_opa(editorOverlay, LV_OPA_COVER, 0);
@@ -324,12 +330,14 @@ void openEditor(Field field) {
         titleText = App::Localization::text("LoRa frekvence v MHz", "LoRa frequency in MHz");
     }
     lv_label_set_text(title, titleText);
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_22, 0);
+    lv_obj_set_width(title, 292);
+    lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_font(title, &lv_font_montserrat_18, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0xF4F7FF), 0);
     lv_obj_align(title, LV_ALIGN_TOP_LEFT, 14, 8);
 
     editorArea = lv_textarea_create(editorOverlay);
-    lv_obj_set_size(editorArea, 452, 43);
+    lv_obj_set_size(editorArea, 296, 43);
     lv_obj_align(editorArea, LV_ALIGN_TOP_MID, 0, 38);
     lv_textarea_set_one_line(editorArea, true);
     lv_obj_set_style_text_font(editorArea, &lv_font_montserrat_18, 0);
@@ -353,7 +361,7 @@ void openEditor(Field field) {
     }
 
     lv_obj_t* keyboard = lv_keyboard_create(editorOverlay);
-    lv_obj_set_size(keyboard, 468, 228);
+    lv_obj_set_size(keyboard, 316, 300);
     lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, -2);
     lv_keyboard_set_textarea(keyboard, editorArea);
     lv_keyboard_set_mode(
@@ -431,11 +439,11 @@ void create(
     createHeader(App::Localization::text("Nastaveni", "Settings"));
 
     lv_obj_t* card = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(card, 452, 196);
+    lv_obj_set_size(card, 300, 354);
     lv_obj_align(card, LV_ALIGN_TOP_MID, 0, 54);
-    lv_obj_set_style_bg_color(card, lv_color_hex(0x17243A), 0);
+    lv_obj_set_style_bg_color(card, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(card, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(card, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(card, 1, 0);
     lv_obj_set_style_radius(card, 12, 0);
     lv_obj_set_style_pad_all(card, 8, 0);
@@ -465,7 +473,7 @@ void create(
     lv_obj_align(brightnessValueLabel, LV_ALIGN_TOP_RIGHT, -4, 188);
 
     brightnessSlider = lv_slider_create(card);
-    lv_obj_set_size(brightnessSlider, 420, 18);
+    lv_obj_set_size(brightnessSlider, 268, 18);
     lv_obj_align(brightnessSlider, LV_ALIGN_TOP_MID, 0, 215);
     lv_slider_set_range(
         brightnessSlider,
@@ -482,7 +490,7 @@ void create(
     lv_obj_align(timeoutLabel, LV_ALIGN_TOP_LEFT, 4, 253);
 
     timeoutDropdown = lv_dropdown_create(card);
-    lv_obj_set_size(timeoutDropdown, 220, 40);
+    lv_obj_set_size(timeoutDropdown, 128, 40);
     lv_obj_align(timeoutDropdown, LV_ALIGN_TOP_RIGHT, -2, 243);
     lv_dropdown_set_options(
         timeoutDropdown,
@@ -496,16 +504,16 @@ void create(
         App::Localization::text(
             "Baterie: po 30 s jas 15 %, pak vypnout dle volby",
             "Battery: dim to 15% after 30 s, then turn off as selected"));
-    lv_obj_set_width(displayInfo, 420);
+    lv_obj_set_width(displayInfo, 268);
     lv_label_set_long_mode(displayInfo, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(displayInfo, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(displayInfo, lv_color_hex(0x92A7C7), 0);
     lv_obj_align(displayInfo, LV_ALIGN_TOP_LEFT, 4, 293);
 
     lv_obj_t* divider = lv_obj_create(card);
-    lv_obj_set_size(divider, 420, 1);
-    lv_obj_align(divider, LV_ALIGN_TOP_MID, 0, 332);
-    lv_obj_set_style_bg_color(divider, lv_color_hex(0x31425F), 0);
+    lv_obj_set_size(divider, 268, 1);
+    lv_obj_align(divider, LV_ALIGN_TOP_MID, 0, 341);
+    lv_obj_set_style_bg_color(divider, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_bg_opa(divider, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(divider, 0, 0);
 
@@ -513,7 +521,7 @@ void create(
     lv_label_set_text(loraTitle, App::Localization::text("LoRa modul", "LoRa module"));
     lv_obj_set_style_text_font(loraTitle, &lv_font_montserrat_18, 0);
     lv_obj_set_style_text_color(loraTitle, lv_color_hex(0x56C7FF), 0);
-    lv_obj_align(loraTitle, LV_ALIGN_TOP_LEFT, 4, 344);
+    lv_obj_align(loraTitle, LV_ALIGN_TOP_LEFT, 4, 350);
 
     loraPresetDropdown = createDropdownRow(
         card,
@@ -564,16 +572,16 @@ void create(
         App::Localization::text(
             "EU300: 433.775/SF12/4-5; PL1200: 434.855/SF9/4-7. Presety pouzivaji 17 dBm.",
             "EU300: 433.775/SF12/4-5; PL1200: 434.855/SF9/4-7. Presets use 17 dBm."));
-    lv_obj_set_width(loraInfo, 420);
+    lv_obj_set_width(loraInfo, 268);
     lv_label_set_long_mode(loraInfo, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(loraInfo, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(loraInfo, lv_color_hex(0x92A7C7), 0);
     lv_obj_align(loraInfo, LV_ALIGN_TOP_LEFT, 4, 641);
 
     lv_obj_t* otaDivider = lv_obj_create(card);
-    lv_obj_set_size(otaDivider, 420, 1);
+    lv_obj_set_size(otaDivider, 268, 1);
     lv_obj_align(otaDivider, LV_ALIGN_TOP_MID, 0, 687);
-    lv_obj_set_style_bg_color(otaDivider, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_bg_color(otaDivider, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_bg_opa(otaDivider, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(otaDivider, 0, 0);
 
@@ -587,7 +595,9 @@ void create(
     lv_label_set_text(otaLabel, App::Localization::text("Spustit webovy OTA rezim", "Start web OTA mode"));
     lv_obj_set_style_text_font(otaLabel, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(otaLabel, lv_color_hex(0xBDCAE0), 0);
-    lv_obj_align(otaLabel, LV_ALIGN_TOP_LEFT, 4, 739);
+    lv_obj_set_width(otaLabel, 202);
+    lv_label_set_long_mode(otaLabel, LV_LABEL_LONG_WRAP);
+    lv_obj_align(otaLabel, LV_ALIGN_TOP_LEFT, 4, 734);
 
     otaSwitch = lv_switch_create(card);
     lv_obj_set_size(otaSwitch, 58, 30);
@@ -604,11 +614,11 @@ void create(
             "After saving: Wi-Fi %s, password %s, web http://192.168.4.1. OTA turns off after reboot."),
         AppConfig::OTA_AP_SSID,
         AppConfig::OTA_AP_PASSWORD);
-    lv_obj_set_width(otaInfo, 420);
+    lv_obj_set_width(otaInfo, 268);
     lv_label_set_long_mode(otaInfo, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(otaInfo, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(otaInfo, lv_color_hex(0x92A7C7), 0);
-    lv_obj_align(otaInfo, LV_ALIGN_TOP_LEFT, 4, 773);
+    lv_obj_align(otaInfo, LV_ALIGN_TOP_LEFT, 4, 779);
 
     lv_obj_t* versionLabel = lv_label_create(card);
     lv_label_set_text_fmt(
@@ -618,12 +628,14 @@ void create(
         AppConfig::FIRMWARE_VERSION);
     lv_obj_set_style_text_font(versionLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(versionLabel, lv_color_hex(0x56C7FF), 0);
-    lv_obj_align(versionLabel, LV_ALIGN_TOP_LEFT, 4, 835);
+    lv_obj_set_width(versionLabel, 268);
+    lv_label_set_long_mode(versionLabel, LV_LABEL_LONG_WRAP);
+    lv_obj_align(versionLabel, LV_ALIGN_TOP_LEFT, 4, 849);
 
     lv_obj_t* saveButton = lv_btn_create(card);
     lv_obj_set_size(saveButton, 132, 39);
-    lv_obj_align(saveButton, LV_ALIGN_TOP_RIGHT, -2, 858);
-    lv_obj_set_style_bg_color(saveButton, lv_color_hex(0x2764D8), 0);
+    lv_obj_align(saveButton, LV_ALIGN_TOP_RIGHT, -2, 899);
+    lv_obj_set_style_bg_color(saveButton, lv_color_hex(0x156B79), 0);
     lv_obj_add_event_cb(saveButton, saveClicked, LV_EVENT_CLICKED, nullptr);
     lv_obj_t* saveLabel = lv_label_create(saveButton);
     lv_label_set_text(saveLabel, App::Localization::text("Ulozit", "Save"));
@@ -631,7 +643,7 @@ void create(
     lv_obj_center(saveLabel);
 
     messageLabel = lv_label_create(card);
-    lv_obj_set_width(messageLabel, 280);
+    lv_obj_set_width(messageLabel, 136);
     lv_label_set_long_mode(messageLabel, LV_LABEL_LONG_WRAP);
     lv_label_set_text(
         messageLabel,
@@ -640,7 +652,7 @@ void create(
             : App::Localization::text("NVS: nedostupne", "NVS: unavailable"));
     lv_obj_set_style_text_font(messageLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(messageLabel, lv_color_hex(0x92A7C7), 0);
-    lv_obj_align(messageLabel, LV_ALIGN_TOP_LEFT, 4, 866);
+    lv_obj_align(messageLabel, LV_ALIGN_TOP_LEFT, 4, 900);
 
     applyPresetSelection(false);
 }
