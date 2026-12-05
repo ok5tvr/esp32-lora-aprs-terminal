@@ -36,7 +36,7 @@ void navigationEvent(lv_event_t* event) {
 
 void createButton(lv_obj_t* parent, const char* text, App::NavigationAction action) {
     lv_obj_t* button = lv_btn_create(parent);
-    lv_obj_set_size(button, 110, 52);
+    lv_obj_set_size(button, 70, 52);
     const auto defaultSelector = static_cast<lv_style_selector_t>(
         static_cast<std::uint32_t>(LV_PART_MAIN) | static_cast<std::uint32_t>(LV_STATE_DEFAULT));
     const auto pressedSelector = static_cast<lv_style_selector_t>(
@@ -51,7 +51,7 @@ void createButton(lv_obj_t* parent, const char* text, App::NavigationAction acti
 
     lv_obj_t* label = lv_label_create(button);
     lv_label_set_text(label, text);
-    lv_obj_set_style_text_font(label, &lv_font_montserrat_22, 0);
+    lv_obj_set_style_text_font(label, &lv_font_montserrat_18, 0);
     lv_obj_center(label);
 }
 
@@ -64,7 +64,7 @@ void resetScreen() {
     headerTitleLabel = nullptr;
     clockHeaderActive = false;
     lv_obj_clear_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(screen, lv_color_hex(0x0B1424), 0);
+    lv_obj_set_style_bg_color(screen, lv_color_hex(0x0A111C), 0);
     lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
 }
 
@@ -81,15 +81,17 @@ void createHeader(const char* title) {
 
     headerTitleLabel = lv_label_create(header);
     lv_label_set_text(headerTitleLabel, title);
-    lv_obj_set_style_text_font(headerTitleLabel, &lv_font_montserrat_22, 0);
+    lv_obj_set_width(headerTitleLabel, 196);
+    lv_label_set_long_mode(headerTitleLabel, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_font(headerTitleLabel, &lv_font_montserrat_18, 0);
     lv_obj_set_style_text_color(headerTitleLabel, lv_color_hex(0xF4F7FF), 0);
     lv_obj_align(headerTitleLabel, LV_ALIGN_LEFT_MID, 14, 0);
 
     headerPowerLabel = lv_label_create(header);
-    lv_obj_set_width(headerPowerLabel, 148);
+    lv_obj_set_width(headerPowerLabel, 100);
     lv_label_set_long_mode(headerPowerLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(headerPowerLabel, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_set_style_text_font(headerPowerLabel, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_font(headerPowerLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(headerPowerLabel, lv_color_hex(0x92A7C7), 0);
     lv_obj_align(headerPowerLabel, LV_ALIGN_RIGHT_MID, -12, 0);
     lv_label_set_text(headerPowerLabel, "PWR --");
@@ -158,16 +160,15 @@ void updateHeaderPower(const Services::PowerService::ViewState& state) {
             std::snprintf(
                 text,
                 sizeof(text),
-                "%u%%  %sV  %s",
+                "%u%% %s",
                 static_cast<unsigned>(state.batteryPercent),
-                voltage,
                 symbol);
         } else {
-            std::snprintf(text, sizeof(text), "--%%  %sV  %s", voltage, symbol);
+            std::snprintf(text, sizeof(text), "--%% %s", symbol);
         }
     } else if (state.vbusConnected) {
         formatVoltageCz(voltage, sizeof(voltage), state.vbusVoltageMv);
-        std::snprintf(text, sizeof(text), "USB  %sV  %s", voltage, symbol);
+        std::snprintf(text, sizeof(text), "USB %s", symbol);
     } else {
         std::snprintf(text, sizeof(text), "BAT --  %s", symbol);
     }

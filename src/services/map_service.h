@@ -11,8 +11,8 @@ namespace Services {
 
 class MapService {
 public:
-    static constexpr std::uint16_t VIEW_WIDTH = 480;
-    static constexpr std::uint16_t VIEW_HEIGHT = 202;
+    static constexpr std::uint16_t VIEW_WIDTH = 320;
+    static constexpr std::uint16_t VIEW_HEIGHT = 340;
     static constexpr std::uint16_t TILE_SIZE = MapProjection::TILE_SIZE;
     static constexpr std::size_t MAX_TILE_JOBS = 9;
 

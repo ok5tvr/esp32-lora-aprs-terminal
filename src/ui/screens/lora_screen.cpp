@@ -40,7 +40,7 @@ void create() {
     createHeader("LoRa APRS");
 
     lv_obj_t* card = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(card, 450, 194);
+    lv_obj_set_size(card, 296, 318);
     lv_obj_align(card, LV_ALIGN_TOP_MID, 0, 54);
     lv_obj_set_style_bg_color(card, lv_color_hex(0x17243A), 0);
     lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
@@ -55,41 +55,44 @@ void create() {
     lv_obj_align(stateLabel, LV_ALIGN_TOP_LEFT, 0, 0);
 
     paramsLabel = lv_label_create(card);
-    lv_obj_set_width(paramsLabel, 426);
-    lv_label_set_long_mode(paramsLabel, LV_LABEL_LONG_DOT);
+    lv_obj_set_width(paramsLabel, 276);
+    lv_label_set_long_mode(paramsLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(paramsLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(paramsLabel, lv_color_hex(0x92A7C7), 0);
     lv_obj_align(paramsLabel, LV_ALIGN_TOP_LEFT, 0, 24);
 
     packetLabel = lv_label_create(card);
-    lv_obj_set_width(packetLabel, 426);
-    lv_obj_set_height(packetLabel, 39);
+    lv_obj_set_width(packetLabel, 276);
+    lv_obj_set_height(packetLabel, 72);
     lv_label_set_long_mode(packetLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(packetLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(packetLabel, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_align(packetLabel, LV_ALIGN_TOP_LEFT, 0, 46);
+    lv_obj_align(packetLabel, LV_ALIGN_TOP_LEFT, 0, 68);
 
     signalLabel = lv_label_create(card);
+    lv_obj_set_width($2, 276);
     lv_obj_set_style_text_font(signalLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(signalLabel, lv_color_hex(0xBDCAE0), 0);
-    lv_obj_align(signalLabel, LV_ALIGN_TOP_LEFT, 0, 88);
+    lv_obj_align(signalLabel, LV_ALIGN_TOP_LEFT, 0, 144);
 
     countersLabel = lv_label_create(card);
+    lv_obj_set_width($2, 276);
     lv_obj_set_style_text_font(countersLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(countersLabel, lv_color_hex(0xBDCAE0), 0);
-    lv_obj_align(countersLabel, LV_ALIGN_TOP_LEFT, 0, 110);
+    lv_obj_align(countersLabel, LV_ALIGN_TOP_LEFT, 0, 184);
 
     queueLabel = lv_label_create(card);
+    lv_obj_set_width($2, 276);
     lv_obj_set_style_text_font(queueLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(queueLabel, lv_color_hex(0x56C7FF), 0);
-    lv_obj_align(queueLabel, LV_ALIGN_TOP_LEFT, 0, 132);
+    lv_obj_align(queueLabel, LV_ALIGN_TOP_LEFT, 0, 220);
 
     recoveryLabel = lv_label_create(card);
-    lv_obj_set_width(recoveryLabel, 426);
+    lv_obj_set_width(recoveryLabel, 276);
     lv_label_set_long_mode(recoveryLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(recoveryLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(recoveryLabel, lv_color_hex(0xFFB454), 0);
-    lv_obj_align(recoveryLabel, LV_ALIGN_TOP_LEFT, 0, 154);
+    lv_obj_align(recoveryLabel, LV_ALIGN_TOP_LEFT, 0, 263);
 
     messageLabel = lv_label_create(lv_scr_act());
     lv_label_set_text(
@@ -99,6 +102,8 @@ void create() {
             "OK = queue a test packet in the central TX queue"));
     lv_obj_set_style_text_font(messageLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(messageLabel, lv_color_hex(0x92A7C7), 0);
+    lv_obj_set_width(messageLabel, 292);
+    lv_obj_set_style_text_align(messageLabel, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(messageLabel, LV_ALIGN_BOTTOM_MID, 0, -72);
 }
 

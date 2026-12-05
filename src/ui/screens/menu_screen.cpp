@@ -47,7 +47,7 @@ lv_obj_t* createIndicatorContainer(lv_coord_t x) {
     lv_obj_t* box = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(box);
     lv_obj_set_size(box, 30, 30);
-    lv_obj_align(box, LV_ALIGN_TOP_LEFT, x, 10);
+    lv_obj_align(box, LV_ALIGN_TOP_LEFT, x, 56);
     lv_obj_clear_flag(box, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_radius(box, 8, 0);
     lv_obj_set_style_bg_color(box, colorFromHex(0x17243A), 0);
@@ -312,15 +312,15 @@ void create(
     resetScreen();
     createClockHeader();
 
-    gpsBox = createIndicatorBox(82, LV_SYMBOL_GPS, gpsGlyph);
-    messageBox = createIndicatorBox(116, LV_SYMBOL_BELL, messageGlyph);
+    gpsBox = createIndicatorBox(12, LV_SYMBOL_GPS, gpsGlyph);
+    messageBox = createIndicatorBox(56, LV_SYMBOL_BELL, messageGlyph);
     createBadge(messageBox, messageBadge, messageBadgeLabel);
-    stationBox = createIndicatorBox(150, LV_SYMBOL_WIFI, stationGlyph);
+    stationBox = createIndicatorBox(100, LV_SYMBOL_WIFI, stationGlyph);
     createBadge(stationBox, stationBadge, stationBadgeLabel);
-    trackerBox = createAprsIndicatorBox(184, &AprsIconAssets::car, trackerImage);
-    trailBox = createIndicatorBox(218, LV_SYMBOL_SAVE, trailGlyph);
-    digiBox = createAprsIndicatorBox(252, &AprsIconAssets::digipeater, digiImage);
-    igateBox = createAprsIndicatorBox(286, &AprsIconAssets::gateway, igateImage, "L", &igateOverlay);
+    trackerBox = createAprsIndicatorBox(144, &AprsIconAssets::car, trackerImage);
+    trailBox = createIndicatorBox(188, LV_SYMBOL_SAVE, trailGlyph);
+    digiBox = createAprsIndicatorBox(232, &AprsIconAssets::digipeater, digiImage);
+    igateBox = createAprsIndicatorBox(276, &AprsIconAssets::gateway, igateImage, "L", &igateOverlay);
     renderIndicators(indicators);
 
     locatorLabel = lv_label_create(lv_scr_act());
@@ -334,16 +334,16 @@ void create(
 
     lv_obj_t* content = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(content);
-    lv_obj_set_size(content, 452, 168);
-    lv_obj_align(content, LV_ALIGN_TOP_MID, 0, 54);
-    lv_obj_set_style_pad_row(content, 3, 0);
+    lv_obj_set_size(content, 304, 278);
+    lv_obj_align(content, LV_ALIGN_TOP_MID, 0, 93);
+    lv_obj_set_style_pad_row(content, 6, 0);
     lv_obj_set_flex_flow(content, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(content, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
     for (std::size_t index = 0; index < App::MenuModel::count(); ++index) {
         const App::MenuModel::MenuItem& item = App::MenuModel::item(index);
         rows[index] = lv_obj_create(content);
-        lv_obj_set_size(rows[index], 444, 30);
+        lv_obj_set_size(rows[index], 294, 54);
         lv_obj_clear_flag(rows[index], LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_add_flag(rows[index], LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(
@@ -355,11 +355,20 @@ void create(
         lv_obj_t* label = lv_label_create(rows[index]);
         lv_label_set_text(label, item.title);
         lv_obj_set_style_text_font(label, &lv_font_montserrat_16, 0);
-        lv_obj_align(label, LV_ALIGN_LEFT_MID, 0, 0);
+        lv_obj_set_width(label, 258);
+        lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
+        lv_obj_align(label, LV_ALIGN_TOP_LEFT, 0, 3);
+        lv_obj_t* detail = lv_label_create(rows[index]);
+        lv_label_set_text(detail, item.description);
+        lv_obj_set_width(detail, 258);
+        lv_label_set_long_mode(detail, LV_LABEL_LONG_DOT);
+        lv_obj_set_style_text_font(detail, &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_color(detail, lv_color_hex(0xA6BCCB), 0);
+        lv_obj_align(detail, LV_ALIGN_BOTTOM_LEFT, 0, -2);
     }
 
     statusLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(statusLabel, 304);
+    lv_obj_set_width(statusLabel, 166);
     lv_label_set_long_mode(statusLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(statusLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(statusLabel, colorFromHex(0x92A7C7), 0);

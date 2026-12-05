@@ -307,7 +307,7 @@ void create() {
     viewport = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(viewport);
     lv_obj_set_size(viewport, Services::MapService::VIEW_WIDTH, Services::MapService::VIEW_HEIGHT);
-    lv_obj_align(viewport, LV_ALIGN_TOP_MID, 0, 50);
+    lv_obj_align(viewport, LV_ALIGN_TOP_MID, 0, 72);
     lv_obj_set_style_bg_color(viewport, lv_color_hex(0x121C2B), 0);
     lv_obj_set_style_bg_opa(viewport, LV_OPA_COVER, 0);
     lv_obj_clear_flag(viewport, LV_OBJ_FLAG_SCROLLABLE);
@@ -347,7 +347,7 @@ void create() {
     lv_obj_clear_flag(ownMarker, LV_OBJ_FLAG_CLICKABLE);
 
     statusLabel = lv_label_create(viewport);
-    lv_obj_set_width(statusLabel, 464);
+    lv_obj_set_width(statusLabel, 304);
     lv_label_set_long_mode(statusLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(statusLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(statusLabel, lv_color_hex(0xF4F7FF), 0);

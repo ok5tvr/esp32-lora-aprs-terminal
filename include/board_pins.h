@@ -61,14 +61,13 @@ constexpr int BOOT_BUTTON = 0;
 
 constexpr std::uint16_t LCD_NATIVE_WIDTH = 320;
 constexpr std::uint16_t LCD_NATIVE_HEIGHT = 480;
-constexpr std::uint16_t SCREEN_WIDTH = 480;
-constexpr std::uint16_t SCREEN_HEIGHT = 320;
-constexpr std::uint8_t DISPLAY_ROTATION = 1;
+constexpr std::uint16_t SCREEN_WIDTH = 320;
+constexpr std::uint16_t SCREEN_HEIGHT = 480;
+constexpr std::uint8_t DISPLAY_ROTATION = 0;
 
-// FT6336 raw coordinates match portrait rotation 0. For rotation 1:
-// screen X = raw Y, screen Y = 319 - raw X.
-constexpr bool TOUCH_SWAP_XY = true;
+// FT6336 raw coordinates match portrait rotation 0.
+constexpr bool TOUCH_SWAP_XY = false;
 constexpr bool TOUCH_MIRROR_X = false;
-constexpr bool TOUCH_MIRROR_Y = true;
+constexpr bool TOUCH_MIRROR_Y = false;
 
 }  // namespace BoardPins
