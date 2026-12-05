@@ -1,7 +1,7 @@
 name: Radiosonde probe CI
 on:
   push:
-    branches: [feature/radiosonde-v2.8.0]
+    branches: [main, feature/radiosonde-v2.8.0, feature/rdz-rs41-v2.11.0]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,6 +14,7 @@ jobs:
       - run: g++ -std=c++17 -DHOST_TEST -Isrc/sonde/third_party tools/test_rs41.cpp src/sonde/third_party/*.cpp -o /tmp/test-rs41 && /tmp/test-rs41
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_rf_th.cpp -o /tmp/test-th && /tmp/test-th
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_menu_geometry.cpp -o /tmp/test-menu && /tmp/test-menu
+      - run: g++ -std=c++17 -DHOST_TEST -Isrc tools/test_rdz_rs41.cpp src/sonde/rdz/*.cpp src/sonde/third_party/*.cpp -o /tmp/test-rdz && /tmp/test-rdz
   firmware:
     runs-on: ubuntu-latest
     steps:

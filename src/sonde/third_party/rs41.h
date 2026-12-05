@@ -97,3 +97,6 @@ void rs41_frame_to_raw(const uint8_t *frame, int len, uint8_t *raw);
 // standard-frame contents when useKnownStd). Applies erasure-aware RS correction and parses the frame.
 bool rs41_decode(uint8_t *frame, int rxLen, Rs41Result *res, bool useKnownStd);
 
+
+// Parse a complete frame after independent Reed-Solomon verification.
+bool rs41_parse_corrected(const uint8_t *frame, int len, Rs41Result *res);

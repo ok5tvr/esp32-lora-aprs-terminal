@@ -248,7 +248,7 @@ static void parseBlocks(const uint8_t *w, int len, Rs41Result *res)
         if (pos + 4 + l > len) break;
         const uint8_t *d = w + pos + 2;
         bool crcOk = rs41_crc16(d, l) == (uint16_t)(d[l] | d[l + 1] << 8);
-        if (id == 0x79 && l >= 10) {
+        if (id == 0x79 && l >= 11) {
             res->frameCrcOk = crcOk;
             if (crcOk) {
                 res->frameNb = (uint16_t)(d[0] | d[1] << 8);
@@ -260,10 +260,10 @@ static void parseBlocks(const uint8_t *w, int len, Rs41Result *res)
                     memcpy(res->calData, d + 24, 16);
                 }
             }
-        } else if (id == 0x7A && l >= 36) {
+        } else if ((id == 0x7A || id == 0x7F) && l >= 27) {
             res->ptuCrcOk = crcOk;
             if (crcOk) {
-                for (int i = 0; i < 12; i++)
+                for (int i = 0; i < 12 && 3*i+2 < l; i++)
                     res->meas[i] = (uint32_t)d[3 * i] | (uint32_t)d[3 * i + 1] << 8 | (uint32_t)d[3 * i + 2] << 16;
             }
         } else if (id == 0x7C && l >= 6) {
@@ -437,4 +437,15 @@ uint32_t rs41_gps_unix(uint16_t week, uint32_t towMs)
 {
     if (week == 0) return 0;
     return GPS_EPOCH_UNIX + (uint32_t)week * 604800u + towMs / 1000u - GPS_UTC_LEAP_S;
+}
+
+bool rs41_parse_corrected(const uint8_t *frame, int len, Rs41Result *res) {
+    if(!frame || !res || (len!=RS41_STD_LEN && len!=RS41_EXT_LEN)) return false;
+    memset(res,0,sizeof(*res));res->sondeType=1;memcpy(res->model,"RS41",5);
+    res->calIdx=0xff;res->frameLen=len;res->ecc1=res->ecc2=-1;
+    parseBlocks(frame,len,res);
+    // Never use a serial containing control characters or an empty identifier.
+    if(!res->frameCrcOk) return false;
+    for(int i=0;i<8;i++)if(res->id[i]<0x21 || res->id[i]>0x7e) {res->frameCrcOk=false;return false;}
+    return true;
 }
