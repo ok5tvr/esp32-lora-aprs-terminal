@@ -9,6 +9,8 @@
 #include "ui/icons/aprs_icon_assets.h"
 #include "ui/ui_components.h"
 #include "ui/ui_styles.h"
+#include "ui/menu_card.h"
+#include "app/localization.h"
 
 namespace Ui {
 namespace MenuScreen {
@@ -269,27 +271,34 @@ void renderLocator(const Services::PositionReference& reference) {
     }
 }
 
+struct Visual { MenuIcons::Icon icon; std::uint32_t color; const char* cz; const char* en; };
+Visual visual(App::ScreenId id) {
+    using I=MenuIcons::Icon;using S=App::ScreenId;
+    switch(id){
+    case S::LoRaStatus:return {I::Radio,0x64D8DA,"Radio, prijem a TX","Radio, RX and TX"};
+    case S::Radiosonde:return {I::Balloon,0x8AB9FF,"RS41, FSK a telemetrie","RS41, FSK and telemetry"};
+    case S::RfTh:return {I::Thermometer,0xFF877D,"433.92 MHz / OOK","433.92 MHz / OOK"};
+    case S::Stations:return {I::Stations,0x8AB9FF,"Stanice a navigace","Stations and navigation"};
+    case S::Messages:return {I::Message,0xB59AFF,"Prijem a odesilani","Receive and send"};
+    case S::Weather:return {I::Weather,0xFFD18A,"APRS meteorologie","APRS weather"};
+    case S::Map:return {I::Map,0x6CE3A4,"Offline mapa z SD","Offline map from SD"};
+    case S::Tracker:return {I::Tracker,0x64D8DA,"GPS a SmartBeacon","GPS and SmartBeacon"};
+    case S::Beacon:return {I::Beacon,0x64D8DA,"Jednorazove vysilani","One-shot transmission"};
+    case S::Trail:return {I::Trail,0x6CE3A4,"Zaznam GPS trasy","GPS track recording"};
+    case S::DigiIgate:return {I::Gateway,0xB59AFF,"Digipeater a APRS-IS","Digipeater and APRS-IS"};
+    case S::GpsStatus:return {I::Gps,0x6CE3A4,"Poloha a lokator","Position and locator"};
+    case S::Astronomy:return {I::Astronomy,0xFFD18A,"Slunce a Mesic","Sun and Moon"};
+    case S::Diagnostics:return {I::Diagnostics,0x64D8DA,"RSSI a stav systemu","RSSI and system status"};
+    case S::Power:return {I::Power,0x6CE3A4,"Baterie a nabijeni","Battery and charging"};
+    default:return {I::Settings,0xA6BCCB,"Radio, displej a jazyk","Radio, display and language"};
+    }
+}
 void refresh() {
-    for (std::size_t index = 0; index < App::MenuModel::count(); ++index) {
-        lv_obj_remove_style(rows[index], &Styles::menuRowNormal(), LV_PART_MAIN);
-        lv_obj_remove_style(rows[index], &Styles::menuRowSelected(), LV_PART_MAIN);
-        lv_obj_add_style(
-            rows[index],
-            index == selection ? &Styles::menuRowSelected() : &Styles::menuRowNormal(),
-            LV_PART_MAIN);
-    }
-
-    const App::MenuModel::MenuItem& item = App::MenuModel::item(selection);
-    lv_label_set_text_fmt(
-        statusLabel,
-        "%u/%u  %s",
-        static_cast<unsigned>(selection + 1),
-        static_cast<unsigned>(App::MenuModel::count()),
-        item.description);
-    lv_obj_set_style_text_color(statusLabel, colorFromHex(0x92A7C7), 0);
-    if (rows[selection] != nullptr) {
-        lv_obj_scroll_to_view(rows[selection], LV_ANIM_ON);
-    }
+    for(std::size_t index=0;index<App::MenuModel::count();++index)
+        MenuCard::select(rows[index],index==selection);
+    lv_label_set_text_fmt(statusLabel,"%u/%u",static_cast<unsigned>(selection+1),static_cast<unsigned>(App::MenuModel::count()));
+    lv_obj_set_style_text_color(statusLabel,colorFromHex(0x92A7C7),0);
+    if(rows[selection])lv_obj_scroll_to_view(rows[selection],LV_ANIM_ON);
 }
 
 void rowClicked(lv_event_t* event) {
@@ -324,56 +333,37 @@ void create(
     renderIndicators(indicators);
 
     locatorLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(locatorLabel, 126);
+    lv_obj_set_size(locatorLabel, 126, 20);
     lv_label_set_long_mode(locatorLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(locatorLabel, LV_TEXT_ALIGN_RIGHT, 0);
-    lv_obj_set_style_text_font(locatorLabel, &lv_font_montserrat_16, 0);
-    lv_obj_align(locatorLabel, LV_ALIGN_BOTTOM_RIGHT, -14, -72);
+    lv_obj_set_style_text_font(locatorLabel, &lv_font_montserrat_14, 0);
+    lv_obj_align(locatorLabel, LV_ALIGN_BOTTOM_RIGHT, -12, -68);
     renderedReferenceRevision = 0xFFFFFFFFU;
     renderLocator(reference);
 
     lv_obj_t* content = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(content);
-    lv_obj_set_size(content, 304, 278);
-    lv_obj_align(content, LV_ALIGN_TOP_MID, 0, 93);
+    lv_obj_set_size(content, 306, 300);
+    lv_obj_set_scroll_dir(content, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(content, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_align(content, LV_ALIGN_TOP_MID, 0, 92);
     lv_obj_set_style_pad_row(content, 6, 0);
     lv_obj_set_flex_flow(content, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(content, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
     for (std::size_t index = 0; index < App::MenuModel::count(); ++index) {
         const App::MenuModel::MenuItem& item = App::MenuModel::item(index);
-        rows[index] = lv_obj_create(content);
-        lv_obj_set_size(rows[index], 294, 54);
-        lv_obj_clear_flag(rows[index], LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_add_flag(rows[index], LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(
-            rows[index],
-            rowClicked,
-            LV_EVENT_CLICKED,
-            reinterpret_cast<void*>(static_cast<std::intptr_t>(index)));
-
-        lv_obj_t* label = lv_label_create(rows[index]);
-        lv_label_set_text(label, item.title);
-        lv_obj_set_style_text_font(label, &lv_font_montserrat_18, 0);
-        if(index<3)lv_obj_set_style_text_color(label,lv_color_hex(index==0?0x64D8DA:index==1?0x8AB9FF:0xFFD18A),0);
-        lv_obj_set_width(label, 258);
-        lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
-        lv_obj_align(label, LV_ALIGN_TOP_LEFT, 0, 3);
-        lv_obj_t* detail = lv_label_create(rows[index]);
-        lv_label_set_text(detail, item.description);
-        lv_obj_set_width(detail, 258);
-        lv_label_set_long_mode(detail, LV_LABEL_LONG_DOT);
-        lv_obj_set_style_text_font(detail, &lv_font_montserrat_14, 0);
-        lv_obj_set_style_text_color(detail, lv_color_hex(0xA6BCCB), 0);
-        lv_obj_align(detail, LV_ALIGN_BOTTOM_LEFT, 0, -2);
+        const auto v=visual(item.target);
+        rows[index]=MenuCard::create(content,54,item.title,App::Localization::isEnglish()?v.en:v.cz,v.icon,v.color);
+        lv_obj_add_event_cb(rows[index],rowClicked,LV_EVENT_CLICKED,reinterpret_cast<void*>(static_cast<std::intptr_t>(index)));
     }
 
     statusLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(statusLabel, 166);
+    lv_obj_set_size(statusLabel, 166, 18);
     lv_label_set_long_mode(statusLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(statusLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(statusLabel, colorFromHex(0x92A7C7), 0);
-    lv_obj_align(statusLabel, LV_ALIGN_BOTTOM_LEFT, 14, -72);
+    lv_obj_align(statusLabel, LV_ALIGN_BOTTOM_LEFT, 12, -69);
 
     refresh();
 }

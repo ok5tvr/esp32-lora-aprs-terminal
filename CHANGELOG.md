@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.10.1-dev
+
+- Fix overlapping portrait menu title and subtitle; explicit independent geometry and stable selection borders.
+- Original antialiased pictograms for all 16 main menu entries and seven RS41 entries. Compact Czech/English descriptions.
+- Retain existing APRS primary/alternate graphics; document the aprs.fi symbol index reference.
+- Add host layout assertions. Device rendering still needs verification.
+
 ## 2.10.0-dev (experimental portrait UI)
 
 - Native 320x480 portrait LCD and matching FT6336 touch orientation.

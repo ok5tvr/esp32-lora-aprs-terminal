@@ -13,6 +13,7 @@ jobs:
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_sonde_capture.cpp -o /tmp/test-sonde && /tmp/test-sonde
       - run: g++ -std=c++17 -DHOST_TEST -Isrc/sonde/third_party tools/test_rs41.cpp src/sonde/third_party/*.cpp -o /tmp/test-rs41 && /tmp/test-rs41
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_rf_th.cpp -o /tmp/test-th && /tmp/test-th
+      - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_menu_geometry.cpp -o /tmp/test-menu && /tmp/test-menu
   firmware:
     runs-on: ubuntu-latest
     steps:

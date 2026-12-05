@@ -52,6 +52,7 @@ void createButton(lv_obj_t* parent, const char* text, App::NavigationAction acti
     lv_obj_t* label = lv_label_create(button);
     lv_label_set_text(label, text);
     lv_obj_set_style_text_font(label, &lv_font_montserrat_18, 0);
+    lv_obj_set_style_text_color(label,lv_color_hex(action==App::NavigationAction::Confirm?0x6CE3A4:0xD6E8F4),0);
     lv_obj_center(label);
 }
 

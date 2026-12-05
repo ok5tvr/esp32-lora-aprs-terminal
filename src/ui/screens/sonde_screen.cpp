@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cmath>
 #include "ui/ui_components.h"
+#include "ui/menu_card.h"
 #include "app/localization.h"
 #include "services/sonde_probe.h"
 namespace Ui { namespace SondeScreen {
@@ -22,8 +23,10 @@ void build(){
     panel=lv_obj_create(lv_scr_act());lv_obj_remove_style_all(panel);lv_obj_set_size(panel,320,362);lv_obj_set_pos(panel,0,50);lv_obj_clear_flag(panel,LV_OBJ_FLAG_SCROLLABLE);
     title=body=status=chart=canvas=marker=own=line=rxHero=rxId=rxAltitude=nullptr;series=nullptr;mapRev=0xffffffff;
     if(page==Home){
-        for(int i=0;i<7;i++){auto* b=lv_btn_create(panel);tiles[i]=b;lv_obj_set_size(b,300,42);lv_obj_set_pos(b,10,5+i*45);lv_obj_set_style_radius(b,10,0);lv_obj_set_style_pad_all(b,3,0);lv_obj_set_style_bg_color(b,lv_color_hex(0x132235),0);label(b,3,0,280,name(i));auto* d=label(b,3,18,280,desc(i));lv_obj_set_style_text_color(d,lv_color_hex(0x9eb7d2),0);lv_obj_add_event_cb(b,click,LV_EVENT_CLICKED,reinterpret_cast<void*>(intptr_t(i)));}
-        status=label(panel,12,322,296,"--");
+        using I=MenuIcons::Icon;
+        const I symbols[]={I::Balloon,I::Scan,I::Gps,I::Map,I::Diagnostics,I::History,I::Settings};
+        for(int i=0;i<7;i++){auto* b=MenuCard::create(panel,46,name(i),desc(i),symbols[i],0x8AB9FF);tiles[i]=b;lv_obj_set_pos(b,12,2+i*48);lv_obj_add_event_cb(b,click,LV_EVENT_CLICKED,reinterpret_cast<void*>(intptr_t(i)));}
+        status=label(panel,12,340,296,"--");lv_obj_set_height(status,18);lv_label_set_long_mode(status,LV_LABEL_LONG_DOT);
     }else{
         title=label(panel,12,2,296,name(int(page)-1));lv_obj_set_style_text_font(title,&lv_font_montserrat_16,0);lv_obj_set_style_text_color(title,lv_color_hex(0x56c7ff),0);
         if(page==Map){canvas=lv_canvas_create(panel);lv_obj_set_pos(canvas,0,22);lv_obj_set_size(canvas,Services::MapService::VIEW_WIDTH,Services::MapService::VIEW_HEIGHT);line=lv_line_create(panel);lv_obj_set_pos(line,0,22);lv_obj_set_style_line_color(line,lv_color_hex(0xffa040),0);lv_obj_set_style_line_width(line,2,0);marker=label(panel,0,0,70,"RS41");own=label(panel,0,0,65,"GPS");lv_obj_set_style_text_color(marker,lv_color_hex(0xff4040),0);lv_obj_set_style_text_color(own,lv_color_hex(0x40aaff),0);lv_obj_add_flag(canvas,LV_OBJ_FLAG_HIDDEN);}
@@ -47,7 +50,7 @@ void navigate(App::NavigationAction action,void (*handler)(App::Command,void*),v
 }
 void update(const Services::PositionReference& ref,const Services::MapService::ViewState& m){
     if(dirty)build();if(!panel)return;const auto& s=Sonde::probeState();const auto& d=s.last;char b[480];char t[24]="--";if(s.temperatureValid)snprintf(t,sizeof(t),"%.1f C",s.temperature);
-    if(page==Home){for(int i=0;i<7;i++)lv_obj_set_style_bg_color(tiles[i],lv_color_hex(i==selected?0x156B79:0x132235),0);snprintf(b,sizeof(b),"%s\n%.3f MHz",s.ready?"SONDE RX":"APRS",s.frequency/1000.0);lv_label_set_text(status,b);return;}
+    if(page==Home){for(int i=0;i<7;i++)MenuCard::select(tiles[i],i==selected);snprintf(b,sizeof(b),"%s | %.3f MHz",s.ready?"SONDE RX":"APRS",s.frequency/1000.0);lv_label_set_text(status,b);return;}
     if(page==Map){if(m.pixels&&m.centerValid){if(mapRev!=m.bufferRevision){lv_canvas_set_buffer(canvas,m.pixels,m.width,m.height,LV_IMG_CF_TRUE_COLOR);lv_obj_invalidate(canvas);mapRev=m.bufferRevision;}lv_obj_clear_flag(canvas,LV_OBJ_FLAG_HIDDEN);if(d.gpsValid)mark(marker,m,d.lat,d.lon);else lv_obj_add_flag(marker,LV_OBJ_FLAG_HIDDEN);if(ref.valid)mark(own,m,ref.latitude,ref.longitude);else lv_obj_add_flag(own,LV_OBJ_FLAG_HIDDEN);size_t n=0;for(size_t i=0;i<s.trackCount;i++){auto p=Services::MapService::project(m,s.track[i].lat,s.track[i].lon);if(p.valid&&p.x>=0&&p.x<m.width&&p.y>=0&&p.y<m.height)points[n++]={lv_coord_t(p.x),lv_coord_t(p.y)};}if(n>=2){lv_line_set_points(line,points,n);lv_obj_clear_flag(line,LV_OBJ_FLAG_HIDDEN);}else lv_obj_add_flag(line,LV_OBJ_FLAG_HIDDEN);}else{lv_obj_add_flag(canvas,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(marker,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(own,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(line,LV_OBJ_FLAG_HIDDEN);}lv_label_set_text(title,m.sdMounted?tr("Mapa | UP/DOWN zoom | OK stred","Map | UP/DOWN zoom | OK center"):tr("SD nedostupna","SD unavailable"));return;}
     if(page==Rx){lv_label_set_text_fmt(rxId,"RS41 %s",d.id[0]?d.id:"--");if(d.gpsValid)lv_label_set_text_fmt(rxAltitude,"%.0f m",d.alt);else lv_label_set_text(rxAltitude,"-- m");char pos[110]="GPS --";if(d.gpsValid)snprintf(pos,sizeof(pos),"GPS %.5f %.5f\nV %.1f m/s | H %.1f km/h",d.lat,d.lon,d.vV,d.vH*3.6);snprintf(b,sizeof(b),"%s | %.3f MHz\nRSSI %.1f dBm | Frame %u\nECC %d/%d | Temp %s\n%s\nOK %lu | ERR %lu\nSYNC %lu | FIFO %lu\nOVR %lu | AFC %ld Hz\n%s",s.ready?"SONDE RX":"APRS",s.frequency/1000.0,s.rssi,unsigned(d.frameNb),d.ecc1,d.ecc2,t,pos,(unsigned long)s.valid,(unsigned long)(s.invalid+s.drops),(unsigned long)s.syncHits,(unsigned long)s.fifoBytes,(unsigned long)s.overruns,(long)s.afcHz,tr("OK = prepnout | UP/DOWN 10 kHz","OK = switch | UP/DOWN 10 kHz"));}
     else if(page==Scan)snprintf(b,sizeof(b),"%s\n%.3f MHz | %.1f dBm\n400-406 MHz / 20 kHz / 3 s\n%s",s.scanning?tr("Skenuji","Scanning"):s.scanLocked?tr("RS41 nalezena","RS41 locked"):tr("Zastaveno","Stopped"),s.frequency/1000.0,s.rssi,tr("OK = start / stop","OK = start / stop"));

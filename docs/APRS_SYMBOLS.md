@@ -1,0 +1,3 @@
+# APRS symbols and menu graphics
+
+The existing map and station renderer preserves both APRS symbol tables (94 primary and 94 alternate symbols) and alphanumeric overlays. The reference index [hessu/aprs-symbol-index](https://github.com/hessu/aprs-symbol-index), maintained by Hessu OH7LZB for aprs.fi, describes these symbols in CSV/JSON/XML/YAML, not bitmap assets. Its data is CC BY-SA 4.0. Examples from the index: /# Digipeater, /O Balloon, /_ Weather station. No third-party index data or graphics are bundled in the new menu; the new 32x32 menu masks are original UI pictograms, not replacements for over-the-air APRS symbol codes.
