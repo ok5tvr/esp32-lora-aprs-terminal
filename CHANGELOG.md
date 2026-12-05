@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.11.1-dev
+
+- RDZ-style fast-hop spectrum scan 400–406 MHz, 2.5 kHz steps, 3 max-hold passes.
+- RSSI peaks with noise-relative threshold and adjacent-peak suppression, automatic RS41 confirmation on up to 8 frequencies, both polarities.
+- Portrait spectrum chart, candidate list, manual selection, serial s start/stop.
+- All scan SPI operations serialized with the RX worker; stop restores prior receiver settings. No hardware modifications.
+
 ## 2.11.0-dev (rdz RS41 experimental)
 
 - Original rdzTTGOsonde Reed-Solomon implementation and reference SX1278 standard packet reception.

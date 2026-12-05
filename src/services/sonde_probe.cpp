@@ -41,7 +41,11 @@ uint32_t lastPolarityAt=0;
 ProbeState state;
 uint32_t scanAt=0,lastTrackAt=0,lastSignalAt=0;
 char trackId[16]{};
-bool scanRequested=false;
+RdzScan::Sweep sweep;
+bool sweepRunning=false,sweepDone=false;
+uint32_t sweepPauseAt=0,sweepStartedAt=0,lastFrf=0,scanReturnFrequency=403500;
+unsigned scanReturnBw=0;
+bool scanReturnPolarity=false,scanReturnAuto=false,scanReturnExtended=false;
 #ifndef SONDE_PROBE
 uint32_t loggedRevision=0;
 #endif
@@ -94,12 +98,48 @@ void configure(){
     Serial.printf("RDZ CFG BR=%02X%02X.%02X P=%02X/%02X\n",readReg(2),readReg(3),readReg(0x5d),readReg(0x31),readReg(0x32));
     Serial.printf("RDZ AFCBW=%02X PRE=%02X BAND=%u\n",readReg(0x13),readReg(0x1f),unsigned(legacyBand));
 }
+// Adapted fast-hop method: rdzTTGOsonde Scanner.cpp and SX1278FSK.cpp
+// (DL9RDZ, GPL-2.0-or-later). All radio access under radioLock.
+void scanHop(uint32_t hz){
+    uint32_t f=RdzScan::frf(hz);
+    if((lastFrf>>16)!=(f>>16))writeReg(6,uint8_t(f>>16));
+    if((lastFrf>>8)!=(f>>8))writeReg(7,uint8_t(f>>8));
+    writeReg(8,uint8_t(f));lastFrf=f;
+}
+void beginSweepLocked(){
+    // Same FastHopOn register as RDZ. Use 12.5 kHz bandwidth, no
+    // packet parsing/AFC during measurement, 4-sample RSSI averaging.
+    writeReg(1,standbyMode());writeReg(0x44,0x80);
+    writeReg(0x0d,0x08);writeReg(0x12,0x0d);writeReg(0x0e,0x01);
+    writeReg(0x1f,0);writeReg(0x27,0);writeReg(0x31,0);
+    writeReg(0x3e,0xff);writeReg(0x3f,0xff);
+    lastFrf=(uint32_t(readReg(6))<<16)|(uint32_t(readReg(7))<<8)|readReg(8);
+    sweep.reset();scanHop(RdzScan::StartHz);writeReg(1,rxMode());
+    active=false;capture.used=0;xQueueReset(rxQueue);
+    sweepRunning=true;sweepDone=false;sweepStartedAt=sweepPauseAt=millis();
+}
+void sweepSlice(){
+    if(uint32_t(millis()-sweepPauseAt)<20)return;
+    for(unsigned n=0;n<24&&!sweep.done();n++){
+        scanHop(sweep.frequency());
+        // Upstream uses a short RSSI/PLL settling delay. 350 us is
+        // conservative with our board/SPI and 12.5 kHz scan bandwidth.
+        delayMicroseconds(350);
+        uint8_t raw=readReg(0x11);rxStats.rssi=-0.5f*raw;
+        if(sweep.sample(raw)){sweepPauseAt=millis();break;}
+    }
+    if(sweep.done()){
+        writeReg(1,standbyMode());writeReg(0x44,0);
+        sweepRunning=false;sweepDone=true;
+    }
+}
 // Dedicated RX worker: single owner of SPI while enabled. Main task takes
 // radioLock before reconfiguration or shutdown. No UI/SD/Serial in worker.
 void receiveWorker(void*){
     for(;;){
         if(xSemaphoreTake(radioLock,pdMS_TO_TICKS(10))==pdTRUE){
-            if(workerEnabled){
+            if(workerEnabled&&sweepRunning){sweepSlice();}
+            else if(workerEnabled&&!sweepDone){
                 const uint32_t now=millis();
                 uint8_t flags=readReg(0x3f);
                 rxStats.irq1=readReg(0x3e);rxStats.irq2=flags;rxStats.op=readReg(1);
@@ -145,12 +185,32 @@ void receiveWorker(void*){
 void reconfigure(){
     if(!radioLock)return;
     xSemaphoreTake(radioLock,portMAX_DELAY);
-    workerEnabled=false;configure();workerEnabled=ready;
+    workerEnabled=false;
+    if(sweepRunning||sweepDone){writeReg(1,standbyMode());writeReg(0x44,0);sweepRunning=sweepDone=false;}
+    configure();workerEnabled=ready;
     xSemaphoreGive(radioLock);
+}
+void clearTelemetry(){
+    state.last=Rs41Result{};state.lastValidAt=0;state.temperatureValid=false;
+    state.trackCount=0;lastTrackAt=0;trackId[0]=0;
+    rs41_calib_reset(&calibration);
+}
+void restoreScanSettings(){
+    frequency=scanReturnFrequency;bwProfile=scanReturnBw;inverted=scanReturnPolarity;
+    autoPolarity=scanReturnAuto;extended=scanReturnExtended;
+}
+void verifyCandidate(unsigned index,bool inv){
+    state.scanSelected=index;frequency=state.spectrum.candidates[index].khz;
+    state.scanFrequencyHz=frequency*1000u;
+    bwProfile=1;extended=false;inverted=inv;autoPolarity=false;
+    clearTelemetry();scanAt=millis();reconfigure();scanAt=millis();
+    Serial.printf("SCAN VERIFY %lu kHz P=%u BW=12.5\n",(unsigned long)frequency,unsigned(inv));
 }
 void handleCommand(){
     command[commandLen]=0;
     if(commandOverflow){Serial.println("ERR command too long");return;}
+    if(commandLen==1&&command[0]=='s'){toggleScan();return;}
+    if(state.scanning){Serial.println("SCAN active: use s to stop first");return;}
     if(commandLen==1&&command[0]=='i'){autoPolarity=false;inverted=!inverted;reconfigure();return;}
     if(commandLen==1&&command[0]=='a'){autoPolarity=true;lastPolarityAt=millis();return;}
     if(commandLen==1&&command[0]=='w'){bwProfile=(bwProfile+1)%3;reconfigure();return;}
@@ -158,10 +218,10 @@ void handleCommand(){
     if(commandLen==1&&command[0]=='l'){legacyBand=!legacyBand;reconfigure();return;}
     if(commandLen==1&&command[0]=='e'){legacyDecoder=!legacyDecoder;Serial.printf("Decoder %s\n",legacyDecoder?"T-DECK":"RDZ");return;}
     if(commandLen==1&&command[0]=='d'){rawDump=!rawDump;Serial.printf("RAW %u\n",unsigned(rawDump));return;}
-    if(commandLen<3||command[0]!='f'||command[1]!=' '){Serial.println("f <kHz> | i invert | a auto | w BW | x length | l band | e decoder | d RAW");return;}
+    if(commandLen<3||command[0]!='f'||command[1]!=' '){Serial.println("s scan | f <kHz> | i invert | a auto | w BW | x length | l band | e decoder | d RAW");return;}
     char* end=nullptr;unsigned long f=strtoul(command+2,&end,10);
     if(end==command+2||*end||f<400000||f>406000){Serial.println("ERR frequency 400000..406000 kHz");return;}
-    frequency=uint32_t(f);state.scanning=false;state.scanLocked=false;state.last=Rs41Result{};state.lastValidAt=0;state.temperatureValid=false;rs41_calib_reset(&calibration);lastPolarityAt=millis();reconfigure();
+    frequency=uint32_t(f);state.scanning=false;state.scanLocked=false;state.scanPhase=ScanPhase::Idle;clearTelemetry();lastPolarityAt=millis();reconfigure();
 }
 void emit(const RawFrame& packet){
     ++frames;state.frames=frames;
@@ -178,7 +238,7 @@ void emit(const RawFrame& packet){
         Serial.printf("RS41 OK %s #%u ECC %d/%d SV %u\n",result.id,unsigned(result.frameNb),result.ecc1,result.ecc2,unsigned(result.numSV));
         rs41_calib_update(&calibration,&result);
         state.temperatureValid=rs41_temperature(&calibration,&result,&state.temperature);
-        if(state.scanning){state.scanning=false;state.scanLocked=true;}
+        if(state.scanPhase==ScanPhase::Verify||state.scanPhase==ScanPhase::RfOnly){state.scanning=false;state.scanLocked=true;state.scanPhase=ScanPhase::Locked;}
         if(result.gpsValid && std::isfinite(result.lat)&&std::isfinite(result.lon)&&std::abs(result.lat)<=90&&std::abs(result.lon)<=180){
             if(strcmp(trackId,result.id)!=0){state.trackCount=0;lastTrackAt=0;strncpy(trackId,result.id,sizeof(trackId)-1);}
             uint32_t now=millis();
@@ -201,7 +261,7 @@ void emit(const RawFrame& packet){
 
 }
 void beginProbe(){
-    state.~ProbeState();new (&state) ProbeState{};frames=drops=0;trackId[0]=0;lastTrackAt=lastSignalAt=0;scanRequested=false;
+    state.~ProbeState();new (&state) ProbeState{};frames=drops=0;trackId[0]=0;lastTrackAt=lastSignalAt=0;sweepRunning=sweepDone=false;
 #ifndef SONDE_PROBE
     loggedRevision=0;
 #endif
@@ -217,23 +277,73 @@ void beginProbe(){
     reconfigure();
     if(ready&&!rxTask&&xTaskCreatePinnedToCore(receiveWorker,"rs41-rx",4096,nullptr,3,&rxTask,0)!=pdPASS){stopProbe();}
 }
-void stopProbe(){if(radioLock)xSemaphoreTake(radioLock,portMAX_DELAY);workerEnabled=false;R::close();ready=false;state.ready=false;state.scanning=false;if(radioLock)xSemaphoreGive(radioLock);}
+void stopProbe(){if(radioLock)xSemaphoreTake(radioLock,portMAX_DELAY);workerEnabled=false;if(sweepRunning||sweepDone){writeReg(1,standbyMode());writeReg(0x44,0);}sweepRunning=sweepDone=false;R::close();ready=false;state.ready=false;state.scanning=false;state.scanPhase=ScanPhase::Idle;if(radioLock)xSemaphoreGive(radioLock);}
 const ProbeState& probeState(){return state;}
-void tuneProbe(int delta){if(!ready)return;state.scanning=false;state.scanLocked=false;int n=int(frequency)+delta;if(n>=400000&&n<=406000){frequency=uint32_t(n);state.peak=-170;state.last=Rs41Result{};state.lastValidAt=0;state.temperatureValid=false;rs41_calib_reset(&calibration);lastPolarityAt=millis();reconfigure();}}
-void toggleScan(){if(!ready)return;if(state.scanning){state.scanning=false;return;}state.scanning=true;state.scanLocked=false;scanAt=millis();frequency=400000;reconfigure();}
-void togglePolarity(){if(!ready)return;autoPolarity=false;inverted=!inverted;state.inverted=inverted;reconfigure();}
+void tuneProbe(int delta){
+    if(!ready||state.scanning)return;
+    int n=int(frequency)+delta;if(n<400000||n>406000)return;
+    state.scanLocked=false;state.scanPhase=ScanPhase::Idle;
+    frequency=uint32_t(n);state.peak=-170;clearTelemetry();lastPolarityAt=millis();reconfigure();
+}
+void toggleScan(){
+    if(!ready)return;
+    if(state.scanning){
+        state.scanning=false;state.scanLocked=false;state.scanPhase=ScanPhase::Stopped;
+        restoreScanSettings();clearTelemetry();reconfigure();return;
+    }
+    scanReturnFrequency=frequency;scanReturnBw=bwProfile;scanReturnPolarity=inverted;
+    scanReturnAuto=autoPolarity;scanReturnExtended=extended;
+    state.scanning=true;state.scanLocked=false;state.scanPhase=ScanPhase::Sweep;
+    state.scanProgress=0;state.scanPass=1;state.scanSelected=0;state.scanDurationMs=0;
+    state.scanFrequencyHz=RdzScan::StartHz;state.spectrum=RdzScan::Result{};++state.scanRevision;
+    clearTelemetry();autoPolarity=false;
+    xSemaphoreTake(radioLock,portMAX_DELAY);beginSweepLocked();xSemaphoreGive(radioLock);
+    Serial.println("SCAN FAST 400-406 MHz / 2.5 kHz / 3 passes");
+}
+void selectScanCandidate(int delta){
+    if(!ready||state.scanning||!state.spectrum.count)return;
+    int n=int(state.spectrum.count),next=(int(state.scanSelected)+delta+n)%n;
+    state.scanLocked=false;state.scanPhase=ScanPhase::RfOnly;
+    verifyCandidate(unsigned(next),false);
+}
+void togglePolarity(){if(!ready||state.scanning)return;autoPolarity=false;inverted=!inverted;state.inverted=inverted;reconfigure();}
 void toggleLogging(){state.logging=!state.logging;}
 void updateProbe(){
     if(!ready)return;
     uint32_t now=millis();RxStats snapshot;bool receiving;
-    xSemaphoreTake(radioLock,portMAX_DELAY);snapshot=rxStats;receiving=active;xSemaphoreGive(radioLock);
+    bool completed=false;
+    xSemaphoreTake(radioLock,portMAX_DELAY);
+    snapshot=rxStats;receiving=active;
+    if(state.scanPhase==ScanPhase::Sweep){
+        state.scanProgress=sweep.progress();state.scanPass=sweep.pass<RdzScan::Passes?sweep.pass+1:RdzScan::Passes;
+        state.scanFrequencyHz=sweep.frequency();
+        if(sweepDone){
+            sweep.summarize(state.spectrum);++state.scanRevision;
+            state.scanDurationMs=millis()-sweepStartedAt;completed=true;
+        }
+    }
+    xSemaphoreGive(radioLock);
+    if(completed){
+        Serial.printf("SCAN DONE %lu ms floor %.1f dBm candidates %u\n",(unsigned long)state.scanDurationMs,-0.5f*state.spectrum.floorRaw,state.spectrum.count);
+        for(unsigned i=0;i<state.spectrum.count;i++)Serial.printf("SCAN #%u %lu kHz %.1f dBm\n",i+1,(unsigned long)state.spectrum.candidates[i].khz,-0.5f*state.spectrum.candidates[i].raw);
+        if(state.spectrum.count){state.scanPhase=ScanPhase::Verify;verifyCandidate(0,false);}
+        else{state.scanning=false;state.scanPhase=ScanPhase::Empty;restoreScanSettings();reconfigure();}
+        return;
+    }
     state.frequency=frequency;state.inverted=inverted;state.rssi=snapshot.rssi;state.peak=snapshot.peak;
     state.fifoBytes=snapshot.bytes;state.syncHits=snapshot.sync;state.overruns=snapshot.overruns;
     state.irq1=snapshot.irq1;state.irq2=snapshot.irq2;state.afcHz=snapshot.afc;state.drops=snapshot.drops;drops=snapshot.drops;state.preambles=snapshot.preambles;state.payloads=snapshot.payloads;state.timeouts=snapshot.timeouts;state.wrongLength=snapshot.wrongLength;state.bwProfile=bwProfile;state.extended=extended;state.legacyDecoder=legacyDecoder;
     RawFrame packet;while(xQueueReceive(rxQueue,&packet,0)==pdTRUE){emit(packet);}
     if(uint32_t(now-lastSignalAt)>=250){lastSignalAt=now;if(state.signalCount==SignalCapacity){memmove(state.signal,state.signal+1,sizeof(float)*(SignalCapacity-1));--state.signalCount;}state.signal[state.signalCount++]=state.rssi;}
     if(uint32_t(now-lastReport)>=2000){lastReport=now;Serial.printf("RS41 f=%lu P=%u OP=%02X\n",(unsigned long)frequency,unsigned(inverted),snapshot.op);Serial.printf("RSSI %.1f MAX %.1f IRQ %02X/%02X\n",state.rssi,state.peak,state.irq1,state.irq2);Serial.printf("SYNC %lu FIFO %lu AFC %ld\n",(unsigned long)state.syncHits,(unsigned long)state.fifoBytes,(long)state.afcHz);Serial.printf("PRE %lu PAY %lu TO %lu LENERR %lu\n",(unsigned long)snapshot.preambles,(unsigned long)snapshot.payloads,(unsigned long)snapshot.timeouts,(unsigned long)snapshot.wrongLength);Serial.printf("RX %lu OK %lu ERR %lu OVR %lu\n",(unsigned long)frames,(unsigned long)state.valid,(unsigned long)(state.invalid+drops),(unsigned long)state.overruns);}
-    if(state.scanning&&!receiving&&uint32_t(now-scanAt)>=3000){if(autoPolarity&&!inverted)inverted=true;else{inverted=false;frequency=frequency>=406000?400000:frequency+20;}scanAt=now;reconfigure();}
+    if(state.scanPhase==ScanPhase::Verify&&uint32_t(now-scanAt)>=3000&&(!receiving||uint32_t(now-scanAt)>=4200)){
+        if(!inverted)verifyCandidate(state.scanSelected,true);
+        else if(state.scanSelected+1<state.spectrum.count)verifyCandidate(state.scanSelected+1,false);
+        else{
+            state.scanning=false;state.scanPhase=ScanPhase::RfOnly;
+            verifyCandidate(0,false); // strongest RF candidate, NOT a verified sonde
+        }
+    }
     else if(!state.scanning&&autoPolarity&&!receiving&&uint32_t(now-lastPolarityAt)>=6000&&(!state.lastValidAt||uint32_t(now-state.lastValidAt)>6000)){lastPolarityAt=now;inverted=!inverted;reconfigure();}
     while(Serial.available()){
         char c=char(Serial.read());
@@ -245,7 +355,7 @@ void updateProbe(){
 
 #ifndef SONDE_PROBE
 void serviceLog(){
-    if(!ready||!state.logging||!state.trackCount||loggedRevision==state.trackRevision)return;
+    if(!ready||state.scanning||!state.logging||!state.trackCount||loggedRevision==state.trackRevision)return;
     if(!Drivers::SdCard::status().mounted){state.logError=true;return;}
     char path[48];char id[16]{};for(size_t i=0;i<sizeof(id)-1&&trackId[i];i++){char c=trackId[i];id[i]=((c>='A'&&c<='Z')||(c>='0'&&c<='9'))?c:'_';}
     if(!SD.exists("/SONDE"))SD.mkdir("/SONDE");snprintf(path,sizeof(path),"/SONDE/%s.csv",id);
