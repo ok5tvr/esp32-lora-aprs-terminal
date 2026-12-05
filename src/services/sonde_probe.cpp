@@ -43,7 +43,7 @@ void writeReg(uint8_t address,uint8_t value){
 }
 void arm(){
     writeReg(0x01,0x09); // FSK LF standby; never TX
-    writeReg(0x3f,0x10); // clear FIFO overrun / FIFO
+    writeReg(0x3e,0xff);writeReg(0x3f,0xff); // clear IRQ/FIFO
     capture.reset();active=false;
     writeReg(0x01,0x0d); // FSK LF continuous receive
 }
@@ -52,17 +52,17 @@ void configure(){
     writeReg(0x01,0x09);delay(2);
     const uint32_t f=frf(frequency);
     writeReg(0x06,uint8_t(f>>16));writeReg(0x07,uint8_t(f>>8));writeReg(0x08,uint8_t(f));
-    writeReg(0x02,0x1a);writeReg(0x03,0x0b); // 4800 bit/s
+    writeReg(0x02,0x1a);writeReg(0x03,0x0a);writeReg(0x5d,0x0b); // 4800 bit/s
     writeReg(0x04,0);writeReg(0x05,39); // 2.4 kHz deviation
-    writeReg(0x0d,0x18); // AFC/AGC, no preamble trigger
-    writeReg(0x12,0x0c);writeReg(0x13,0x0b); // 25 kHz RX, 50 kHz AFC
-    writeReg(0x1f,0x00); // disable hardware preamble qualification
-    writeReg(0x27,0x13); // last four sync bytes, automatic restart disabled
+    writeReg(0x0d,0x1e); // reference RS41 AFC/AGC and preamble trigger
+    writeReg(0x12,0x0d);writeReg(0x13,0x0c); // 12.5 kHz RX, 25 kHz AFC
+    writeReg(0x1f,0xa8); // reference preamble detector
+    writeReg(0x27,0x57); // reference full eight-byte sync and auto restart
     constexpr uint8_t sync[]={0x08,0x6d,0x53,0x88,0x44,0x69,0x48,0x1f};
-    for(size_t i=0;i<4;i++)writeReg(0x28+i,inverted?uint8_t(~sync[i+4]):sync[i+4]);
-    writeReg(0x30,0x00); // fixed length; no hardware CRC or whitening
+    for(size_t i=0;i<8;i++)writeReg(0x28+i,inverted?uint8_t(~sync[i]):sync[i]);
+    writeReg(0x30,0x08); // fixed length; no hardware CRC or whitening
     writeReg(0x31,0x41);writeReg(0x32,0x38); // 312 bytes (after sync)
-    writeReg(0x35,15); // FIFO threshold 16 bytes
+    writeReg(0x0e,0x03);writeReg(0x35,15); // FIFO threshold 16 bytes
     arm();
     Serial.printf("RX %lu kHz polarity=%s\n",(unsigned long)frequency,inverted?"inverted":"normal");
 }
@@ -144,22 +144,23 @@ void updateProbe(){
     uint32_t now=millis();
     state.inverted=inverted;
     if(state.rssi>state.peak)state.peak=state.rssi;
-    if(uint32_t(now-lastReport)>=2000&&!active){lastReport=now;Serial.printf("SONDE f=%lu pol=%u op=%02X irq=%02X/%02X RSSI=%.1f peak=%.1f sync=%lu FIFO=%lu RX=%lu OK=%lu ERR=%lu OVR=%lu\n",(unsigned long)frequency,unsigned(inverted),readReg(1),state.irq1,state.irq2,state.rssi,state.peak,(unsigned long)state.syncHits,(unsigned long)state.fifoBytes,(unsigned long)frames,(unsigned long)state.valid,(unsigned long)(state.invalid+drops),(unsigned long)state.overruns);}
+    if(uint32_t(now-lastReport)>=2000&&!active){lastReport=now;Serial.printf("SONDE f=%lu pol=%u op=%02X irq=%02X/%02X RSSI=%.1f peak=%.1f sync=%lu FIFO=%lu RX=%lu OK=%lu ERR=%lu OVR=%lu AFC=%ld\n",(unsigned long)frequency,unsigned(inverted),readReg(1),state.irq1,state.irq2,state.rssi,state.peak,(unsigned long)state.syncHits,(unsigned long)state.fifoBytes,(unsigned long)frames,(unsigned long)state.valid,(unsigned long)(state.invalid+drops),(unsigned long)state.overruns,(long)state.afcHz);}
     if(uint32_t(now-lastSignalAt)>=250){lastSignalAt=now;if(state.signalCount==SignalCapacity){memmove(state.signal,state.signal+1,sizeof(float)*(SignalCapacity-1));--state.signalCount;}state.signal[state.signalCount++]=state.rssi;}
     uint8_t flags=readReg(0x3f);
     if(flags&0x10){++drops;++state.overruns;arm();return;}
     state.irq1=readReg(0x3e);state.irq2=flags;
-    if(!active&&((state.irq1&1)||(flags&0x24))){active=true;start=now;++state.syncHits;}
-    while((flags&0x20)&&capture.used+16<=PayloadBytes){
-        for(size_t i=0;i<16;i++){capture.append(readReg(0x00));++state.fifoBytes; }
-        flags=readReg(0x3f);
-        if(flags&0x10){++drops;arm();return;}
+    state.afcHz=int32_t(int16_t((uint16_t(readReg(0x1b))<<8)|readReg(0x1c)))*61035/1000;
+    if(!active&&((state.irq1&1)||!(flags&0x40))){active=true;start=now;++state.syncHits;}
+    // Drain every available byte, not only a FIFO threshold event.
+    bool payloadReady=(flags&0x04)!=0;
+    for(unsigned n=0;n<64 && !(flags&0x40) && !capture.complete();++n){
+        capture.append(readReg(0x00));++state.fifoBytes;
+        flags=readReg(0x3f);payloadReady|=(flags&0x04)!=0;
+        if(flags&0x10){++drops;++state.overruns;arm();return;}
     }
-    if(flags&0x04){
-        while(!(readReg(0x3f)&0x40)&&!capture.complete())capture.append(readReg(0x00));
-        if(capture.complete())emit();else ++drops;
-        arm();
-    }else if(active&&timedOut(now,start)){++drops;arm();}
+    if(capture.complete()){emit();arm();}
+    else if(payloadReady&&(flags&0x40)){++drops;arm();}
+    else if(active&&timedOut(now,start)){++drops;arm();}
     if(state.scanning&&!active&&uint32_t(now-scanAt)>=1400){frequency=frequency>=406000?400000:frequency+20;scanAt=now;configure();}
     if(!active){
         while(Serial.available()){

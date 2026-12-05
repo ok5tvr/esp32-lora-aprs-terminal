@@ -1,0 +1,2 @@
+# RS41 RX 2.9.3-dev
+Register settings compared with https://github.com/dl9rdz/rdz_ttgo_sonde/blob/dev2/RX_FSK/src/RS41.cpp and SX1278FSK.cpp / DecoderBase.cpp. Full sync, preamble A8, RX config 1E, sync config 57, packet config 08. RX 12.5 kHz and AFC 25 kHz chosen for initial test. Existing LF mode, 312 byte standard frame and decoder retained; not a full port. Drain FIFO whenever nonempty, add signed AFC diagnostic. No physical RF validation. User must select actual RS41 frequency.
