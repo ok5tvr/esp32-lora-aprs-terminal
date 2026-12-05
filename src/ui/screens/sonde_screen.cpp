@@ -3,6 +3,8 @@
 #include <lvgl.h>
 #include <cstdio>
 #include <cmath>
+#include <cstring>
+#include "sonde_frequency.h"
 #include "ui/ui_components.h"
 #include "ui/menu_card.h"
 #include "app/localization.h"
@@ -11,6 +13,9 @@ namespace Ui { namespace SondeScreen {
 namespace {
 enum Page {Home,Rx,Scan,Hunt,Map,Signal,History,Settings};
 Page page=Home;int selected=0;bool dirty=false,scanEnterPending=false,scanActionPending=false;
+bool freqOpenPending=false,freqApplyPending=false,freqCancelPending=false,freqReplace=true;
+lv_obj_t* freqEditor=nullptr;lv_obj_t* freqDraftLabel=nullptr;lv_obj_t* freqError=nullptr;lv_obj_t* rxFrequencyValue=nullptr;
+char freqDraft[8]{};
 void (*scanHandler)(App::Command,void*)=nullptr;void* scanContext=nullptr;
 lv_obj_t* rxHero=nullptr;lv_obj_t* rxId=nullptr;lv_obj_t* rxAltitude=nullptr;lv_obj_t* panel=nullptr;lv_obj_t* title=nullptr;lv_obj_t* body=nullptr;lv_obj_t* status=nullptr;lv_obj_t* tiles[7]{};lv_obj_t* chart=nullptr;lv_chart_series_t* series=nullptr;lv_obj_t* canvas=nullptr;lv_obj_t* marker=nullptr;lv_obj_t* own=nullptr;lv_obj_t* line=nullptr;
 lv_obj_t* scanAxis=nullptr;lv_obj_t* scanList=nullptr;lv_obj_t* scanHint=nullptr;lv_obj_t* cursorLine=nullptr;lv_obj_t* scanButton=nullptr;lv_obj_t* scanButtonText=nullptr;
@@ -41,8 +46,89 @@ void runScanAction(){
     if(Sonde::probeState().ready)Sonde::startScan();
 }
 lv_obj_t* label(lv_obj_t* parent,int x,int y,int w,const char* text){auto* l=lv_label_create(parent);lv_obj_set_width(l,w);lv_obj_set_pos(l,x,y);lv_label_set_text(l,text);lv_obj_set_style_text_font(l,&lv_font_montserrat_14,0);return l;}
+void refreshFrequencyDraft(){
+    lv_label_set_text(freqDraftLabel,freqDraft[0]?freqDraft:"--");
+    lv_label_set_text(freqError,tr("Rozsah 400.000 - 406.000 MHz","Range 400.000 - 406.000 MHz"));
+    lv_obj_set_style_text_color(freqError,lv_color_hex(0xA6BCCB),0);
+}
+void frequencyKey(lv_event_t* e){
+    int key=int(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
+    size_t n=strlen(freqDraft);
+    if(key==12){freqDraft[0]=0;freqReplace=false;}
+    else if(key==11){if(n)freqDraft[n-1]=0;freqReplace=false;}
+    else {
+        if(freqReplace&&key<10){freqDraft[0]=0;n=0;}
+        freqReplace=false;
+        if(key==10){
+            if(n!=3||strchr(freqDraft,'.')||strchr(freqDraft,','))return;
+        }else if(key<0||key>9)return;
+        if(n>=sizeof(freqDraft)-1)return;
+        freqDraft[n]=key==10?'.':char('0'+key);freqDraft[n+1]=0;
+    }
+    refreshFrequencyDraft();
+}
+void frequencyOpen(lv_event_t*){freqOpenPending=true;}
+void frequencyApply(lv_event_t*){freqApplyPending=true;}
+void frequencyCancel(lv_event_t*){freqCancelPending=true;}
+lv_obj_t* freqButton(lv_obj_t* parent,int x,int y,int w,int h,const char* text,uint32_t color,lv_event_cb_t cb,void* data){
+    auto* btn=lv_btn_create(parent);lv_obj_set_pos(btn,x,y);lv_obj_set_size(btn,w,h);
+    lv_obj_set_style_bg_color(btn,lv_color_hex(color),0);lv_obj_set_style_radius(btn,9,0);
+    lv_obj_set_style_pad_all(btn,2,0);
+    auto* l=lv_label_create(btn);lv_label_set_text(l,text);lv_obj_set_style_text_font(l,&lv_font_montserrat_18,0);lv_obj_center(l);
+    lv_obj_add_event_cb(btn,cb,LV_EVENT_CLICKED,data);return btn;
+}
+void closeFrequencyEditor(){
+    if(freqEditor)lv_obj_del(freqEditor);
+    freqEditor=freqDraftLabel=freqError=nullptr;
+    freqOpenPending=freqApplyPending=freqCancelPending=false;
+}
+void openFrequencyEditor(){
+    if(freqEditor||page!=Rx)return;
+    uint32_t khz=Sonde::probeState().frequency;
+    snprintf(freqDraft,sizeof(freqDraft),"%lu.%03lu",(unsigned long)(khz/1000),(unsigned long)(khz%1000));
+    freqReplace=true;
+    freqEditor=lv_obj_create(panel);lv_obj_remove_style_all(freqEditor);
+    lv_obj_set_pos(freqEditor,0,0);lv_obj_set_size(freqEditor,320,362);
+    lv_obj_set_style_bg_color(freqEditor,lv_color_hex(0x0A111C),0);
+    lv_obj_set_style_bg_opa(freqEditor,LV_OPA_COVER,0);
+    lv_obj_add_flag(freqEditor,LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_clear_flag(freqEditor,LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_move_foreground(freqEditor);
+    auto* heading=label(freqEditor,12,10,208,tr("Frekvence (MHz)","Frequency (MHz)"));
+    lv_obj_set_style_text_font(heading,&lv_font_montserrat_18,0);
+    lv_obj_set_style_text_color(heading,lv_color_hex(0x64D8DA),0);
+    freqButton(freqEditor,236,4,72,32,"CLR",0x345368,frequencyKey,reinterpret_cast<void*>(intptr_t(12)));
+    auto* field=lv_obj_create(freqEditor);lv_obj_remove_style_all(field);lv_obj_set_pos(field,12,42);lv_obj_set_size(field,296,49);
+    lv_obj_set_style_bg_color(field,lv_color_hex(0x132235),0);lv_obj_set_style_bg_opa(field,LV_OPA_COVER,0);
+    lv_obj_set_style_border_width(field,2,0);lv_obj_set_style_border_color(field,lv_color_hex(0x64D8DA),0);lv_obj_set_style_radius(field,10,0);
+    lv_obj_clear_flag(field,LV_OBJ_FLAG_SCROLLABLE);
+    freqDraftLabel=lv_label_create(field);lv_obj_set_style_text_font(freqDraftLabel,&lv_font_montserrat_28,0);
+    lv_obj_set_style_text_color(freqDraftLabel,lv_color_hex(0xF4F7FF),0);lv_obj_center(freqDraftLabel);
+    const char* keys[]={"1","2","3","4","5","6","7","8","9",".","0",LV_SYMBOL_BACKSPACE};
+    const int codes[]={1,2,3,4,5,6,7,8,9,10,0,11};
+    for(int i=0;i<12;i++)freqButton(freqEditor,12+(i%3)*100,98+(i/3)*46,96,42,keys[i],0x1B3043,frequencyKey,reinterpret_cast<void*>(intptr_t(codes[i])));
+    freqError=label(freqEditor,12,284,296,"--");lv_obj_set_height(freqError,22);
+    freqButton(freqEditor,12,310,142,44,tr("ZRUSIT","CANCEL"),0x345368,frequencyCancel,nullptr);
+    freqButton(freqEditor,160,310,148,44,tr("NALADIT","TUNE"),0x156B79,frequencyApply,nullptr);
+    refreshFrequencyDraft();
+}
+void applyFrequencyEditor(){
+    if(!freqEditor)return;
+    uint32_t khz=0;
+    if(!Sonde::parseFrequencyMHz(freqDraft,khz)){
+        lv_label_set_text(freqError,tr("Neplatna frekvence 400-406 MHz","Invalid frequency 400-406 MHz"));
+        lv_obj_set_style_text_color(freqError,lv_color_hex(0xFF877D),0);return;
+    }
+    if(!Sonde::setProbeFrequency(khz)){
+        lv_label_set_text(freqError,tr("Ladeni selhalo","Tuning failed"));
+        lv_obj_set_style_text_color(freqError,lv_color_hex(0xFF877D),0);return;
+    }
+    closeFrequencyEditor();
+}
 void build(){
+    if(freqEditor)closeFrequencyEditor();
     if(panel)lv_obj_del(panel);
+    rxFrequencyValue=nullptr;
     panel=lv_obj_create(lv_scr_act());lv_obj_remove_style_all(panel);lv_obj_set_size(panel,320,362);lv_obj_set_pos(panel,0,50);lv_obj_clear_flag(panel,LV_OBJ_FLAG_SCROLLABLE);
     title=body=status=chart=canvas=marker=own=line=rxHero=rxId=rxAltitude=nullptr;series=nullptr;mapRev=0xffffffff;scanAxis=scanList=scanHint=cursorLine=scanButton=scanButtonText=nullptr;drawnSpectrum=drawnCursor=0xffffffff;
     if(page==Home){
@@ -84,19 +170,32 @@ void build(){
             scanButtonText=lv_label_create(scanButton);lv_obj_set_style_text_font(scanButtonText,&lv_font_montserrat_18,0);lv_label_set_text(scanButtonText,tr("OVERIT RS41","VERIFY RS41"));lv_obj_center(scanButtonText);
             lv_obj_add_event_cb(scanButton,scanClick,LV_EVENT_CLICKED,nullptr);
         }
-        else if(page==Rx){rxHero=lv_obj_create(panel);lv_obj_set_size(rxHero,296,105);lv_obj_set_pos(rxHero,12,27);lv_obj_clear_flag(rxHero,LV_OBJ_FLAG_SCROLLABLE);lv_obj_set_style_bg_color(rxHero,lv_color_hex(0x132235),0);lv_obj_set_style_bg_opa(rxHero,LV_OPA_COVER,0);lv_obj_set_style_border_color(rxHero,lv_color_hex(0x263B50),0);lv_obj_set_style_border_width(rxHero,1,0);lv_obj_set_style_radius(rxHero,12,0);lv_obj_set_style_pad_all(rxHero,8,0);rxId=label(rxHero,0,0,274,"RS41 --");lv_obj_set_style_text_color(rxId,lv_color_hex(0xA6BCCB),0);rxAltitude=label(rxHero,0,28,274,"-- m");lv_obj_set_style_text_font(rxAltitude,&lv_font_montserrat_28,0);lv_obj_set_style_text_color(rxAltitude,lv_color_hex(0x64D8DA),0);body=label(panel,12,142,296,"--");lv_obj_set_style_text_line_space(body,3,0);}
+        else if(page==Rx){
+            rxHero=lv_obj_create(panel);lv_obj_set_size(rxHero,296,82);lv_obj_set_pos(rxHero,12,25);
+            lv_obj_clear_flag(rxHero,LV_OBJ_FLAG_SCROLLABLE);lv_obj_set_style_bg_color(rxHero,lv_color_hex(0x132235),0);lv_obj_set_style_bg_opa(rxHero,LV_OPA_COVER,0);
+            lv_obj_set_style_border_color(rxHero,lv_color_hex(0x263B50),0);lv_obj_set_style_border_width(rxHero,1,0);lv_obj_set_style_radius(rxHero,12,0);lv_obj_set_style_pad_all(rxHero,8,0);
+            rxId=label(rxHero,0,0,274,"RS41 --");lv_obj_set_style_text_color(rxId,lv_color_hex(0xA6BCCB),0);
+            rxAltitude=label(rxHero,0,24,274,"-- m");lv_obj_set_style_text_font(rxAltitude,&lv_font_montserrat_28,0);lv_obj_set_style_text_color(rxAltitude,lv_color_hex(0x64D8DA),0);
+            auto* freq=lv_btn_create(panel);lv_obj_set_pos(freq,12,113);lv_obj_set_size(freq,296,42);
+            lv_obj_set_style_bg_color(freq,lv_color_hex(0x156B79),0);lv_obj_set_style_radius(freq,10,0);lv_obj_set_style_pad_all(freq,0,0);
+            rxFrequencyValue=label(freq,12,10,180,"403.500 MHz");lv_obj_set_style_text_font(rxFrequencyValue,&lv_font_montserrat_18,0);lv_obj_set_style_text_color(rxFrequencyValue,lv_color_hex(0xF4F7FF),0);
+            auto* edit=label(freq,193,12,98,tr("Zmenit " LV_SYMBOL_EDIT,"Edit " LV_SYMBOL_EDIT));lv_obj_set_style_text_color(edit,lv_color_hex(0xD6E8F4),0);
+            lv_obj_add_event_cb(freq,frequencyOpen,LV_EVENT_CLICKED,nullptr);
+            body=label(panel,12,162,296,"--");lv_obj_set_style_text_line_space(body,2,0);
+        }
         else {body=label(panel,12,36,296,"--");lv_obj_set_style_text_font(body,&lv_font_montserrat_16,0);lv_obj_set_style_text_line_space(body,5,0);if(page==Signal){chart=lv_chart_create(panel);lv_obj_set_size(chart,290,215);lv_obj_set_pos(chart,15,110);lv_chart_set_type(chart,LV_CHART_TYPE_LINE);lv_chart_set_range(chart,LV_CHART_AXIS_PRIMARY_Y,-130,-30);lv_chart_set_point_count(chart,Sonde::SignalCapacity);series=lv_chart_add_series(chart,lv_color_hex(0x56c7ff),LV_CHART_AXIS_PRIMARY_Y);}}
     }dirty=false;
 }
 void mark(lv_obj_t* obj,const Services::MapService::ViewState& m,double lat,double lon){auto p=Services::MapService::project(m,lat,lon);if(!p.valid||p.x<0||p.x>=m.width||p.y<0||p.y>=m.height){lv_obj_add_flag(obj,LV_OBJ_FLAG_HIDDEN);return;}lv_obj_set_pos(obj,int(p.x),int(p.y)+22);lv_obj_clear_flag(obj,LV_OBJ_FLAG_HIDDEN);}
 }
-void create(void (*handler)(App::Command,void*),void* context){resetScreen();createHeader(tr("Radiosondy","Radiosondes"));panel=nullptr;page=Home;selected=0;scanHandler=handler;scanContext=context;scanEnterPending=scanActionPending=false;build();}
-bool back(){if(page==Home)return false;if(page==Scan)Sonde::cancelScan();scanEnterPending=scanActionPending=false;enter(Home);return true;}
+void create(void (*handler)(App::Command,void*),void* context){resetScreen();createHeader(tr("Radiosondy","Radiosondes"));panel=nullptr;freqEditor=freqDraftLabel=freqError=rxFrequencyValue=nullptr;freqOpenPending=freqApplyPending=freqCancelPending=false;page=Home;selected=0;scanHandler=handler;scanContext=context;scanEnterPending=scanActionPending=false;build();}
+bool back(){if(freqEditor||freqOpenPending){closeFrequencyEditor();return true;}if(page==Home)return false;if(page==Scan)Sonde::cancelScan();scanEnterPending=scanActionPending=false;enter(Home);return true;}
 bool mapActive(){return page==Map;}
 void navigate(App::NavigationAction action,void (*handler)(App::Command,void*),void* ctx){
     using A=App::NavigationAction;using C=App::Command;
+    if(freqEditor){if(action==A::Confirm)freqApplyPending=true;return;}
     if(page==Home){if(action==A::Up)selected=(selected+6)%7;else if(action==A::Down)selected=(selected+1)%7;else if(action==A::Confirm){enter(Page(selected+1));}return;}
-    if(page==Rx){if(handler){if(action==A::Confirm)handler(C::SondeToggle,ctx);else if(action==A::Up)handler(C::SondeUp,ctx);else if(action==A::Down)handler(C::SondeDown,ctx);}return;}
+    if(page==Rx){if(action==A::Confirm&&handler)handler(C::SondeToggle,ctx);else if(action==A::Up)Sonde::tuneProbe(10);else if(action==A::Down)Sonde::tuneProbe(-10);return;}
     if(page==Scan){
         if(action==A::Confirm)runScanAction();
         else if(action==A::Up)Sonde::moveScanCursor(-1);
@@ -110,10 +209,14 @@ void navigate(App::NavigationAction action,void (*handler)(App::Command,void*),v
 void update(const Services::PositionReference& ref,const Services::MapService::ViewState& m){
     if(scanEnterPending){scanEnterPending=false;if(!Sonde::probeState().ready&&scanHandler)scanHandler(App::Command::SondeToggle,scanContext);if(Sonde::probeState().ready&&!Sonde::probeState().scanning)Sonde::startScan();}
     if(scanActionPending){scanActionPending=false;if(page==Scan)runScanAction();}
-    if(dirty)build();if(!panel)return;const auto& s=Sonde::probeState();const auto& d=s.last;char b[480];char t[24]="--";if(s.temperatureValid)snprintf(t,sizeof(t),"%.1f C",s.temperature);
+    if(dirty)build();if(!panel)return;
+    if(freqOpenPending){freqOpenPending=false;openFrequencyEditor();}
+    if(freqCancelPending){closeFrequencyEditor();}
+    else if(freqApplyPending){freqApplyPending=false;applyFrequencyEditor();}
+    const auto& s=Sonde::probeState();const auto& d=s.last;char b[480];char t[24]="--";if(s.temperatureValid)snprintf(t,sizeof(t),"%.1f C",s.temperature);
     if(page==Home){for(int i=0;i<7;i++)MenuCard::select(tiles[i],i==selected);snprintf(b,sizeof(b),"%s | %.3f MHz",s.ready?"SONDE RX":"APRS",s.frequency/1000.0);lv_label_set_text(status,b);return;}
     if(page==Map){if(m.pixels&&m.centerValid){if(mapRev!=m.bufferRevision){lv_canvas_set_buffer(canvas,m.pixels,m.width,m.height,LV_IMG_CF_TRUE_COLOR);lv_obj_invalidate(canvas);mapRev=m.bufferRevision;}lv_obj_clear_flag(canvas,LV_OBJ_FLAG_HIDDEN);if(d.gpsValid)mark(marker,m,d.lat,d.lon);else lv_obj_add_flag(marker,LV_OBJ_FLAG_HIDDEN);if(ref.valid)mark(own,m,ref.latitude,ref.longitude);else lv_obj_add_flag(own,LV_OBJ_FLAG_HIDDEN);size_t n=0;for(size_t i=0;i<s.trackCount;i++){auto p=Services::MapService::project(m,s.track[i].lat,s.track[i].lon);if(p.valid&&p.x>=0&&p.x<m.width&&p.y>=0&&p.y<m.height)points[n++]={lv_coord_t(p.x),lv_coord_t(p.y)};}if(n>=2){lv_line_set_points(line,points,n);lv_obj_clear_flag(line,LV_OBJ_FLAG_HIDDEN);}else lv_obj_add_flag(line,LV_OBJ_FLAG_HIDDEN);}else{lv_obj_add_flag(canvas,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(marker,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(own,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(line,LV_OBJ_FLAG_HIDDEN);}lv_label_set_text(title,m.sdMounted?tr("Mapa | UP/DOWN zoom | OK stred","Map | UP/DOWN zoom | OK center"):tr("SD nedostupna","SD unavailable"));return;}
-    if(page==Rx){lv_label_set_text_fmt(rxId,"RS41 %s",d.id[0]?d.id:"--");if(d.gpsValid)lv_label_set_text_fmt(rxAltitude,"%.0f m",d.alt);else lv_label_set_text(rxAltitude,"-- m");char pos[110]="GPS --";if(d.gpsValid)snprintf(pos,sizeof(pos),"GPS %.5f %.5f\nV %.1f m/s | H %.1f km/h",d.lat,d.lon,d.vV,d.vH*3.6);snprintf(b,sizeof(b),"%s | %.3f MHz\nRSSI %.1f dBm | Frame %u\nECC %d/%d | Temp %s\n%s\nOK %lu | ERR %lu\nPRE %lu | SYNC %lu\nFIFO %lu | PAY %lu\nOVR %lu | AFC %ld Hz\n%s",s.ready?"SONDE RX":"APRS",s.frequency/1000.0,s.rssi,unsigned(d.frameNb),d.ecc1,d.ecc2,t,pos,(unsigned long)s.valid,(unsigned long)(s.invalid+s.drops),(unsigned long)s.preambles,(unsigned long)s.syncHits,(unsigned long)s.fifoBytes,(unsigned long)s.payloads,(unsigned long)s.overruns,(long)s.afcHz,tr("OK = prepnout | UP/DOWN 10 kHz","OK = switch | UP/DOWN 10 kHz"));}
+    if(page==Rx){lv_label_set_text_fmt(rxFrequencyValue,"%.3f MHz",s.frequency/1000.0);lv_label_set_text_fmt(rxId,"RS41 %s",d.id[0]?d.id:"--");if(d.gpsValid)lv_label_set_text_fmt(rxAltitude,"%.0f m",d.alt);else lv_label_set_text(rxAltitude,"-- m");char pos[110]="GPS --";if(d.gpsValid)snprintf(pos,sizeof(pos),"GPS %.5f %.5f\nV %.1f m/s | H %.1f km/h",d.lat,d.lon,d.vV,d.vH*3.6);snprintf(b,sizeof(b),"%s\nRSSI %.1f dBm | Frame %u\nECC %d/%d | Temp %s\n%s\nOK %lu | ERR %lu\nPRE %lu | SYNC %lu\nFIFO %lu | PAY %lu\nOVR %lu | AFC %ld Hz\n%s",s.ready?"SONDE RX":"APRS",s.rssi,unsigned(d.frameNb),d.ecc1,d.ecc2,t,pos,(unsigned long)s.valid,(unsigned long)(s.invalid+s.drops),(unsigned long)s.preambles,(unsigned long)s.syncHits,(unsigned long)s.fifoBytes,(unsigned long)s.payloads,(unsigned long)s.overruns,(long)s.afcHz,s.ready?tr("OK = stop | sipky 10 kHz","OK = stop | arrows 10 kHz"):tr("OK = start | sipky 10 kHz","OK = start | arrows 10 kHz"));}
     else if(page==Scan){
         using P=Sonde::ScanPhase;
         if(s.scanPhase==P::Sweep)snprintf(b,sizeof(b),"%s %u/3 | %u%%\n%s: %lu",tr("Skenuji","Scanning"),s.scanPass,s.scanProgress,tr("Cyklus","Cycle"),(unsigned long)(s.scanCycles+1));

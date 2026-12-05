@@ -236,7 +236,7 @@ void handleCommand(){
     if(commandLen<3||command[0]!='f'||command[1]!=' '){Serial.println("s scan | c <kHz> cursor | v verify | f <kHz> | i invert | a auto | w BW | x length | l band | e decoder | d RAW");return;}
     char* end=nullptr;unsigned long f=strtoul(command+2,&end,10);
     if(end==command+2||*end||f<400000||f>406000){Serial.println("ERR frequency 400000..406000 kHz");return;}
-    frequency=uint32_t(f);state.scanning=false;state.scanLocked=false;state.scanPhase=ScanPhase::Idle;clearTelemetry();lastPolarityAt=millis();reconfigure();
+    if(!setProbeFrequency(uint32_t(f)))Serial.println("ERR tuning failed");
 }
 void emit(const RawFrame& packet){
     ++frames;state.frames=frames;
@@ -276,7 +276,7 @@ void emit(const RawFrame& packet){
 
 }
 void beginProbe(){
-    state.~ProbeState();new (&state) ProbeState{};frames=drops=0;trackId[0]=0;lastTrackAt=lastSignalAt=0;sweepRunning=sweepDone=false;
+    state.~ProbeState();new (&state) ProbeState{};state.frequency=frequency;frames=drops=0;trackId[0]=0;lastTrackAt=lastSignalAt=0;sweepRunning=sweepDone=false;
 #ifndef SONDE_PROBE
     loggedRevision=0;
 #endif
@@ -294,11 +294,18 @@ void beginProbe(){
 }
 void stopProbe(){if(radioLock)xSemaphoreTake(radioLock,portMAX_DELAY);workerEnabled=false;if(sweepRunning||sweepDone){writeReg(1,standbyMode());writeReg(0x44,0);}sweepRunning=sweepDone=false;R::close();ready=false;state.ready=false;state.scanning=false;state.scanPhase=ScanPhase::Idle;if(radioLock)xSemaphoreGive(radioLock);}
 const ProbeState& probeState(){return state;}
+bool setProbeFrequency(uint32_t khz){
+    if(!validFrequency(khz)||state.scanning)return false;
+    if(khz==frequency){state.frequency=frequency;return true;}
+    frequency=khz;state.frequency=khz;state.scanLocked=false;state.scanPhase=ScanPhase::Idle;
+    state.peak=-170;clearTelemetry();lastPolarityAt=millis();
+    // In APRS mode remember the requested sonde frequency without touching the radio.
+    if(!ready)return true;
+    reconfigure();return ready;
+}
 void tuneProbe(int delta){
-    if(!ready||state.scanning)return;
-    int n=int(frequency)+delta;if(n<400000||n>406000)return;
-    state.scanLocked=false;state.scanPhase=ScanPhase::Idle;
-    frequency=uint32_t(n);state.peak=-170;clearTelemetry();lastPolarityAt=millis();reconfigure();
+    int64_t n=int64_t(frequency)+delta;
+    if(n>=400000&&n<=406000)setProbeFrequency(uint32_t(n));
 }
 void cancelScan(){
     if(!ready||!state.scanning)return;

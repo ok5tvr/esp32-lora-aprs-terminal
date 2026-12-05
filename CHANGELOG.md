@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.11.3-dev
+
+- Touch frequency entry on RS41 receiver, portrait numeric keypad with clear/delete/cancel/tune.
+- Validated decimal MHz 400.000–406.000, exact kHz arithmetic; manual tuning before receiver start and during RX, +/-10 kHz arrows retained.
+- Frequency remembered in RAM across APRS/sonde mode changes, not across reboot. No RF writes while APRS active.
+
 ## 2.11.2-dev
 
 - Continuous RDZ spectrum sweeps; refresh after each pass, reset max hold after three passes.

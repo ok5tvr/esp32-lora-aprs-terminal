@@ -17,7 +17,7 @@ RdzScan::Result spectrum{};
 TrackPoint track[TrackCapacity]{};size_t trackCount=0;uint32_t trackRevision=0;
 float signal[SignalCapacity]{};size_t signalCount=0;
 };
-void beginProbe();void updateProbe();void stopProbe();void tuneProbe(int delta);const ProbeState& probeState();
+void beginProbe();void updateProbe();void stopProbe();bool setProbeFrequency(uint32_t khz);void tuneProbe(int delta);const ProbeState& probeState();
 void toggleScan();void startScan();void cancelScan();void setScanCursor(uint32_t khz);void moveScanCursor(int steps);void verifyScanCursor();void togglePolarity();void toggleLogging();
 #ifndef SONDE_PROBE
 void serviceLog();
