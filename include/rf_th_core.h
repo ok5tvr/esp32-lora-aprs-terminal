@@ -29,6 +29,22 @@ public:
         if(bit<0||bits>=36){synced=false;bits=0;return false;}word=(word<<1)|unsigned(bit);++bits;return false;
     }
 };
+// Timestamp-based OOK pulse decoder; no assumption of uniform sampling.
+class TimedStream {
+    bool started=false,level=false;uint32_t edge=0,high=0;
+    Decoder fast,slow;
+public:
+    TimedStream(){slow.slow=true;}
+    void reset(){started=false;high=0;fast.reset();slow.reset();}
+    template<class Emit> void sample(bool value,uint32_t us,uint32_t ms,Emit emit){
+        if(!started){started=true;level=value;edge=us;return;}
+        if(value==level)return;
+        uint32_t duration=us-edge;
+        if(level)high=duration;
+        else if(high){Reading v;if(fast.pulse(high,duration,ms,v))emit(v);if(slow.pulse(high,duration,ms,v))emit(v);}
+        level=value;edge=us;
+    }
+};
 class Stream {
     bool level=false,started=false;unsigned count=0,high=0;
     Decoder fast,slow;

@@ -1,0 +1,2 @@
+# Experimental OOK RSSI sampling
+2.9.6-dev: no FIFO or extra GPIO. Continuous mode, RSSI samples approximately every 100 us, adaptive lower-envelope threshold +6 dB, 2 dB hysteresis, measured pulse durations and repeated Nexus/Rubicson/Prologue validation. Separate FreeRTOS task, mutex, queue. Scheduler gaps >350 us reset decoder. Timing and actual RF reception not yet validated. Diagnostics samples, edges, bursts, accepted, noise, threshold and gaps. Existing RS41/APRS unchanged.
