@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.10.0-dev (experimental portrait UI)
+
+- Native 320x480 portrait LCD and matching FT6336 touch orientation.
+- Common dark card theme, stacked navigation, APRS/RS41/RF TH shortcuts.
+- Portrait layouts for all application screens, maps and keyboard editors.
+- RF reception algorithms unchanged; OOK FIFO remains unverified/nonfunctional in the last hardware test.
+- Hardware display/touch validation required.
+
 ## 2.8.1-dev (experimental)
 
 - Radiosonde dashboard, RS41 scan, signal history, navigation and CSV logging.

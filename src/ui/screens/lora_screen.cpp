@@ -51,6 +51,8 @@ void create() {
     lv_obj_clear_flag(card, LV_OBJ_FLAG_SCROLLABLE);
 
     stateLabel = lv_label_create(card);
+    lv_obj_set_width(stateLabel, 276);
+    lv_label_set_long_mode(stateLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(stateLabel, &lv_font_montserrat_18, 0);
     lv_obj_align(stateLabel, LV_ALIGN_TOP_LEFT, 0, 0);
 

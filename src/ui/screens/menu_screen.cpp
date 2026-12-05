@@ -354,7 +354,8 @@ void create(
 
         lv_obj_t* label = lv_label_create(rows[index]);
         lv_label_set_text(label, item.title);
-        lv_obj_set_style_text_font(label, &lv_font_montserrat_16, 0);
+        lv_obj_set_style_text_font(label, &lv_font_montserrat_18, 0);
+        if(index<3)lv_obj_set_style_text_color(label,lv_color_hex(index==0?0x64D8DA:index==1?0x8AB9FF:0xFFD18A),0);
         lv_obj_set_width(label, 258);
         lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
         lv_obj_align(label, LV_ALIGN_TOP_LEFT, 0, 3);
