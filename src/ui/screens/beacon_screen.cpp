@@ -104,7 +104,7 @@ void openCommentEditor() {
 
     editorOverlay = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(editorOverlay);
-    lv_obj_set_size(editorOverlay, 480, 320);
+    lv_obj_set_size(editorOverlay, 320, 480);
     lv_obj_align(editorOverlay, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_bg_color(editorOverlay, lv_color_hex(0x0B1424), 0);
     lv_obj_set_style_bg_opa(editorOverlay, LV_OPA_COVER, 0);
@@ -118,7 +118,7 @@ void openCommentEditor() {
     lv_obj_align(title, LV_ALIGN_TOP_LEFT, 14, 8);
 
     editorArea = lv_textarea_create(editorOverlay);
-    lv_obj_set_size(editorArea, 452, 43);
+    lv_obj_set_size(editorArea, 296, 43);
     lv_obj_align(editorArea, LV_ALIGN_TOP_MID, 0, 38);
     lv_textarea_set_one_line(editorArea, true);
     lv_textarea_set_text(editorArea, draftComment);
@@ -128,7 +128,7 @@ void openCommentEditor() {
     lv_obj_set_style_text_font(editorArea, &lv_font_montserrat_18, 0);
 
     lv_obj_t* keyboard = lv_keyboard_create(editorOverlay);
-    lv_obj_set_size(keyboard, 468, 228);
+    lv_obj_set_size(keyboard, 316, 300);
     lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, -2);
     lv_keyboard_set_textarea(keyboard, editorArea);
     lv_keyboard_set_mode(keyboard, LV_KEYBOARD_MODE_TEXT_LOWER);
@@ -180,10 +180,10 @@ void createFieldRow(
     std::size_t valueIndex) {
 
     lv_obj_t* row = lv_obj_create(content);
-    lv_obj_set_size(row, 438, 46);
-    lv_obj_set_style_bg_color(row, lv_color_hex(0x17243A), 0);
+    lv_obj_set_size(row, 282, 46);
+    lv_obj_set_style_bg_color(row, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(row, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(row, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(row, 1, 0);
     lv_obj_set_style_radius(row, 9, 0);
     lv_obj_set_style_pad_left(row, 10, 0);
@@ -200,16 +200,20 @@ void createFieldRow(
     lv_label_set_text(titleLabel, title);
     lv_obj_set_style_text_font(titleLabel, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(titleLabel, lv_color_hex(0xF4F7FF), 0);
+    lv_obj_set_width(titleLabel, 128);
+    lv_label_set_long_mode(titleLabel, LV_LABEL_LONG_DOT);
     lv_obj_align(titleLabel, LV_ALIGN_TOP_LEFT, 0, 2);
 
     lv_obj_t* hintLabel = lv_label_create(row);
     lv_label_set_text(hintLabel, hint);
     lv_obj_set_style_text_font(hintLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(hintLabel, lv_color_hex(0x92A7C7), 0);
+    lv_obj_set_width(hintLabel, 128);
+    lv_label_set_long_mode(hintLabel, LV_LABEL_LONG_DOT);
     lv_obj_align(hintLabel, LV_ALIGN_BOTTOM_LEFT, 0, -1);
 
     valueLabels[valueIndex] = lv_label_create(row);
-    lv_obj_set_width(valueLabels[valueIndex], valueIndex == 2 ? 230 : 120);
+    lv_obj_set_width(valueLabels[valueIndex], valueIndex == 2 ? 138 : 90);
     lv_label_set_long_mode(valueLabels[valueIndex], LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(valueLabels[valueIndex], &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(valueLabels[valueIndex], lv_color_hex(0x56C7FF), 0);
@@ -257,7 +261,7 @@ void sendClicked(lv_event_t* event) {
 
 void createActionButton(const char* caption, lv_event_cb_t callback, std::uint32_t color) {
     lv_obj_t* button = lv_btn_create(content);
-    lv_obj_set_size(button, 438, 40);
+    lv_obj_set_size(button, 282, 40);
     lv_obj_set_style_bg_color(button, lv_color_hex(color), 0);
     lv_obj_add_event_cb(button, callback, LV_EVENT_CLICKED, nullptr);
     lv_obj_t* label = lv_label_create(button);
@@ -290,23 +294,23 @@ void create(
     createHeader(text("APRS beacon", "APRS beacon"));
 
     gpsLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(gpsLabel, 225);
+    lv_obj_set_width(gpsLabel, 292);
     lv_label_set_long_mode(gpsLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(gpsLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(gpsLabel, lv_color_hex(0x92A7C7), 0);
     lv_obj_align(gpsLabel, LV_ALIGN_TOP_LEFT, 14, 52);
 
     detailLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(detailLabel, 225);
+    lv_obj_set_width(detailLabel, 292);
     lv_label_set_long_mode(detailLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(detailLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(detailLabel, lv_color_hex(0x42D392), 0);
-    lv_obj_align(detailLabel, LV_ALIGN_TOP_RIGHT, -14, 52);
+    lv_obj_align(detailLabel, LV_ALIGN_TOP_LEFT, 14, 80);
 
     content = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(content);
-    lv_obj_set_size(content, 452, 164);
-    lv_obj_align(content, LV_ALIGN_TOP_MID, 0, 76);
+    lv_obj_set_size(content, 300, 294);
+    lv_obj_align(content, LV_ALIGN_TOP_MID, 0, 112);
     lv_obj_set_style_pad_left(content, 5, 0);
     lv_obj_set_style_pad_right(content, 5, 0);
     lv_obj_set_style_pad_top(content, 2, 0);
@@ -343,7 +347,7 @@ void create(
         0x168A61);
 
     messageLabel = lv_label_create(content);
-    lv_obj_set_width(messageLabel, 430);
+    lv_obj_set_width(messageLabel, 264);
     lv_label_set_long_mode(messageLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(messageLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(messageLabel, lv_color_hex(0x92A7C7), 0);

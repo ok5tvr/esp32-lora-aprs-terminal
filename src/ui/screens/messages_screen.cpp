@@ -78,7 +78,7 @@ void refreshSelection() {
         }
         lv_obj_set_style_border_color(
             rows[index],
-            lv_color_hex(index == selectedIndex ? 0x56C7FF : 0x31425F),
+            lv_color_hex(index == selectedIndex ? 0x56C7FF : 0x263B50),
             0);
         lv_obj_set_style_border_width(rows[index], index == selectedIndex ? 2 : 1, 0);
     }
@@ -118,7 +118,7 @@ void createEditor(EditorStage stage) {
     activeStage = stage;
     editorOverlay = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(editorOverlay);
-    lv_obj_set_size(editorOverlay, 480, 320);
+    lv_obj_set_size(editorOverlay, 320, 480);
     lv_obj_align(editorOverlay, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_bg_color(editorOverlay, lv_color_hex(0x0B1424), 0);
     lv_obj_set_style_bg_opa(editorOverlay, LV_OPA_COVER, 0);
@@ -146,7 +146,7 @@ void createEditor(EditorStage stage) {
     lv_obj_align(title, LV_ALIGN_TOP_LEFT, 14, 7);
 
     editorArea = lv_textarea_create(editorOverlay);
-    lv_obj_set_size(editorArea, 452, stage == EditorStage::Recipient ? 42 : 66);
+    lv_obj_set_size(editorArea, 296, stage == EditorStage::Recipient ? 42 : 66);
     lv_obj_align(editorArea, LV_ALIGN_TOP_MID, 0, 37);
     lv_textarea_set_one_line(editorArea, stage == EditorStage::Recipient);
     lv_obj_set_style_text_font(editorArea, &lv_font_montserrat_16, 0);
@@ -170,14 +170,14 @@ void createEditor(EditorStage stage) {
             : App::Localization::text(
                 "Max. 67 ASCII znaku; znaky | ~ { nejsou povoleny.",
                 "Maximum 67 ASCII characters; | ~ { are not allowed."));
-    lv_obj_set_width(editorHint, 452);
+    lv_obj_set_width(editorHint, 292);
     lv_label_set_long_mode(editorHint, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(editorHint, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(editorHint, lv_color_hex(0x92A7C7), 0);
     lv_obj_align(editorHint, LV_ALIGN_TOP_LEFT, 14, stage == EditorStage::Recipient ? 84 : 108);
 
     lv_obj_t* keyboard = lv_keyboard_create(editorOverlay);
-    lv_obj_set_size(keyboard, 468, stage == EditorStage::Recipient ? 215 : 190);
+    lv_obj_set_size(keyboard, 316, 300);
     lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, -2);
     lv_keyboard_set_textarea(keyboard, editorArea);
     lv_keyboard_set_mode(
@@ -257,10 +257,10 @@ void createRow(
 
     lv_obj_t* row = lv_obj_create(listObject);
     rows[index] = row;
-    lv_obj_set_size(row, 438, 57);
-    lv_obj_set_style_bg_color(row, lv_color_hex(0x17243A), 0);
+    lv_obj_set_size(row, 282, 76);
+    lv_obj_set_style_bg_color(row, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(row, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(row, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(row, 1, 0);
     lv_obj_set_style_radius(row, 9, 0);
     lv_obj_set_style_pad_left(row, 10, 0);
@@ -286,7 +286,7 @@ void createRow(
         message.hasMessageId ? message.messageId : "");
     lv_obj_t* title = lv_label_create(row);
     lv_label_set_text(title, titleText);
-    lv_obj_set_width(title, 300);
+    lv_obj_set_width(title, 192);
     lv_label_set_long_mode(title, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(title, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0xF4F7FF), 0);
@@ -300,7 +300,7 @@ void createRow(
 
     lv_obj_t* text = lv_label_create(row);
     lv_label_set_text(text, message.text);
-    lv_obj_set_width(text, 408);
+    lv_obj_set_width(text, 252);
     lv_label_set_long_mode(text, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(text, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(text, lv_color_hex(0xBDCAE0), 0);
@@ -331,7 +331,7 @@ void create(App::MessageSendHandler sendHandler, void* sendContext) {
     lv_label_set_text(countLabel, "0/20");
     lv_obj_set_style_text_font(countLabel, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(countLabel, lv_color_hex(0x92A7C7), 0);
-    lv_obj_align(countLabel, LV_ALIGN_TOP_RIGHT, -14, 16);
+    lv_obj_align(countLabel, LV_ALIGN_TOP_RIGHT, -12, 57);
 
     statusLabel = lv_label_create(lv_scr_act());
     lv_label_set_text(
@@ -339,16 +339,16 @@ void create(App::MessageSendHandler sendHandler, void* sendContext) {
         App::Localization::text(
             "OK = nova zprava; vyberte radek pro odpoved.",
             "OK = new message; select a row to reply."));
-    lv_obj_set_width(statusLabel, 375);
+    lv_obj_set_width(statusLabel, 232);
     lv_label_set_long_mode(statusLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(statusLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(statusLabel, lv_color_hex(0x92A7C7), 0);
-    lv_obj_align(statusLabel, LV_ALIGN_TOP_LEFT, 14, 34);
+    lv_obj_align(statusLabel, LV_ALIGN_TOP_LEFT, 12, 56);
 
     listObject = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(listObject);
-    lv_obj_set_size(listObject, 452, 194);
-    lv_obj_align(listObject, LV_ALIGN_TOP_MID, 0, 54);
+    lv_obj_set_size(listObject, 300, 324);
+    lv_obj_align(listObject, LV_ALIGN_TOP_MID, 0, 84);
     lv_obj_set_style_pad_left(listObject, 5, 0);
     lv_obj_set_style_pad_right(listObject, 5, 0);
     lv_obj_set_style_pad_top(listObject, 2, 0);
@@ -396,7 +396,7 @@ void update(const Services::MessageStore::ViewState& state) {
             App::Localization::text(
                 "Zatim nebyla prijata ani odeslana zadna APRS zprava.",
                 "No APRS message has been received or sent yet."));
-        lv_obj_set_width(empty, 420);
+        lv_obj_set_width(empty, 264);
         lv_label_set_long_mode(empty, LV_LABEL_LONG_WRAP);
         lv_obj_set_style_text_font(empty, &lv_font_montserrat_16, 0);
         lv_obj_set_style_text_color(empty, lv_color_hex(0x92A7C7), 0);

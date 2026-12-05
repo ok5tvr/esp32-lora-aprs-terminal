@@ -42,9 +42,9 @@ void create() {
     lv_obj_t* card = lv_obj_create(lv_scr_act());
     lv_obj_set_size(card, 296, 318);
     lv_obj_align(card, LV_ALIGN_TOP_MID, 0, 54);
-    lv_obj_set_style_bg_color(card, lv_color_hex(0x17243A), 0);
+    lv_obj_set_style_bg_color(card, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(card, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(card, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(card, 1, 0);
     lv_obj_set_style_radius(card, 12, 0);
     lv_obj_set_style_pad_all(card, 9, 0);
@@ -70,19 +70,19 @@ void create() {
     lv_obj_align(packetLabel, LV_ALIGN_TOP_LEFT, 0, 68);
 
     signalLabel = lv_label_create(card);
-    lv_obj_set_width($2, 276);
+    lv_obj_set_width(signalLabel, 276);
     lv_obj_set_style_text_font(signalLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(signalLabel, lv_color_hex(0xBDCAE0), 0);
     lv_obj_align(signalLabel, LV_ALIGN_TOP_LEFT, 0, 144);
 
     countersLabel = lv_label_create(card);
-    lv_obj_set_width($2, 276);
+    lv_obj_set_width(countersLabel, 276);
     lv_obj_set_style_text_font(countersLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(countersLabel, lv_color_hex(0xBDCAE0), 0);
     lv_obj_align(countersLabel, LV_ALIGN_TOP_LEFT, 0, 184);
 
     queueLabel = lv_label_create(card);
-    lv_obj_set_width($2, 276);
+    lv_obj_set_width(queueLabel, 276);
     lv_obj_set_style_text_font(queueLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(queueLabel, lv_color_hex(0x56C7FF), 0);
     lv_obj_align(queueLabel, LV_ALIGN_TOP_LEFT, 0, 220);

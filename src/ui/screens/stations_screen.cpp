@@ -22,11 +22,11 @@ std::size_t selected = 0;
 std::size_t currentCount = 0;
 
 void styleRow(lv_obj_t* row, bool selectedRow) {
-    lv_obj_set_width(row, 438);
-    lv_obj_set_height(row, 62);
-    lv_obj_set_style_bg_color(row, lv_color_hex(selectedRow ? 0x203A58 : 0x17243A), 0);
+    lv_obj_set_width(row, 282);
+    lv_obj_set_height(row, 78);
+    lv_obj_set_style_bg_color(row, lv_color_hex(selectedRow ? 0x203A58 : 0x132235), 0);
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(row, lv_color_hex(selectedRow ? 0x56C7FF : 0x31425F), 0);
+    lv_obj_set_style_border_color(row, lv_color_hex(selectedRow ? 0x56C7FF : 0x263B50), 0);
     lv_obj_set_style_border_width(row, selectedRow ? 2 : 1, 0);
     lv_obj_set_style_radius(row, 10, 0);
     lv_obj_set_style_pad_left(row, 12, 0);
@@ -105,7 +105,7 @@ lv_obj_t* createStationRow(
 
     lv_obj_t* callLabel = lv_label_create(row);
     lv_label_set_text(callLabel, titleText);
-    lv_obj_set_width(callLabel, 306);
+    lv_obj_set_width(callLabel, 188);
     lv_label_set_long_mode(callLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(callLabel, &lv_font_montserrat_18, 0);
     lv_obj_set_style_text_color(callLabel, lv_color_hex(0xF4F7FF), 0);
@@ -142,7 +142,7 @@ lv_obj_t* createStationRow(
         std::snprintf(positionText, sizeof(positionText), App::Localization::text("Poloha v paketu neni", "No position in packet"));
     }
     lv_label_set_text(positionLabel, positionText);
-    lv_obj_set_width(positionLabel, 405);
+    lv_obj_set_width(positionLabel, 250);
     lv_label_set_long_mode(positionLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(positionLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(positionLabel, lv_color_hex(0xBDCAE0), 0);
@@ -160,18 +160,18 @@ void create() {
     lv_label_set_text(referenceLabel, "Ref: --");
     lv_obj_set_style_text_font(referenceLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(referenceLabel, lv_color_hex(0x92A7C7), 0);
-    lv_obj_align(referenceLabel, LV_ALIGN_TOP_RIGHT, -78, 17);
+    lv_obj_align(referenceLabel, LV_ALIGN_TOP_LEFT, 12, 57);
 
     countLabel = lv_label_create(lv_scr_act());
     lv_label_set_text(countLabel, "0/15");
     lv_obj_set_style_text_font(countLabel, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(countLabel, lv_color_hex(0x92A7C7), 0);
-    lv_obj_align(countLabel, LV_ALIGN_TOP_RIGHT, -14, 16);
+    lv_obj_align(countLabel, LV_ALIGN_TOP_RIGHT, -12, 57);
 
     listObject = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(listObject);
-    lv_obj_set_size(listObject, 452, 194);
-    lv_obj_align(listObject, LV_ALIGN_TOP_MID, 0, 54);
+    lv_obj_set_size(listObject, 300, 324);
+    lv_obj_align(listObject, LV_ALIGN_TOP_MID, 0, 84);
     lv_obj_set_style_pad_left(listObject, 5, 0);
     lv_obj_set_style_pad_right(listObject, 5, 0);
     lv_obj_set_style_pad_top(listObject, 2, 0);
@@ -225,7 +225,7 @@ void update(
             App::Localization::text(
                 "Zatim nebyla prijata zadna platna APRS entita.",
                 "No valid APRS entity has been received yet."));
-        lv_obj_set_width(emptyLabel, 420);
+        lv_obj_set_width(emptyLabel, 264);
         lv_label_set_long_mode(emptyLabel, LV_LABEL_LONG_WRAP);
         lv_obj_set_style_text_font(emptyLabel, &lv_font_montserrat_16, 0);
         lv_obj_set_style_text_color(emptyLabel, lv_color_hex(0x92A7C7), 0);

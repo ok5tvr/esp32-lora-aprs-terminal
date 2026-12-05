@@ -232,10 +232,10 @@ void createToggleRow(
     std::size_t valueIndex) {
 
     lv_obj_t* row = lv_obj_create(content);
-    lv_obj_set_size(row, 438, 44);
-    lv_obj_set_style_bg_color(row, lv_color_hex(0x17243A), 0);
+    lv_obj_set_size(row, 282, 44);
+    lv_obj_set_style_bg_color(row, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(row, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(row, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(row, 1, 0);
     lv_obj_set_style_radius(row, 9, 0);
     lv_obj_set_style_pad_left(row, 10, 0);
@@ -254,12 +254,16 @@ void createToggleRow(
     lv_label_set_text(titleLabel, title);
     lv_obj_set_style_text_font(titleLabel, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(titleLabel, lv_color_hex(0xF4F7FF), 0);
+    lv_obj_set_width(titleLabel, 128);
+    lv_label_set_long_mode(titleLabel, LV_LABEL_LONG_DOT);
     lv_obj_align(titleLabel, LV_ALIGN_TOP_LEFT, 0, 2);
 
     lv_obj_t* hintLabel = lv_label_create(row);
     lv_label_set_text(hintLabel, hint);
     lv_obj_set_style_text_font(hintLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(hintLabel, lv_color_hex(0x92A7C7), 0);
+    lv_obj_set_width(hintLabel, 128);
+    lv_label_set_long_mode(hintLabel, LV_LABEL_LONG_DOT);
     lv_obj_align(hintLabel, LV_ALIGN_BOTTOM_LEFT, 0, -5);
 
     valueLabels[valueIndex] = lv_label_create(row);
@@ -270,10 +274,10 @@ void createToggleRow(
 
 void createModeRow() {
     lv_obj_t* row = lv_obj_create(content);
-    lv_obj_set_size(row, 438, 48);
-    lv_obj_set_style_bg_color(row, lv_color_hex(0x17243A), 0);
+    lv_obj_set_size(row, 282, 48);
+    lv_obj_set_style_bg_color(row, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(row, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(row, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(row, 1, 0);
     lv_obj_set_style_radius(row, 9, 0);
     lv_obj_set_style_pad_left(row, 10, 0);
@@ -289,7 +293,7 @@ void createModeRow() {
     lv_obj_align(label, LV_ALIGN_LEFT_MID, 0, 0);
 
     modeDropdown = lv_dropdown_create(row);
-    lv_obj_set_size(modeDropdown, 220, 36);
+    lv_obj_set_size(modeDropdown, 136, 36);
     lv_obj_align(modeDropdown, LV_ALIGN_RIGHT_MID, 0, 0);
     lv_obj_set_style_text_font(modeDropdown, &lv_font_montserrat_14, 0);
     lv_dropdown_set_options(modeDropdown, DIGI_MODE_OPTIONS);
@@ -299,10 +303,10 @@ void createModeRow() {
 
 void createTextRow(const char* title, Field field, const char* hint) {
     lv_obj_t* row = lv_obj_create(content);
-    lv_obj_set_size(row, 438, 49);
-    lv_obj_set_style_bg_color(row, lv_color_hex(0x17243A), 0);
+    lv_obj_set_size(row, 282, 49);
+    lv_obj_set_style_bg_color(row, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(row, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(row, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(row, 1, 0);
     lv_obj_set_style_radius(row, 9, 0);
     lv_obj_set_style_pad_left(row, 10, 0);
@@ -321,11 +325,13 @@ void createTextRow(const char* title, Field field, const char* hint) {
     lv_label_set_text(hintLabel, hint);
     lv_obj_set_style_text_font(hintLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(hintLabel, lv_color_hex(0x92A7C7), 0);
+    lv_obj_set_width(hintLabel, 128);
+    lv_label_set_long_mode(hintLabel, LV_LABEL_LONG_DOT);
     lv_obj_align(hintLabel, LV_ALIGN_BOTTOM_LEFT, 0, -5);
 
     lv_obj_t* area = lv_textarea_create(row);
     textAreas[areaIndex(field)] = area;
-    lv_obj_set_size(area, 250, 37);
+    lv_obj_set_size(area, 142, 37);
     lv_obj_align(area, LV_ALIGN_RIGHT_MID, 0, 0);
     lv_textarea_set_one_line(area, true);
     lv_textarea_set_text(area, field == Field::WifiPassword && draftPassword[0] != '\0'
@@ -346,7 +352,7 @@ void openEditor(Field field) {
     activeField = field;
     editorOverlay = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(editorOverlay);
-    lv_obj_set_size(editorOverlay, 480, 320);
+    lv_obj_set_size(editorOverlay, 320, 480);
     lv_obj_align(editorOverlay, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_style_bg_color(editorOverlay, lv_color_hex(0x0B1424), 0);
     lv_obj_set_style_bg_opa(editorOverlay, LV_OPA_COVER, 0);
@@ -370,7 +376,7 @@ void openEditor(Field field) {
     lv_obj_align(titleLabel, LV_ALIGN_TOP_LEFT, 14, 8);
 
     editorArea = lv_textarea_create(editorOverlay);
-    lv_obj_set_size(editorArea, 452, 43);
+    lv_obj_set_size(editorArea, 296, 43);
     lv_obj_align(editorArea, LV_ALIGN_TOP_MID, 0, 38);
     lv_textarea_set_one_line(editorArea, true);
     lv_textarea_set_text(editorArea, draftForField(field));
@@ -404,7 +410,7 @@ void openEditor(Field field) {
                 : App::Localization::text(
                     "Potvrdte tlacitkem klavesnice.",
                     "Confirm with the keyboard button.")));
-    lv_obj_set_width(hint, 452);
+    lv_obj_set_width(hint, 292);
     lv_label_set_long_mode(hint, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(hint, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(hint, lv_color_hex(0x92A7C7), 0);
@@ -412,7 +418,7 @@ void openEditor(Field field) {
 
     lv_obj_t* keyboard = lv_keyboard_create(editorOverlay);
     const bool numeric = field == Field::Port || field == Field::Passcode;
-    lv_obj_set_size(keyboard, 468, numeric ? 210 : 190);
+    lv_obj_set_size(keyboard, 316, 300);
     lv_obj_align(keyboard, LV_ALIGN_BOTTOM_MID, 0, -2);
     lv_keyboard_set_textarea(keyboard, editorArea);
     lv_keyboard_set_mode(
@@ -500,23 +506,23 @@ void create(
     createHeader("APRS DIGI / iGate");
 
     statusLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(statusLabel, 452);
+    lv_obj_set_width(statusLabel, 292);
     lv_label_set_long_mode(statusLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(statusLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(statusLabel, lv_color_hex(0x56C7FF), 0);
-    lv_obj_align(statusLabel, LV_ALIGN_TOP_MID, 0, 37);
+    lv_obj_align(statusLabel, LV_ALIGN_TOP_MID, 0, 54);
 
     networkLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(networkLabel, 452);
+    lv_obj_set_width(networkLabel, 292);
     lv_label_set_long_mode(networkLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(networkLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(networkLabel, lv_color_hex(0x92A7C7), 0);
-    lv_obj_align(networkLabel, LV_ALIGN_TOP_MID, 0, 54);
+    lv_obj_align(networkLabel, LV_ALIGN_TOP_MID, 0, 86);
 
     content = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(content);
-    lv_obj_set_size(content, 452, 166);
-    lv_obj_align(content, LV_ALIGN_TOP_MID, 0, 74);
+    lv_obj_set_size(content, 300, 286);
+    lv_obj_align(content, LV_ALIGN_TOP_MID, 0, 122);
     lv_obj_set_style_pad_left(content, 5, 0);
     lv_obj_set_style_pad_right(content, 5, 0);
     lv_obj_set_style_pad_top(content, 2, 0);
@@ -540,7 +546,7 @@ void create(
     createTextRow("Filter", Field::Filter, App::Localization::text("Volitelny serverovy filter", "Optional server-side filter"));
 
     lv_obj_t* saveButton = lv_btn_create(content);
-    lv_obj_set_size(saveButton, 438, 40);
+    lv_obj_set_size(saveButton, 282, 40);
     lv_obj_set_style_bg_color(saveButton, lv_color_hex(0x2764D8), 0);
     lv_obj_add_event_cb(saveButton, saveClicked, LV_EVENT_CLICKED, nullptr);
     lv_obj_t* saveLabel = lv_label_create(saveButton);
@@ -549,7 +555,7 @@ void create(
     lv_obj_center(saveLabel);
 
     messageLabel = lv_label_create(content);
-    lv_obj_set_width(messageLabel, 430);
+    lv_obj_set_width(messageLabel, 264);
     lv_label_set_long_mode(messageLabel, LV_LABEL_LONG_WRAP);
     lv_label_set_text(
         messageLabel,

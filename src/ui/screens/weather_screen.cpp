@@ -32,6 +32,8 @@ void createMetricLabel(
     lv_label_set_text(label, text);
     lv_obj_set_style_text_font(label, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(label, lv_color_hex(color), 0);
+    lv_obj_set_width(label, 256);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
     lv_obj_align(label, alignment, x, y);
 }
 
@@ -41,11 +43,11 @@ void createWeatherRow(
     const Services::PositionReference& reference) {
 
     lv_obj_t* row = lv_obj_create(listObject);
-    lv_obj_set_width(row, 438);
-    lv_obj_set_height(row, 108);
-    lv_obj_set_style_bg_color(row, lv_color_hex(0x17243A), 0);
+    lv_obj_set_width(row, 282);
+    lv_obj_set_height(row, 166);
+    lv_obj_set_style_bg_color(row, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(row, lv_color_hex(isSelected ? 0x56C7FF : 0x31425F), 0);
+    lv_obj_set_style_border_color(row, lv_color_hex(isSelected ? 0x56C7FF : 0x263B50), 0);
     lv_obj_set_style_border_width(row, 1, 0);
     lv_obj_set_style_radius(row, 10, 0);
     lv_obj_set_style_pad_left(row, 10, 0);
@@ -93,7 +95,7 @@ void createWeatherRow(
     lv_label_set_text(relativeLabel, relativeText);
     lv_obj_set_style_text_font(relativeLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(relativeLabel, lv_color_hex(0x56C7FF), 0);
-    lv_obj_align(relativeLabel, LV_ALIGN_TOP_RIGHT, -35, 3);
+    lv_obj_align(relativeLabel, LV_ALIGN_TOP_LEFT, 0, 24);
 
     char temperature[24];
     char humidity[24];
@@ -106,7 +108,7 @@ void createWeatherRow(
         static_cast<double>(station.pressureHpa));
     char line1[160];
     std::snprintf(line1, sizeof(line1), "T %s   H %s   P %s", temperature, humidity, pressure);
-    createMetricLabel(row, line1, LV_ALIGN_TOP_LEFT, 0, 27, 0xBDCAE0);
+    createMetricLabel(row, line1, LV_ALIGN_TOP_LEFT, 0, 46, 0xBDCAE0);
 
     char direction[20];
     char wind[24];
@@ -125,7 +127,7 @@ void createWeatherRow(
         direction,
         wind,
         gust);
-    createMetricLabel(row, line2, LV_ALIGN_TOP_LEFT, 0, 47, 0xBDCAE0);
+    createMetricLabel(row, line2, LV_ALIGN_TOP_LEFT, 0, 70, 0xBDCAE0);
 
     char rain1h[20];
     char rain24h[20];
@@ -154,7 +156,7 @@ void createWeatherRow(
                 "Rain 1h %s  24h %s  today %s mm"),
             rain1h, rain24h, rainToday);
     }
-    createMetricLabel(row, line3, LV_ALIGN_TOP_LEFT, 0, 67, 0x92A7C7);
+    createMetricLabel(row, line3, LV_ALIGN_TOP_LEFT, 0, 94, 0x92A7C7);
 
     char positionText[120];
     if (station.hasPosition) {
@@ -182,18 +184,18 @@ void create() {
     lv_label_set_text(referenceLabel, "Ref: --");
     lv_obj_set_style_text_font(referenceLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(referenceLabel, lv_color_hex(0x92A7C7), 0);
-    lv_obj_align(referenceLabel, LV_ALIGN_TOP_RIGHT, -65, 17);
+    lv_obj_align(referenceLabel, LV_ALIGN_TOP_LEFT, 12, 57);
 
     countLabel = lv_label_create(lv_scr_act());
     lv_label_set_text(countLabel, "0/5");
     lv_obj_set_style_text_font(countLabel, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(countLabel, lv_color_hex(0x92A7C7), 0);
-    lv_obj_align(countLabel, LV_ALIGN_TOP_RIGHT, -14, 16);
+    lv_obj_align(countLabel, LV_ALIGN_TOP_RIGHT, -12, 57);
 
     listObject = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(listObject);
-    lv_obj_set_size(listObject, 452, 194);
-    lv_obj_align(listObject, LV_ALIGN_TOP_MID, 0, 54);
+    lv_obj_set_size(listObject, 300, 324);
+    lv_obj_align(listObject, LV_ALIGN_TOP_MID, 0, 84);
     lv_obj_set_style_pad_left(listObject, 5, 0);
     lv_obj_set_style_pad_right(listObject, 5, 0);
     lv_obj_set_style_pad_top(listObject, 2, 0);
@@ -239,7 +241,7 @@ void update(
             App::Localization::text(
                 "Zatim nebyl prijat platny APRS meteorologicky paket.",
                 "No valid APRS weather packet has been received yet."));
-        lv_obj_set_width(emptyLabel, 420);
+        lv_obj_set_width(emptyLabel, 264);
         lv_label_set_long_mode(emptyLabel, LV_LABEL_LONG_WRAP);
         lv_obj_set_style_text_font(emptyLabel, &lv_font_montserrat_16, 0);
         lv_obj_set_style_text_color(emptyLabel, lv_color_hex(0x92A7C7), 0);

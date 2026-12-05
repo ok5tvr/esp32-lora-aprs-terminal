@@ -71,7 +71,7 @@ void create() {
 
     contentObject = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(contentObject);
-    lv_obj_set_size(contentObject, 452, 194);
+    lv_obj_set_size(contentObject, 300, 326);
     lv_obj_align(contentObject, LV_ALIGN_TOP_MID, 0, 54);
     lv_obj_set_style_pad_left(contentObject, 5, 0);
     lv_obj_set_style_pad_right(contentObject, 5, 0);
@@ -81,61 +81,61 @@ void create() {
     lv_obj_set_scrollbar_mode(contentObject, LV_SCROLLBAR_MODE_AUTO);
 
     lv_obj_t* card = lv_obj_create(contentObject);
-    lv_obj_set_size(card, 438, 430);
+    lv_obj_set_size(card, 282, 520);
     lv_obj_align(card, LV_ALIGN_TOP_MID, 0, 0);
-    lv_obj_set_style_bg_color(card, lv_color_hex(0x17243A), 0);
+    lv_obj_set_style_bg_color(card, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_color(card, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_border_color(card, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(card, 1, 0);
     lv_obj_set_style_radius(card, 12, 0);
     lv_obj_set_style_pad_all(card, 10, 0);
     lv_obj_clear_flag(card, LV_OBJ_FLAG_SCROLLABLE);
 
     titleLabel = lv_label_create(card);
-    lv_obj_set_width(titleLabel, 350);
+    lv_obj_set_width(titleLabel, 222);
     lv_label_set_long_mode(titleLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(titleLabel, &lv_font_montserrat_22, 0);
     lv_obj_set_style_text_color(titleLabel, lv_color_hex(0xF4F7FF), 0);
     lv_obj_align(titleLabel, LV_ALIGN_TOP_LEFT, 0, 0);
 
     identityLabel = lv_label_create(card);
-    lv_obj_set_width(identityLabel, 390);
+    lv_obj_set_width(identityLabel, 252);
     lv_label_set_long_mode(identityLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(identityLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(identityLabel, lv_color_hex(0x92A7C7), 0);
     lv_obj_align(identityLabel, LV_ALIGN_TOP_LEFT, 0, 30);
 
     positionLabel = lv_label_create(card);
-    lv_obj_set_width(positionLabel, 414);
-    lv_obj_set_height(positionLabel, 48);
+    lv_obj_set_width(positionLabel, 258);
+    lv_obj_set_height(positionLabel, 66);
     lv_label_set_long_mode(positionLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(positionLabel, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(positionLabel, lv_color_hex(0xBDCAE0), 0);
     lv_obj_align(positionLabel, LV_ALIGN_TOP_LEFT, 0, 55);
 
     signalLabel = lv_label_create(card);
-    lv_obj_set_width(signalLabel, 414);
-    lv_obj_set_height(signalLabel, 38);
+    lv_obj_set_width(signalLabel, 258);
+    lv_obj_set_height(signalLabel, 54);
     lv_label_set_long_mode(signalLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(signalLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(signalLabel, lv_color_hex(0x56C7FF), 0);
-    lv_obj_align(signalLabel, LV_ALIGN_TOP_LEFT, 0, 105);
+    lv_obj_align(signalLabel, LV_ALIGN_TOP_LEFT, 0, 125);
 
     routeLabel = lv_label_create(card);
-    lv_obj_set_width(routeLabel, 414);
-    lv_obj_set_height(routeLabel, 126);
+    lv_obj_set_width(routeLabel, 258);
+    lv_obj_set_height(routeLabel, 150);
     lv_label_set_long_mode(routeLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(routeLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(routeLabel, lv_color_hex(0x42D392), 0);
-    lv_obj_align(routeLabel, LV_ALIGN_TOP_LEFT, 0, 148);
+    lv_obj_align(routeLabel, LV_ALIGN_TOP_LEFT, 0, 184);
 
     packetLabel = lv_label_create(card);
-    lv_obj_set_width(packetLabel, 414);
-    lv_obj_set_height(packetLabel, 124);
+    lv_obj_set_width(packetLabel, 258);
+    lv_obj_set_height(packetLabel, 158);
     lv_label_set_long_mode(packetLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(packetLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(packetLabel, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_align(packetLabel, LV_ALIGN_TOP_LEFT, 0, 284);
+    lv_obj_align(packetLabel, LV_ALIGN_TOP_LEFT, 0, 344);
 
     actionLabel = lv_label_create(lv_scr_act());
     lv_label_set_text(
@@ -145,6 +145,8 @@ void create() {
             "Up/Down = details | OK = navigation"));
     lv_obj_set_style_text_font(actionLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(actionLabel, lv_color_hex(0x92A7C7), 0);
+    lv_obj_set_width(actionLabel, 292);
+    lv_obj_set_style_text_align(actionLabel, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(actionLabel, LV_ALIGN_BOTTOM_MID, 0, -72);
 }
 

@@ -24,41 +24,41 @@ void create() {
     createHeader(App::Localization::text("Navigace k APRS stanici", "Navigate to APRS station"));
 
     targetLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(targetLabel, 440);
+    lv_obj_set_width(targetLabel, 296);
     lv_label_set_long_mode(targetLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_align(targetLabel, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(targetLabel, &lv_font_montserrat_22, 0);
     lv_obj_set_style_text_color(targetLabel, lv_color_hex(0xF4F7FF), 0);
-    lv_obj_align(targetLabel, LV_ALIGN_TOP_MID, 0, 58);
+    lv_obj_align(targetLabel, LV_ALIGN_TOP_MID, 0, 65);
 
     bearingLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(bearingLabel, 440);
+    lv_obj_set_width(bearingLabel, 296);
     lv_obj_set_style_text_align(bearingLabel, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(bearingLabel, &lv_font_montserrat_28, 0);
     lv_obj_set_style_text_color(bearingLabel, lv_color_hex(0x56C7FF), 0);
-    lv_obj_align(bearingLabel, LV_ALIGN_TOP_MID, 0, 92);
+    lv_obj_align(bearingLabel, LV_ALIGN_TOP_MID, 0, 120);
 
     distanceLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(distanceLabel, 440);
+    lv_obj_set_width(distanceLabel, 296);
     lv_obj_set_style_text_align(distanceLabel, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(distanceLabel, &lv_font_montserrat_22, 0);
     lv_obj_set_style_text_color(distanceLabel, lv_color_hex(0x42D392), 0);
-    lv_obj_align(distanceLabel, LV_ALIGN_TOP_MID, 0, 136);
+    lv_obj_align(distanceLabel, LV_ALIGN_TOP_MID, 0, 181);
 
     statusLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(statusLabel, 440);
+    lv_obj_set_width(statusLabel, 296);
     lv_label_set_long_mode(statusLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_align(statusLabel, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(statusLabel, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(statusLabel, lv_color_hex(0xBDCAE0), 0);
-    lv_obj_align(statusLabel, LV_ALIGN_TOP_MID, 0, 174);
+    lv_obj_align(statusLabel, LV_ALIGN_TOP_MID, 0, 245);
 
     coordinatesLabel = lv_label_create(lv_scr_act());
-    lv_obj_set_width(coordinatesLabel, 440);
+    lv_obj_set_width(coordinatesLabel, 296);
     lv_obj_set_style_text_align(coordinatesLabel, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(coordinatesLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(coordinatesLabel, lv_color_hex(0x92A7C7), 0);
-    lv_obj_align(coordinatesLabel, LV_ALIGN_TOP_MID, 0, 217);
+    lv_obj_align(coordinatesLabel, LV_ALIGN_TOP_MID, 0, 310);
 }
 
 void update(

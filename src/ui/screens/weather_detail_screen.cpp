@@ -41,42 +41,42 @@ void create() {
     createHeader(App::Localization::text("Detail meteostanice", "Weather station details"));
 
     lv_obj_t* card = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(card, 450, 194);
+    lv_obj_set_size(card, 296, 350);
     lv_obj_align(card, LV_ALIGN_TOP_MID, 0, 54);
-    lv_obj_set_style_bg_color(card, lv_color_hex(0x17243A), 0);
-    lv_obj_set_style_border_color(card, lv_color_hex(0x31425F), 0);
+    lv_obj_set_style_bg_color(card, lv_color_hex(0x132235), 0);
+    lv_obj_set_style_border_color(card, lv_color_hex(0x263B50), 0);
     lv_obj_set_style_border_width(card, 1, 0);
     lv_obj_set_style_radius(card, 12, 0);
     lv_obj_set_style_pad_all(card, 10, 0);
     lv_obj_clear_flag(card, LV_OBJ_FLAG_SCROLLABLE);
 
     titleLabel = lv_label_create(card);
-    lv_obj_set_width(titleLabel, 360);
+    lv_obj_set_width(titleLabel, 224);
     lv_obj_set_style_text_font(titleLabel, &lv_font_montserrat_22, 0);
     lv_obj_set_style_text_color(titleLabel, lv_color_hex(0xF4F7FF), 0);
     lv_obj_align(titleLabel, LV_ALIGN_TOP_LEFT, 0, 0);
 
     mainLabel = lv_label_create(card);
-    lv_obj_set_width(mainLabel, 425);
+    lv_obj_set_width(mainLabel, 272);
     lv_label_set_long_mode(mainLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(mainLabel, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(mainLabel, lv_color_hex(0xBDCAE0), 0);
     lv_obj_align(mainLabel, LV_ALIGN_TOP_LEFT, 0, 34);
 
     extraLabel = lv_label_create(card);
-    lv_obj_set_width(extraLabel, 425);
+    lv_obj_set_width(extraLabel, 272);
     lv_label_set_long_mode(extraLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(extraLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(extraLabel, lv_color_hex(0x56C7FF), 0);
-    lv_obj_align(extraLabel, LV_ALIGN_TOP_LEFT, 0, 100);
+    lv_obj_align(extraLabel, LV_ALIGN_TOP_LEFT, 0, 152);
 
     packetLabel = lv_label_create(card);
-    lv_obj_set_width(packetLabel, 425);
-    lv_obj_set_height(packetLabel, 42);
+    lv_obj_set_width(packetLabel, 272);
+    lv_obj_set_height(packetLabel, 92);
     lv_label_set_long_mode(packetLabel, LV_LABEL_LONG_WRAP);
     lv_obj_set_style_text_font(packetLabel, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(packetLabel, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_align(packetLabel, LV_ALIGN_TOP_LEFT, 0, 136);
+    lv_obj_align(packetLabel, LV_ALIGN_TOP_LEFT, 0, 234);
 }
 
 void update(
