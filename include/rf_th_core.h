@@ -46,15 +46,17 @@ public:
     }
 };
 class Stream {
+    unsigned rate=8000;
     bool level=false,started=false;unsigned count=0,high=0;
     Decoder fast,slow;
 public:
     Stream(){slow.slow=true;}
+    void setRate(unsigned value){rate=value;reset();}
     void reset(){level=started=false;count=high=0;fast.reset();slow.reset();}
     template<class Emit> void byte(uint8_t b,uint32_t now,Emit emit){
         for(int i=7;i>=0;i--){bool bit=(b>>i)&1;if(!started){started=true;level=bit;count=1;continue;}
             if(bit==level){if(count<100000)++count;continue;}
-            if(level)high=count*125;else if(high){Reading v;if(fast.pulse(high,count*125,now,v))emit(v);if(slow.pulse(high,count*125,now,v))emit(v);}
+            if(level)high=unsigned(uint64_t(count)*1000000/rate);else if(high){Reading v;if(fast.pulse(high,unsigned(uint64_t(count)*1000000/rate),now,v))emit(v);if(slow.pulse(high,unsigned(uint64_t(count)*1000000/rate),now,v))emit(v);}
             level=bit;count=1;
         }
     }

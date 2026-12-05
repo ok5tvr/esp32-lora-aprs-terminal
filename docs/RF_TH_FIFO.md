@@ -1,7 +1,2 @@
-# Experimental RF temperature/humidity receiver
-RX only, 433.920 MHz, existing HSPI wiring, no DIO2. SX1278 packet mode unlimited length, sync disabled, nominal 8 kbit/s reconstructed run lengths. Hardware bit synchronizer is mandatory in packet mode; this is NOT raw asynchronous sampling. FIFO may remain empty or distort long gaps. Check byte/overrun counters and compare against known sensor; if unsuccessful use direct DIO2.
-Initial protocol families: Nexus (Solight TE82S, TFA 30.3209, compatible sensors), Rubicson CRC family (TFA 30.3197; EMOS E0107T / Solight TE44 family candidates), Prologue/ThermoPro TX2 (ambiguous battery polarity, not reported). PPM only; other Auriol/Bresser/EMOS models not yet implemented. Repeated identical rows required. No claim of actual market prevalence or RF validation.
-Protocol references: https://github.com/merbanan/rtl_433/tree/master/src/devices (nexus.c, rubicson.c, prologue.c, thermopro_tx2.c). Independent compact decoder based on documented field layouts. No full rtl_433_ESP library integrated.
-Main menu RF TH sensors, OK start/stop, UP/DOWN page, Back restores APRS. Up to 24 readings retained in RAM. RSSI is channel-level only; no per-sensor RSSI claim.
-
-2.9.1-dev: correct RegOokPeak to 0x28 (bit synchronizer and peak threshold), remove incorrect FIFO-fill comment on sync register bit 5, expose opmode/IRQ/RSSI diagnostics. FIFO streaming remains experimental.
+# Experimental OOK FIFO 2.9.8-dev
+Default FIFO mode: RegSyncConfig 08, no sync, unconditional fill, unlimited fixed packet; fixed threshold, bit sync enabled. Dedicated worker drains FIFO. Serial fifo/rssi, b 4000/8000/16000, t -95, i polarity. Histogram bins <200,<400,<700,<1000,<1500,<2500,<5500,>=5500 us; raw preview. Hardware bit synchronizer may distort pulses. No hardware validation. No wiring changes. Reference synthetic frame A61008F4D based on observed sensor values, not captured RF.
