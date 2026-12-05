@@ -3,6 +3,7 @@
 #include <cstddef>
 #include "sonde/third_party/rs41.h"
 #include "rdz_scan.h"
+#include "sonde_history.h"
 namespace Sonde {
 constexpr size_t TrackCapacity=64,SignalCapacity=48;
 struct TrackPoint {double lat=0,lon=0,alt=0,vertical=0;uint32_t at=0;};
@@ -17,6 +18,7 @@ RdzScan::Result spectrum{};
 TrackPoint track[TrackCapacity]{};size_t trackCount=0;uint32_t trackRevision=0;
 float signal[SignalCapacity]{};size_t signalCount=0;
 };
+const History::View& historyState();void setHistoryClock(uint32_t utc);void serviceHistory();
 void beginProbe();void updateProbe();void stopProbe();bool setProbeFrequency(uint32_t khz);void tuneProbe(int delta);const ProbeState& probeState();
 void toggleScan();void startScan();void cancelScan();void setScanCursor(uint32_t khz);void moveScanCursor(int steps);void verifyScanCursor();void togglePolarity();void toggleLogging();
 #ifndef SONDE_PROBE

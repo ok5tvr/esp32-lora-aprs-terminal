@@ -330,6 +330,7 @@ void TimeService::setBase(std::uint32_t now, std::int64_t epoch, Source source) 
 void TimeService::updateView(std::uint32_t now, bool forceRevision) {
     if (!baseValid_) {
         view_.valid = false;
+        view_.utcEpoch = 0;
         if (forceRevision) {
             ++view_.revision;
         }
@@ -353,6 +354,7 @@ void TimeService::updateView(std::uint32_t now, bool forceRevision) {
     const DateTime local = dateTimeFromEpoch(localEpoch);
 
     view_.valid = true;
+    view_.utcEpoch = utcSecondKey;
     view_.utcYear = utc.year;
     view_.utcMonth = utc.month;
     view_.utcDay = utc.day;
@@ -370,6 +372,11 @@ void TimeService::updateView(std::uint32_t now, bool forceRevision) {
         ? now - lastGpsSyncAt_
         : 0xFFFFFFFFU;
     ++view_.revision;
+}
+
+TimeService::DateTime TimeService::localFromUtc(std::uint32_t utcEpoch) {
+    const std::int64_t utc=utcEpoch;
+    return dateTimeFromEpoch(utc+(centralEuropeSummerTime(utc)?7200LL:3600LL));
 }
 
 const char* timeSourceText(TimeService::Source source) {

@@ -18,6 +18,7 @@ jobs:
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_rdz_capture.cpp -o /tmp/test-rdz-capture && /tmp/test-rdz-capture
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_rdz_scan.cpp -o /tmp/test-rdz-scan && /tmp/test-rdz-scan
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_sonde_frequency.cpp -o /tmp/test-sonde-frequency && /tmp/test-sonde-frequency
+      - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_sonde_history.cpp -o /tmp/test-sonde-history && /tmp/test-sonde-history
   firmware:
     runs-on: ubuntu-latest
     steps:

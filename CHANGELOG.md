@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.11.4-dev
+
+- Separate RS41 reception history: ten distinct IDs, tuned frequency and last successful reception date/time; newest first.
+- NVS persistence independent of SD track logging, immediate new/reordered/frequency-changed records, minute-throttled timestamp refresh and flush on RX stop.
+- Clock from existing RTC/GPS time service or CRC-valid sonde GPS time; unknown time explicitly shown. Local CET/CEST display.
+- Eight-item scrollable radiosonde submenu and compact ten-row history view.
+
 ## 2.11.3-dev
 
 - Touch frequency entry on RS41 receiver, portrait numeric keypad with clear/delete/cancel/tune.

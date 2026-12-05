@@ -1,6 +1,7 @@
 #include "drivers/shared_radio.h"
 #include <Arduino.h>
 #include <SPI.h>
+#include <Preferences.h>
 #include <cstdlib>
 #include "board_pins.h"
 #include "sonde_capture_core.h"
@@ -39,6 +40,10 @@ bool preambleSeen=false,syncSeen=false,payloadSeen=false;
 uint32_t lastPolarityAt=0;
 
 ProbeState state;
+History::View heardHistory;
+bool historyLoaded=false,historyStorageAvailable=false,historyDirty=false,historyPriority=false,historyWriteFailed=false;
+uint32_t historyClockUtc=0,lastHistorySaveAt=0;
+constexpr uint32_t HistorySaveInterval=60000;
 uint32_t scanAt=0,lastTrackAt=0,lastSignalAt=0;
 char trackId[16]{};
 RdzScan::Sweep sweep;
@@ -62,6 +67,52 @@ void writeReg(uint8_t a,uint8_t v){R::write(a,v);}
 uint8_t standbyMode(){return legacyBand?0x09:0x01;}
 uint8_t rxMode(){return legacyBand?0x0d:0x05;}
 int32_t readAfc(){return int32_t(int16_t((uint16_t(readReg(0x1b))<<8)|readReg(0x1c)))*61035/1000;}
+// History is independent of ProbeState and the SD/GPS track. Main-loop only.
+void historyError(bool failed){
+    if(heardHistory.storageError!=failed){heardHistory.storageError=failed;++heardHistory.revision;}
+}
+void loadHistory(){
+    if(historyLoaded)return;
+    historyLoaded=true;
+    Preferences prefs;
+    if(!prefs.begin("sondehist",false)){historyError(true);return;}
+    historyStorageAvailable=true;
+    if(prefs.isKey("last10")){
+        History::List stored{};
+        if(prefs.getBytesLength("last10")==sizeof(stored)&&
+           prefs.getBytes("last10",&stored,sizeof(stored))==sizeof(stored)&&History::valid(stored)){
+            heardHistory.list=stored;
+        }else historyError(true);
+    }
+    prefs.end();++heardHistory.revision;
+}
+void saveHistory(bool force){
+    if(!historyDirty||!historyStorageAvailable)return;
+    uint32_t now=millis();
+    if(!force){
+        if(historyWriteFailed&&uint32_t(now-lastHistorySaveAt)<HistorySaveInterval)return;
+        if(!historyPriority&&uint32_t(now-lastHistorySaveAt)<HistorySaveInterval)return;
+    }
+    lastHistorySaveAt=now;
+    Preferences prefs;
+    bool ok=false;
+    if(prefs.begin("sondehist",false)){
+        ok=prefs.putBytes("last10",&heardHistory.list,sizeof(heardHistory.list))==sizeof(heardHistory.list);
+        prefs.end();
+    }
+    historyWriteFailed=!ok;historyError(!ok);
+    if(ok){historyDirty=false;historyPriority=false;}
+    else Serial.println("SONDE HISTORY NVS write failed");
+}
+void rememberSonde(const Rs41Result& result,uint32_t khz){
+    loadHistory();
+    uint32_t utc=History::validEpoch(historyClockUtc)?historyClockUtc:
+        result.timeCrcOk&&History::validEpoch(result.unixTime)?result.unixTime:0;
+    const auto change=History::heard(heardHistory.list,result.id,khz,utc);
+    if(change==History::Change::None)return;
+    ++heardHistory.revision;historyDirty=true;
+    if(change==History::Change::Priority)historyPriority=true;
+}
 void arm(){
     writeReg(0x01,standbyMode());
     writeReg(0x3e,0xff);writeReg(0x3f,0xff);
@@ -250,6 +301,7 @@ void emit(const RawFrame& packet){
     state.lastFrameBytes=packet.used;state.packetRssi=packet.rssi;state.packetAfcHz=packet.afc;
     if(good&&packet.frequency==frequency){
         ++state.valid;state.last=result;state.lastValidAt=millis();
+        rememberSonde(result,packet.frequency);
         Serial.printf("RS41 OK %s #%u ECC %d/%d SV %u\n",result.id,unsigned(result.frameNb),result.ecc1,result.ecc2,unsigned(result.numSV));
         rs41_calib_update(&calibration,&result);
         state.temperatureValid=rs41_temperature(&calibration,&result,&state.temperature);
@@ -275,7 +327,11 @@ void emit(const RawFrame& packet){
 }
 
 }
+const History::View& historyState(){loadHistory();return heardHistory;}
+void setHistoryClock(uint32_t utc){historyClockUtc=History::validEpoch(utc)?utc:0;}
+void serviceHistory(){saveHistory(false);}
 void beginProbe(){
+    loadHistory();
     state.~ProbeState();new (&state) ProbeState{};state.frequency=frequency;frames=drops=0;trackId[0]=0;lastTrackAt=lastSignalAt=0;sweepRunning=sweepDone=false;
 #ifndef SONDE_PROBE
     loggedRevision=0;
@@ -292,7 +348,7 @@ void beginProbe(){
     reconfigure();
     if(ready&&!rxTask&&xTaskCreatePinnedToCore(receiveWorker,"rs41-rx",4096,nullptr,3,&rxTask,0)!=pdPASS){stopProbe();}
 }
-void stopProbe(){if(radioLock)xSemaphoreTake(radioLock,portMAX_DELAY);workerEnabled=false;if(sweepRunning||sweepDone){writeReg(1,standbyMode());writeReg(0x44,0);}sweepRunning=sweepDone=false;R::close();ready=false;state.ready=false;state.scanning=false;state.scanPhase=ScanPhase::Idle;if(radioLock)xSemaphoreGive(radioLock);}
+void stopProbe(){if(radioLock)xSemaphoreTake(radioLock,portMAX_DELAY);workerEnabled=false;if(sweepRunning||sweepDone){writeReg(1,standbyMode());writeReg(0x44,0);}sweepRunning=sweepDone=false;R::close();ready=false;state.ready=false;state.scanning=false;state.scanPhase=ScanPhase::Idle;if(radioLock)xSemaphoreGive(radioLock);saveHistory(true);}
 const ProbeState& probeState(){return state;}
 bool setProbeFrequency(uint32_t khz){
     if(!validFrequency(khz)||state.scanning)return false;
@@ -385,6 +441,7 @@ void updateProbe(){
         else if(action==RdzScan::VerifyAction::ResumeSweep)resumeSweepAfterFailure();
     }
     else if(!state.scanning&&autoPolarity&&!receiving&&uint32_t(now-lastPolarityAt)>=6000&&(!state.lastValidAt||uint32_t(now-state.lastValidAt)>6000)){lastPolarityAt=now;inverted=!inverted;reconfigure();}
+    serviceHistory();
     while(Serial.available()){
         char c=char(Serial.read());
         if(c=='\r'||c=='\n'){if(commandLen||commandOverflow)handleCommand();commandLen=0;commandOverflow=false;}

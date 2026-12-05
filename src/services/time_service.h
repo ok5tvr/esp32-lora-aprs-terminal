@@ -20,6 +20,7 @@ public:
         bool rtcAvailable = false;
         bool rtcTimeValid = false;
         bool gpsTimeValid = false;
+        std::uint32_t utcEpoch = 0;
         Source source = Source::None;
         std::uint16_t utcYear = 0;
         std::uint8_t utcMonth = 0;
@@ -50,6 +51,7 @@ public:
     bool begin(std::uint32_t now);
     void update(std::uint32_t now, const GpsService::ViewState& gps);
     const ViewState& viewState() const;
+    static DateTime localFromUtc(std::uint32_t utcEpoch);
 
 private:
     bool probeRtc();

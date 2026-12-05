@@ -160,6 +160,8 @@ void AppController::update() {
         gps_.update(now);
     }
     time_.update(now, gps_.viewState());
+    Sonde::setHistoryClock(time_.viewState().valid?time_.viewState().utcEpoch:0);
+    Sonde::serviceHistory();
     if(radio_.sondeActive()){
         if(RfTh::state().ready){if(screens_.currentScreen()!=ScreenId::RfTh){RfTh::stop();radio_.resumeFromSonde();}else RfTh::update();}
         else if(screens_.currentScreen()!=ScreenId::Radiosonde){Sonde::stopProbe();radio_.resumeFromSonde();}
