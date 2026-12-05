@@ -3,6 +3,14 @@
 using namespace Sonde::RdzScan;
 int main(){
     static_assert(Channels==2401&&Bins==241);
+    static_assert(moveCursor(401100,1)==401105&&moveCursor(401100,-1)==401095);
+    static_assert(moveCursor(400000,-1)==400000&&moveCursor(406000,1)==406000);
+    static_assert(cursorAtPixel(0,301)==400000&&cursorAtPixel(300,301)==406000);
+    static_assert(cursorAtPixel(55,301)==401100&&cursorChannel(401100)==440);
+    static_assert(afterVerify(2999,false,false)==VerifyAction::Wait);
+    static_assert(afterVerify(3000,false,false)==VerifyAction::Invert);
+    static_assert(afterVerify(3000,true,true)==VerifyAction::Wait);
+    static_assert(afterVerify(4200,true,true)==VerifyAction::ResumeSweep);
     static_assert(frf(400000000)==0x640000);
     static_assert(frf(406000000)==6651904);
     Sweep s;s.reset();assert(s.frequency()==StartHz&&s.progress()==0);

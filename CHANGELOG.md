@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.11.2-dev
+
+- Continuous RDZ spectrum sweeps; refresh after each pass, reset max hold after three passes.
+- Manual frequency cursor across the entire band, touch selection/peak snap and 5 kHz arrow fine tuning.
+- Verify only the selected frequency, both polarities. Failure returns to continuous scan; success retains valid RS41 reception.
+- No automatic candidate verification. Enter scan page to start; Back cancels unfinished scan; serial c <kHz>, v, s.
+
 ## 2.11.1-dev
 
 - RDZ-style fast-hop spectrum scan 400–406 MHz, 2.5 kHz steps, 3 max-hold passes.

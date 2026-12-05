@@ -503,7 +503,7 @@ void ScreenManager::show(App::ScreenId screen) {
     } else if (screen == App::ScreenId::RfTh) {
         RfThScreen::create();
     } else if (screen == App::ScreenId::Radiosonde) {
-        SondeScreen::create();
+        SondeScreen::create(commandHandler_,commandContext_);
     } else if (screen == App::ScreenId::LoRaStatus) {
         LoRaScreen::create();
     } else if (screen == App::ScreenId::Diagnostics) {

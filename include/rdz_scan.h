@@ -9,6 +9,14 @@ constexpr size_t Channels=(EndHz-StartHz)/StepHz+1;
 constexpr size_t BinWidth=10, Bins=(Channels+BinWidth-1)/BinWidth;
 constexpr unsigned Passes=3, Capacity=8;
 constexpr uint32_t SeparationHz=25000;
+constexpr uint32_t CursorStepKHz=5;
+constexpr uint32_t clampCursor(int64_t khz){return khz<400000?400000:khz>406000?406000:uint32_t(khz);}
+constexpr uint32_t moveCursor(uint32_t khz,int steps){return clampCursor(int64_t(khz)+int64_t(steps)*CursorStepKHz);}
+constexpr size_t cursorChannel(uint32_t khz){return size_t((uint64_t(clampCursor(khz)-400000)*1000+StepHz/2)/StepHz);}
+constexpr uint32_t cursorAtPixel(int x,int width){return width<2?400000:clampCursor(400000+((int64_t(x<0?0:x>=width?width-1:x)*6000+(width-1)/2)/(width-1)));}
+constexpr uint32_t VerifyMs=3000, VerifyHardLimitMs=4200;
+enum class VerifyAction { Wait, Invert, ResumeSweep };
+constexpr VerifyAction afterVerify(uint32_t elapsed,bool receiving,bool inverted){return elapsed<VerifyMs||(receiving&&elapsed<VerifyHardLimitMs)?VerifyAction::Wait:inverted?VerifyAction::ResumeSweep:VerifyAction::Invert;}
 constexpr uint32_t frf(uint32_t hz){return uint32_t((uint64_t(hz)*524288ULL+16000000ULL)/32000000ULL);}
 constexpr uint32_t hzAt(size_t i){return StartHz+uint32_t(i)*StepHz;}
 struct Candidate{uint32_t khz=0;uint8_t raw=255;};
