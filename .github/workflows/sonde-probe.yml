@@ -15,6 +15,7 @@ jobs:
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_rf_th.cpp -o /tmp/test-th && /tmp/test-th
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_menu_geometry.cpp -o /tmp/test-menu && /tmp/test-menu
       - run: g++ -std=c++17 -DHOST_TEST -Isrc tools/test_rdz_rs41.cpp src/sonde/rdz/*.cpp src/sonde/third_party/*.cpp -o /tmp/test-rdz && /tmp/test-rdz
+      - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_rdz_capture.cpp -o /tmp/test-rdz-capture && /tmp/test-rdz-capture
   firmware:
     runs-on: ubuntu-latest
     steps:

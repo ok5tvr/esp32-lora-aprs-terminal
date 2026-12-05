@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.11.0-dev (rdz RS41 experimental)
+
+- Original rdzTTGOsonde Reed-Solomon implementation and reference SX1278 standard packet reception.
+- 312-byte default, PayloadReady + FIFO empty, 1 s interbyte timeout, cumulative preamble/sync/payload counters; optional extended 510-byte reception.
+- Configurable bandwidth, inversion, legacy band and decoder comparison via serial. Preserve APRS and RF TH.
+
 ## 2.10.1-dev
 
 - Fix overlapping portrait menu title and subtitle; explicit independent geometry and stable selection borders.

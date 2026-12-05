@@ -1,0 +1,3 @@
+#include "rdz_capture.h"
+#include <cassert>
+int main(){using namespace Sonde::Rdz;assert(payloadLength(false)==312&&payloadLength(true)==510);assert(decide(312,312,false,true,false,true,0)==Decision::Wait);assert(decide(312,312,true,true,false,true,0)==Decision::Complete);assert(decide(310,312,true,true,false,true,0)==Decision::WrongLength);assert(decide(312,312,true,false,false,true,0)==Decision::WrongLength);assert(decide(0,312,false,true,true,true,0)==Decision::Overrun);assert(decide(100,312,false,true,false,true,1000)==Decision::Timeout);assert(decide(0,312,false,true,false,false,2000)==Decision::Wait);assert(decide(510,510,true,true,false,true,0)==Decision::Complete);}
