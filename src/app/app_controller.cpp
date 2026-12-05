@@ -163,7 +163,7 @@ void AppController::update() {
     if(radio_.sondeActive()){
         if(RfTh::state().ready){if(screens_.currentScreen()!=ScreenId::RfTh){RfTh::stop();radio_.resumeFromSonde();}else RfTh::update();}
         else if(screens_.currentScreen()!=ScreenId::Radiosonde){Sonde::stopProbe();radio_.resumeFromSonde();}
-        else Sonde::updateProbe();
+        else {Sonde::updateProbe();if(!Sonde::probeState().ready){Sonde::stopProbe();radio_.resumeFromSonde();}}
     }
     else if (AppConfig::ENABLE_LORA) {
         radio_.update(now, settings_.viewState());

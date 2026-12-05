@@ -68,10 +68,7 @@ private:
     void processTransmitInterrupt();
     void setError(std::int16_t error);
 
-    SPIClass spi_;
-    SPISettings spiSettings_;
-    Module module_;
-    SX1278 radio_;
+    SX1278& radio_;
 
     volatile bool interruptFlag_ = false;
     LoRaProfile::Config config_ = LoRaProfile::europe300Config();

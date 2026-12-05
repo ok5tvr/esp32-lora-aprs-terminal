@@ -1,3 +1,4 @@
+#include "drivers/shared_radio.h"
 #include "drivers/sx1278_driver.h"
 
 #include <Arduino.h>
@@ -12,18 +13,7 @@ namespace Drivers {
 
 Sx1278Driver* Sx1278Driver::activeInstance_ = nullptr;
 
-Sx1278Driver::Sx1278Driver()
-    : spi_(HSPI),
-      spiSettings_(LoRaProfile::SPI_FREQUENCY_HZ, MSBFIRST, SPI_MODE0),
-      module_(
-          BoardPins::LORA_CS,
-          BoardPins::LORA_DIO0,
-          BoardPins::LORA_RESET,
-          BoardPins::LORA_DIO1,
-          spi_,
-          spiSettings_),
-      radio_(&module_) {
-}
+Sx1278Driver::Sx1278Driver() : radio_(SharedRadio::chip()) {}
 
 #if defined(ESP32)
 IRAM_ATTR
@@ -59,11 +49,8 @@ bool Sx1278Driver::initialize() {
     pinMode(BoardPins::LORA_DIO0, INPUT_PULLDOWN);
     pinMode(BoardPins::LORA_CS, OUTPUT);
     digitalWrite(BoardPins::LORA_CS, HIGH);
-    spi_.begin(
-        BoardPins::LORA_SCLK,
-        BoardPins::LORA_MISO,
-        BoardPins::LORA_MOSI,
-        BoardPins::LORA_CS);
+    SharedRadio::open();
+    radio_.reset();
 
     LOG_I(
         "RADIO",
@@ -135,7 +122,7 @@ bool Sx1278Driver::suspend(){
     interruptAction_=InterruptAction::None;
     interruptFlag_=false;packetAvailable_=false;
     status_.initialized=false;status_.mode=Mode::Offline;
-    spi_.end();return true;
+    SharedRadio::close();return true;
 }
 bool Sx1278Driver::recover() {
     const Status previous = status_;

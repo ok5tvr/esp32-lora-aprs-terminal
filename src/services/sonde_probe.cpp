@@ -1,3 +1,4 @@
+#include "drivers/shared_radio.h"
 #include <Arduino.h>
 #include <SPI.h>
 #include <cstdlib>
@@ -14,8 +15,7 @@
 #endif
 namespace Sonde {
 namespace {
-SPIClass spi(HSPI);
-SPISettings settings(4000000, MSBFIRST, SPI_MODE0);
+namespace R = Drivers::SharedRadio;
 Capture capture;
 ProbeState state;
 uint32_t scanAt=0,lastTrackAt=0,lastSignalAt=0;
@@ -31,29 +31,16 @@ bool active=false, ready=false, inverted=false;
 char command[24]{};
 size_t commandLen=0;
 bool commandOverflow=false;
-uint8_t readReg(uint8_t address){
-    spi.beginTransaction(settings);digitalWrite(BoardPins::LORA_CS,LOW);
-    spi.transfer(address&0x7f);uint8_t value=spi.transfer(0);
-    digitalWrite(BoardPins::LORA_CS,HIGH);spi.endTransaction();return value;
-}
-void writeReg(uint8_t address,uint8_t value){
-    spi.beginTransaction(settings);digitalWrite(BoardPins::LORA_CS,LOW);
-    spi.transfer(address|0x80);spi.transfer(value);
-    digitalWrite(BoardPins::LORA_CS,HIGH);spi.endTransaction();
-}
+uint8_t readReg(uint8_t a){return R::read(a);}
+void writeReg(uint8_t a,uint8_t v){R::write(a,v);}
 void arm(){
-    writeReg(0x01,0x09); // FSK LF standby; never TX
+    writeReg(0x01,(readReg(1)&0xf8)|1); // standby, preserve RadioLib band
     writeReg(0x3e,0xff);writeReg(0x3f,0xff); // clear IRQ/FIFO
     capture.reset();active=false;
-    writeReg(0x01,0x0d); // FSK LF continuous receive
+    writeReg(0x01,(readReg(1)&0xf8)|5); // RX
 }
 void configure(){
-    writeReg(0x01,0x08);delay(2);
-    writeReg(0x01,0x09);delay(2);
-    const uint32_t f=frf(frequency);
-    writeReg(0x06,uint8_t(f>>16));writeReg(0x07,uint8_t(f>>8));writeReg(0x08,uint8_t(f));
-    writeReg(0x02,0x1a);writeReg(0x03,0x0a);writeReg(0x5d,0x0b); // 4800 bit/s
-    writeReg(0x04,0);writeReg(0x05,39); // 2.4 kHz deviation
+    if(!R::beginFsk(frequency/1000.0f,false)){ready=state.ready=false;return;}
     writeReg(0x0d,0x1e); // reference RS41 AFC/AGC and preamble trigger
     writeReg(0x12,0x0d);writeReg(0x13,0x0c); // 12.5 kHz RX, 25 kHz AFC
     writeReg(0x1f,0xa8); // reference preamble detector
@@ -63,7 +50,7 @@ void configure(){
     writeReg(0x30,0x08); // fixed length; no hardware CRC or whitening
     writeReg(0x31,0x41);writeReg(0x32,0x38); // 312 bytes (after sync)
     writeReg(0x0e,0x03);writeReg(0x35,15); // FIFO threshold 16 bytes
-    arm();
+    arm();R::diagnostics("RS41");
     Serial.printf("RX %lu kHz polarity=%s\n",(unsigned long)frequency,inverted?"inverted":"normal");
 }
 void handleCommand(){
@@ -122,17 +109,10 @@ void beginProbe(){
 #ifdef SONDE_PROBE
     Serial.begin(115200);
 #endif
-    pinMode(BoardPins::LORA_CS,OUTPUT);digitalWrite(BoardPins::LORA_CS,HIGH);
-    pinMode(BoardPins::LORA_RESET,OUTPUT);digitalWrite(BoardPins::LORA_RESET,LOW);
-    delay(2);digitalWrite(BoardPins::LORA_RESET,HIGH);delay(10);
-    spi.begin(BoardPins::LORA_SCLK,BoardPins::LORA_MISO,BoardPins::LORA_MOSI,BoardPins::LORA_CS);
-    ready=readReg(0x42)==0x12;
-    state.ready=ready;
-    if(!ready){Serial.println("ERR SX1278 version; probe disabled");return;}
-    Serial.println("RS41 RX-only experimental probe; f 403500 / i; no APRS");
+    ready=state.ready=true;
     configure();
 }
-void stopProbe(){if(ready)writeReg(0x01,0x09);ready=false;state.ready=false;state.scanning=false;spi.end();}
+void stopProbe(){R::close();ready=false;state.ready=false;state.scanning=false;}
 const ProbeState& probeState(){return state;}
 void tuneProbe(int delta){if(!ready)return;state.scanning=false;state.scanLocked=false;int n=int(frequency)+delta;if(n>=400000&&n<=406000){frequency=uint32_t(n);state.peak=-170;state.last=Rs41Result{};state.lastValidAt=0;state.temperatureValid=false;rs41_calib_reset(&calibration);configure();}}
 void toggleScan(){if(!ready)return;if(state.scanning){state.scanning=false;return;}state.scanning=true;state.scanLocked=false;scanAt=millis();frequency=400000;configure();}
@@ -144,7 +124,7 @@ void updateProbe(){
     uint32_t now=millis();
     state.inverted=inverted;
     if(state.rssi>state.peak)state.peak=state.rssi;
-    if(uint32_t(now-lastReport)>=2000&&!active){lastReport=now;Serial.printf("SONDE f=%lu pol=%u op=%02X irq=%02X/%02X RSSI=%.1f peak=%.1f sync=%lu FIFO=%lu RX=%lu OK=%lu ERR=%lu OVR=%lu AFC=%ld\n",(unsigned long)frequency,unsigned(inverted),readReg(1),state.irq1,state.irq2,state.rssi,state.peak,(unsigned long)state.syncHits,(unsigned long)state.fifoBytes,(unsigned long)frames,(unsigned long)state.valid,(unsigned long)(state.invalid+drops),(unsigned long)state.overruns,(long)state.afcHz);}
+    if(uint32_t(now-lastReport)>=2000&&!active){lastReport=now;Serial.printf("RS41 f=%lu P=%u OP=%02X\n",(unsigned long)frequency,unsigned(inverted),readReg(1));Serial.printf("RSSI %.1f MAX %.1f IRQ %02X/%02X\n",state.rssi,state.peak,state.irq1,state.irq2);Serial.printf("SYNC %lu FIFO %lu AFC %ld\n",(unsigned long)state.syncHits,(unsigned long)state.fifoBytes,(long)state.afcHz);Serial.printf("RX %lu OK %lu ERR %lu OVR %lu\n",(unsigned long)frames,(unsigned long)state.valid,(unsigned long)(state.invalid+drops),(unsigned long)state.overruns);}
     if(uint32_t(now-lastSignalAt)>=250){lastSignalAt=now;if(state.signalCount==SignalCapacity){memmove(state.signal,state.signal+1,sizeof(float)*(SignalCapacity-1));--state.signalCount;}state.signal[state.signalCount++]=state.rssi;}
     uint8_t flags=readReg(0x3f);
     if(flags&0x10){++drops;++state.overruns;arm();return;}
