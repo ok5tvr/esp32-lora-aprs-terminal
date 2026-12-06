@@ -1379,7 +1379,7 @@ bool parseMessageTnc2Internal(
         tnc2 + afterSource,
         length - afterSource,
         ':');
-    if (informationSeparator == nullptr || informationSeparator + 1 > tnc2 + length) {
+    if (informationSeparator == nullptr || informationSeparator + 1 > tnc2 + length || !validHeader(tnc2,sourceEnd,informationSeparator)) {
         return false;
     }
 
@@ -1395,6 +1395,7 @@ bool parseMessageTnc2Internal(
             false);
     }
 
+    if(!validInformationBytes(information,informationLength))return false;
     // ':' DTI + 9-byte addressee + ':' + body.
     if (informationLength < 11 || information[0] != ':' || information[10] != ':') {
         return false;
