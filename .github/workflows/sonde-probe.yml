@@ -25,6 +25,7 @@ jobs:
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_sonde_menu_labels.cpp -o /tmp/test-sonde-menu-lang && /tmp/test-sonde-menu-lang
       - run: g++ -std=c++17 -Isrc -Ilib/AprsCore/src tools/test_station_route_analysis.cpp src/services/station_store.cpp lib/AprsCore/src/aprs_codec.cpp -o /tmp/test-station-route && /tmp/test-station-route
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude -Isrc tools/test_sonde_navigation.cpp src/services/geo_utils.cpp -o /tmp/test-sonde-nav && /tmp/test-sonde-nav
+      - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_ui_list_selection.cpp -o /tmp/test-ui-selection && /tmp/test-ui-selection
   firmware:
     runs-on: ubuntu-latest
     steps:

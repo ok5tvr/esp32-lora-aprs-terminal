@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.12.2-dev
+
+- Single-tap opening for main menu, radiosonde submenu, APRS stations and weather station lists; arrows and OK remain available.
+- Short-click events and deferred navigation; swipe/long press does not activate a menu. Preserve list scroll and resolve a visible station by identity instead of a changing live index.
+- Tap an APRS message to open the existing reply editor (no immediate transmission). Arrows select messages. Touch navigation button in station detail.
+
 ## 2.12.1-dev
 
 - Circular RS41 navigation dial: true geographic azimuth, distance, 5-degree ticks, two-tone directional arrow and last valid target identity/frequency/age.

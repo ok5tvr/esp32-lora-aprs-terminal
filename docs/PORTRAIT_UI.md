@@ -1,3 +1,7 @@
 # Portrait UI 2.10.0-dev
 
 Physical LCD rotation 0: 320 x 480; FT6336 portrait coordinates without swap/mirroring. Shared header and four-button footer, vertically stacked main menu with APRS and RS41 at the top. All existing screens adapted, including message/setting editors, APRS and sonde maps (320 x 340), GPS, power, astronomy and trail logger. RF service algorithms are unchanged. Test touch coordinates, clipping, navigation and SD maps on hardware; The experimental OOK thermometer receiver was removed in 2.12.0-dev.
+
+## Unified touch navigation (2.12.2-dev)
+
+Tap a main-menu or radiosonde-menu card once to enter it. Footer arrows select, OK opens the selected item. Station and weather rows open details on short tap, with selection resolved by the rendered stable identifier against the live store; removed entities do not open a different station. Dragging and long presses do not open rows. Redraws are deferred while a finger is down or scrolling, and scroll offset is preserved on live updates. Tap an APRS message to open its reply composer, not to send; the existing recipient and text confirmations still apply. Station detail has a touch navigation button disabled for targets without coordinates. Settings, beacon transmission and other explicit action buttons keep their existing behavior. Both language variants share navigation code. Host tests check identity, changing order, removals and bounds; actual touch behavior still requires device testing.

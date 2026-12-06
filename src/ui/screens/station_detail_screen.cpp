@@ -21,6 +21,8 @@ lv_obj_t* signalLabel = nullptr;
 lv_obj_t* routeLabel = nullptr;
 lv_obj_t* packetLabel = nullptr;
 lv_obj_t* actionLabel = nullptr;
+lv_obj_t* actionButton = nullptr;
+void navigationClicked(lv_event_t*){requestNavigation(App::NavigationAction::Confirm);}
 lv_obj_t* iconObject = nullptr;
 char renderedSymbolTable = '\0';
 char renderedSymbolCode = '\0';
@@ -71,7 +73,7 @@ void create() {
 
     contentObject = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(contentObject);
-    lv_obj_set_size(contentObject, 300, 326);
+    lv_obj_set_size(contentObject, 300, 324);
     lv_obj_align(contentObject, LV_ALIGN_TOP_MID, 0, 54);
     lv_obj_set_style_pad_left(contentObject, 5, 0);
     lv_obj_set_style_pad_right(contentObject, 5, 0);
@@ -137,17 +139,16 @@ void create() {
     lv_obj_set_style_text_color(packetLabel, lv_color_hex(0xFFFFFF), 0);
     lv_obj_align(packetLabel, LV_ALIGN_TOP_LEFT, 0, 344);
 
-    actionLabel = lv_label_create(lv_scr_act());
-    lv_label_set_text(
-        actionLabel,
-        App::Localization::text(
-            "Nahoru/Dolu = detail | OK = navigace",
-            "Up/Down = details | OK = navigation"));
-    lv_obj_set_style_text_font(actionLabel, &lv_font_montserrat_14, 0);
-    lv_obj_set_style_text_color(actionLabel, lv_color_hex(0x92A7C7), 0);
-    lv_obj_set_width(actionLabel, 292);
-    lv_obj_set_style_text_align(actionLabel, LV_TEXT_ALIGN_CENTER, 0);
-    lv_obj_align(actionLabel, LV_ALIGN_BOTTOM_MID, 0, -72);
+    actionButton=lv_btn_create(lv_scr_act());
+    lv_obj_set_size(actionButton,296,30);lv_obj_set_pos(actionButton,12,380);
+    lv_obj_set_style_bg_color(actionButton,lv_color_hex(0x156B79),0);
+    lv_obj_set_style_bg_color(actionButton,lv_color_hex(0x345368),LV_STATE_DISABLED);
+    lv_obj_set_style_radius(actionButton,7,0);lv_obj_set_style_pad_all(actionButton,0,0);
+    lv_obj_add_event_cb(actionButton,navigationClicked,LV_EVENT_SHORT_CLICKED,nullptr);
+    lv_obj_add_state(actionButton,LV_STATE_DISABLED);
+    actionLabel=lv_label_create(actionButton);
+    lv_obj_set_style_text_font(actionLabel,&lv_font_montserrat_14,0);
+    lv_label_set_text(actionLabel,App::Localization::text("Navigace k cili | OK","Navigate to target | OK"));lv_obj_center(actionLabel);
 }
 
 void scroll(int direction) {
@@ -372,15 +373,11 @@ void update(
                 "The latest TNC2 frame is not stored."));
     lv_label_set_text(packetLabel, packetText);
 
-    lv_label_set_text(
-        actionLabel,
-        station.hasPosition
-            ? App::Localization::text(
-                "Nahoru/Dolu = detail | OK = navigace",
-                "Up/Down = details | OK = navigation")
-            : App::Localization::text(
-                "Nahoru/Dolu = detail | bez polohy",
-                "Up/Down = details | no position"));
+    if(station.hasPosition)lv_obj_clear_state(actionButton,LV_STATE_DISABLED);
+    else lv_obj_add_state(actionButton,LV_STATE_DISABLED);
+    lv_label_set_text(actionLabel,station.hasPosition
+        ? App::Localization::text("Navigace k cili | OK","Navigate to target | OK")
+        : App::Localization::text("Cil nema polohu","Target has no position"));
 }
 
 }  // namespace StationDetailScreen
