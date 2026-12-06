@@ -344,6 +344,9 @@ void emit(const RawFrame& packet){
     if(good&&packet.frequency==frequency){
         ++state.valid;state.last=result;state.lastValidAt=millis();
         rememberSonde(result,packet.frequency);
+        // Keep the last CRC-valid GPS fix through short outages and channel changes.
+        // Navigation displays the fix's own identity, frequency and timestamp.
+        Navigation::remember(state.navTarget,result.gpsValid,result.id,packet.frequency,result.lat,result.lon,result.alt,state.lastValidAt);
         if(state.channelActive){state.channelLocked=true;}
         Serial.printf("RS41 OK %s #%u ECC %d/%d SV %u\n",result.id,unsigned(result.frameNb),result.ecc1,result.ecc2,unsigned(result.numSV));
         rs41_calib_update(&calibration,&result);

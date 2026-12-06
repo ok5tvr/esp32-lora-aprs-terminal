@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.12.1-dev
+
+- Circular RS41 navigation dial: true geographic azimuth, distance, 5-degree ticks, two-tone directional arrow and last valid target identity/frequency/age.
+- GPS course-up while moving (4/2.5 km/h hysteresis); north-up when stationary, GPS invalid, or forced by OK. No magnetometer/device-heading claim.
+- Preserve last valid sonde GPS fix during packet loss and channel changes within a receiver session. Amber stale indication after 15 s, no directional arrow within 5 m.
+- Bilingual navigation display and tested bearing/turn-angle/heading/fix-age logic. No extra canvas buffer or hardware changes.
+
 ## 2.12.0-dev
 
 - Strict APRS RX address/header and supported payload validation; prevent malformed frames from creating stations or being relayed. Keep valid positionless messages, status, weather and telemetry. LoRa CRC compatibility unchanged.

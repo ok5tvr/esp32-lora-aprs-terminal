@@ -220,7 +220,7 @@ void ScreenManager::update(
                 unreadMessageCount_,
                 newStationCount_));
     } else if (currentScreen_ == App::ScreenId::Radiosonde) {
-        SondeScreen::update(reference, mapState);
+        SondeScreen::update(reference, mapState, gpsState);
     } else if (currentScreen_ == App::ScreenId::LoRaStatus) {
         LoRaScreen::update(radioState);
     } else if (currentScreen_ == App::ScreenId::Diagnostics) {

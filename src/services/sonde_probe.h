@@ -5,11 +5,12 @@
 #include "rdz_scan.h"
 #include "sonde_history.h"
 #include "sonde_channels.h"
+#include "sonde_navigation.h"
 namespace Sonde {
 constexpr size_t TrackCapacity=64,SignalCapacity=48;
 struct TrackPoint {double lat=0,lon=0,alt=0,vertical=0;uint32_t at=0;};
 enum class ScanPhase : uint8_t { Idle, Sweep, Verify, Locked, RfOnly, Empty, Stopped };
-struct ProbeState {bool ready=false;uint32_t frequency=403500,frames=0,drops=0,valid=0,invalid=0,lastValidAt=0;float rssi=-170,temperature=0;bool temperatureValid=false;Rs41Result last{};
+struct ProbeState {bool ready=false;uint32_t frequency=403500,frames=0,drops=0,valid=0,invalid=0,lastValidAt=0;float rssi=-170,temperature=0;bool temperatureValid=false;Rs41Result last{};Navigation::Target navTarget{};
 int32_t afcHz=0,packetAfcHz=0;float packetRssi=-170;uint32_t preambles=0,payloads=0,timeouts=0,wrongLength=0;uint16_t lastFrameBytes=0;unsigned bwProfile=0;bool extended=false,legacyDecoder=false;uint32_t fifoBytes=0,syncHits=0,overruns=0;uint8_t irq1=0,irq2=0;float peak=-170;
 bool scanning=false,scanLocked=false,inverted=false,logging=false,logError=false;
 bool channelActive=false,channelLocked=false;unsigned channelIndex=Channels::None;
