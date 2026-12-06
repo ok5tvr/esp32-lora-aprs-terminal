@@ -51,7 +51,12 @@ const char* tr(const char* a,const char* b){return App::Localization::text(a,b);
 const char* name(int i){const auto& a=Sonde::Menu::Items[i];return tr(a.cz,a.en);}
 const char* desc(int i){const auto& a=Sonde::Menu::Items[i];return tr(a.detailCz,a.detailEn);}
 void enter(Page p){page=p;dirty=true;scanEnterPending=p==Scan;modeEnterPending=p==Rx||p==ChannelsPage;channelError=false;}
-void click(lv_event_t* e){selected=int(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));enter(Page(selected+1));}
+void click(lv_event_t* e){
+    const int index=int(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
+    if(page!=Home||dirty||index<0||index>=MenuCount)return;
+    selected=index;
+    requestNavigation(App::NavigationAction::Confirm);
+}
 void openChannelsPage(lv_event_t*){enter(ChannelsPage);}
 void channelStartClick(lv_event_t*){channelActionPending=true;}
 void runChannelAction(){
@@ -231,13 +236,13 @@ void buildChannels(){
         auto* on=lv_btn_create(row);channelOn[i]=on;
         lv_obj_set_pos(on,5,5);lv_obj_set_size(on,56,40);lv_obj_set_style_pad_all(on,0,0);
         lv_obj_set_style_radius(on,7,0);channelOnText[i]=lv_label_create(on);lv_obj_set_style_text_font(channelOnText[i],&lv_font_montserrat_14,0);lv_obj_center(channelOnText[i]);
-        lv_obj_add_event_cb(on,channelToggleClick,LV_EVENT_CLICKED,reinterpret_cast<void*>(intptr_t(i)));
+        lv_obj_add_event_cb(on,channelToggleClick,LV_EVENT_SHORT_CLICKED,reinterpret_cast<void*>(intptr_t(i)));
         auto* edit=lv_btn_create(row);lv_obj_set_pos(edit,66,2);lv_obj_set_size(edit,224,46);
         lv_obj_set_style_pad_all(edit,0,0);lv_obj_set_style_bg_color(edit,lv_color_hex(0x1B3043),0);
         lv_obj_set_style_radius(edit,6,0);
         channelFreq[i]=label(edit,7,3,200,"--");lv_obj_set_style_text_font(channelFreq[i],&lv_font_montserrat_16,0);
         channelNames[i]=label(edit,7,25,200,"--");lv_obj_set_style_text_color(channelNames[i],lv_color_hex(0xA6BCCB),0);lv_label_set_long_mode(channelNames[i],LV_LABEL_LONG_DOT);
-        lv_obj_add_event_cb(edit,channelEditClick,LV_EVENT_CLICKED,reinterpret_cast<void*>(intptr_t(i)));
+        lv_obj_add_event_cb(edit,channelEditClick,LV_EVENT_SHORT_CLICKED,reinterpret_cast<void*>(intptr_t(i)));
     }
     channelFooter=label(panel,12,340,296,"--");lv_obj_set_height(channelFooter,18);lv_label_set_long_mode(channelFooter,LV_LABEL_LONG_DOT);
     drawnChannels=0xffffffff;lv_obj_update_layout(channelScroll);lv_obj_scroll_to_view(channelRows[channelSelection],LV_ANIM_OFF);
@@ -371,7 +376,7 @@ void build(){
         homeList=lv_obj_create(panel);lv_obj_remove_style_all(homeList);lv_obj_set_pos(homeList,0,0);lv_obj_set_size(homeList,320,336);
         lv_obj_add_flag(homeList,LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_set_scroll_dir(homeList,LV_DIR_VER);lv_obj_set_scrollbar_mode(homeList,LV_SCROLLBAR_MODE_OFF);
-        for(int i=0;i<MenuCount;i++){auto* b=MenuCard::create(homeList,46,name(i),desc(i),symbols[i],i==7?0x6CE3A4:0x8AB9FF);tiles[i]=b;lv_obj_set_pos(b,12,2+i*48);lv_obj_add_event_cb(b,click,LV_EVENT_CLICKED,reinterpret_cast<void*>(intptr_t(i)));}
+        for(int i=0;i<MenuCount;i++){auto* b=MenuCard::create(homeList,46,name(i),desc(i),symbols[i],i==7?0x6CE3A4:0x8AB9FF);tiles[i]=b;lv_obj_set_pos(b,12,2+i*48);lv_obj_add_event_cb(b,click,LV_EVENT_SHORT_CLICKED,reinterpret_cast<void*>(intptr_t(i)));}
         lv_obj_update_layout(homeList);lv_obj_scroll_to_view(tiles[selected],LV_ANIM_OFF);
         status=label(panel,12,340,296,"--");lv_obj_set_height(status,18);lv_label_set_long_mode(status,LV_LABEL_LONG_DOT);
     }else{
@@ -435,6 +440,7 @@ bool back(){if(freqEditor||freqOpenPending){closeFrequencyEditor();return true;}
 bool mapActive(){return page==Map;}
 void navigate(App::NavigationAction action,void (*handler)(App::Command,void*),void* ctx){
     using A=App::NavigationAction;using C=App::Command;
+    if(dirty)return; // Wait for the newly selected page to actually be rendered.
     if(freqEditor){if(action==A::Confirm)freqApplyPending=true;return;}
     if(page==Home){if(action==A::Up)selected=(selected+MenuCount-1)%MenuCount;else if(action==A::Down)selected=(selected+1)%MenuCount;else if(action==A::Confirm){enter(Page(selected+1));return;}if(homeList&&tiles[selected])lv_obj_scroll_to_view(tiles[selected],LV_ANIM_ON);return;}
     if(page==Hunt){if(action==A::Confirm)huntForceNorth=!huntForceNorth;return;}

@@ -16,5 +16,7 @@ void createClockHeader();
 void updateHeaderPower(const Services::PowerService::ViewState& state);
 void updateHeaderTime(const Services::TimeService::ViewState& state);
 void createNavigationBar(NavigationHandler handler, void* context);
+// Both footer buttons and menu cards use the deferred ScreenManager navigation.
+void requestNavigation(App::NavigationAction action);
 
 }  // namespace Ui

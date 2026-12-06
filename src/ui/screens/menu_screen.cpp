@@ -301,12 +301,13 @@ void refresh() {
 }
 
 void rowClicked(lv_event_t* event) {
-    if (lv_event_get_code(event) != LV_EVENT_CLICKED) {
-        return;
-    }
-    selection = static_cast<std::size_t>(
+    if (lv_event_get_code(event) != LV_EVENT_SHORT_CLICKED) return;
+    const auto index=static_cast<std::size_t>(
         reinterpret_cast<std::intptr_t>(lv_event_get_user_data(event)));
-    refresh();
+    if(index>=App::MenuModel::count())return;
+    selection=index;
+    // The active screen is only replaced after the LVGL callback returns.
+    requestNavigation(App::NavigationAction::Confirm);
 }
 
 }  // namespace
@@ -343,6 +344,7 @@ void create(
     lv_obj_t* content = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(content);
     lv_obj_set_size(content, 306, 300);
+    lv_obj_add_flag(content,LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_scroll_dir(content, LV_DIR_VER);
     lv_obj_set_scrollbar_mode(content, LV_SCROLLBAR_MODE_OFF);
     lv_obj_align(content, LV_ALIGN_TOP_MID, 0, 92);
@@ -354,7 +356,7 @@ void create(
         const App::MenuModel::MenuItem& item = App::MenuModel::item(index);
         const auto v=visual(item.target);
         rows[index]=MenuCard::create(content,54,item.title,App::Localization::isEnglish()?v.en:v.cz,v.icon,v.color);
-        lv_obj_add_event_cb(rows[index],rowClicked,LV_EVENT_CLICKED,reinterpret_cast<void*>(static_cast<std::intptr_t>(index)));
+        lv_obj_add_event_cb(rows[index],rowClicked,LV_EVENT_SHORT_CLICKED,reinterpret_cast<void*>(static_cast<std::intptr_t>(index)));
     }
 
     statusLabel = lv_label_create(lv_scr_act());

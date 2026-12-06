@@ -292,7 +292,7 @@ void ScreenManager::navigationThunk(App::NavigationAction action, void* context)
 
 void ScreenManager::queueNavigation(App::NavigationAction action) {
     const std::uint32_t now = millis();
-    if (static_cast<std::int32_t>(now - navigationLockedUntil_) < 0) {
+    if (navigationPending_ || static_cast<std::int32_t>(now - navigationLockedUntil_) < 0) {
         return;
     }
 
