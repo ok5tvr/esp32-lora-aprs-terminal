@@ -426,7 +426,7 @@ void beginProbe(){
     reconfigure();
     if(ready&&!rxTask&&xTaskCreatePinnedToCore(receiveWorker,"rs41-rx",4096,nullptr,3,&rxTask,0)!=pdPASS){stopProbe();}
 }
-void stopProbe(){if(radioLock)xSemaphoreTake(radioLock,portMAX_DELAY);workerEnabled=false;if(state.channelActive){state.channelActive=state.channelLocked=false;state.channelIndex=Channels::None;restoreChannelSettings();}if(sweepRunning||sweepDone){writeReg(1,standbyMode());writeReg(0x44,0);}sweepRunning=sweepDone=false;R::close();ready=false;state.ready=false;state.scanning=false;state.scanPhase=ScanPhase::Idle;if(radioLock)xSemaphoreGive(radioLock);saveHistory(true);}
+void stopProbe(){if(radioLock)xSemaphoreTake(radioLock,portMAX_DELAY);workerEnabled=false;if(state.channelActive){state.channelActive=state.channelLocked=false;state.channelIndex=Channels::None;restoreChannelSettings();clearTelemetry();}if(sweepRunning||sweepDone){writeReg(1,standbyMode());writeReg(0x44,0);}sweepRunning=sweepDone=false;R::close();ready=false;state.ready=false;state.scanning=false;state.scanPhase=ScanPhase::Idle;if(radioLock)xSemaphoreGive(radioLock);saveHistory(true);}
 const ProbeState& probeState(){return state;}
 bool setProbeFrequency(uint32_t khz){
     if(!validFrequency(khz)||state.scanning)return false;

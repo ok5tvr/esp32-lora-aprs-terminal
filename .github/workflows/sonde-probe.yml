@@ -22,6 +22,8 @@ jobs:
       - run: g++ -std=c++17 -Iinclude -Ilib/AprsCore/src -Itools/unity_test_stubs test/test_aprs_core/test_main.cpp lib/AprsCore/src/aprs_codec.cpp -o /tmp/test-aprs && /tmp/test-aprs
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Isrc tools/test_menu_localization.cpp src/app/menu_model.cpp src/app/localization.cpp -o /tmp/test-menu-lang && /tmp/test-menu-lang
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_sonde_channels.cpp -o /tmp/test-sonde-channels && /tmp/test-sonde-channels
+      - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_sonde_menu_labels.cpp -o /tmp/test-sonde-menu-lang && /tmp/test-sonde-menu-lang
+      - run: g++ -std=c++17 -Isrc -Ilib/AprsCore/src tools/test_station_route_analysis.cpp src/services/station_store.cpp lib/AprsCore/src/aprs_codec.cpp -o /tmp/test-station-route && /tmp/test-station-route
   firmware:
     runs-on: ubuntu-latest
     steps:

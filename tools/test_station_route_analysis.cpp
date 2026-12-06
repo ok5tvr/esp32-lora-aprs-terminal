@@ -63,6 +63,14 @@ int main() {
     assert(internet.repeatedReceptionCount == 1U);
     assert(internet.lastDirectHeardMs == 9000U);
 
+    // Even a manually fabricated ParsedFrame must not create an invalid station.
+    Aprs::ParsedFrame bad{};bad.valid=true;std::strcpy(bad.source,"OK0B-u");std::strcpy(bad.entityName,"OK0B-u");
+    assert(!store.ingest(bad,-100,0,13000,"bad"));
+    assert(store.viewState().count==1U);
+    assert(Aprs::parseTnc2("OK1ABC-7>APRS:>status",frame));
+    assert(store.ingest(frame,-100,0,14000,"status"));
+    assert(store.viewState().stations[0].hasPosition);
+    assert(store.viewState().count==1U);
     std::cout << "station route analysis tests passed\n";
     return 0;
 }
