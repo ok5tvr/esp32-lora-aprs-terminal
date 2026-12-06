@@ -1,4 +1,3 @@
-#include "services/rf_th_service.h"
 #include "ui/screens/sonde_screen.h"
 #include "services/sonde_probe.h"
 #include "app/app_controller.h"
@@ -163,8 +162,7 @@ void AppController::update() {
     Sonde::setHistoryClock(time_.viewState().valid?time_.viewState().utcEpoch:0);
     Sonde::serviceHistory();
     if(radio_.sondeActive()){
-        if(RfTh::state().ready){if(screens_.currentScreen()!=ScreenId::RfTh){RfTh::stop();radio_.resumeFromSonde();}else RfTh::update();}
-        else if(screens_.currentScreen()!=ScreenId::Radiosonde){Sonde::stopProbe();radio_.resumeFromSonde();}
+        if(screens_.currentScreen()!=ScreenId::Radiosonde){Sonde::stopProbe();radio_.resumeFromSonde();}
         else {Sonde::updateProbe();if(!Sonde::probeState().ready){Sonde::stopProbe();radio_.resumeFromSonde();}}
     }
     else if (AppConfig::ENABLE_LORA) {
@@ -661,11 +659,6 @@ bool AppController::sendMessage(
 }
 
 void AppController::handleCommand(Command command) {
-    if(command==Command::RfThToggle){
-        if(RfTh::state().ready){RfTh::stop();radio_.resumeFromSonde();}
-        else if(radio_.suspendForSonde()){if(!RfTh::begin())radio_.resumeFromSonde();}
-        return;
-    }
     if(command==Command::SondeToggle){
         if(radio_.sondeActive()){Sonde::stopProbe();radio_.resumeFromSonde();}
         else if(radio_.suspendForSonde()){Sonde::beginProbe();if(!Sonde::probeState().ready){Sonde::stopProbe();radio_.resumeFromSonde();}}

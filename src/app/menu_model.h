@@ -13,7 +13,7 @@ struct MenuItem {
     ScreenId target;
 };
 
-constexpr std::size_t ITEM_COUNT = 16;
+constexpr std::size_t ITEM_COUNT = 15;
 
 std::size_t count();
 const MenuItem& item(std::size_t index);

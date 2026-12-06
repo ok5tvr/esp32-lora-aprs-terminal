@@ -22,7 +22,7 @@ bool StationStore::ingest(
     std::uint32_t now,
     const char* lastFrame) {
 
-    if (!frame.valid || frame.source[0] == '\0' || frame.entityName[0] == '\0') {
+    if (!frame.valid || !Aprs::validSourceCall(frame.source) || frame.entityName[0] == '\0') {
         return false;
     }
 

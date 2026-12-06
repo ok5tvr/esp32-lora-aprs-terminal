@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.0-dev
+
+- Strict APRS RX address/header and supported payload validation; prevent malformed frames from creating stations or being relayed. Keep valid positionless messages, status, weather and telemetry. LoRa CRC compatibility unchanged.
+- Remove experimental 433.92 MHz OOK thermometer receiver from active firmware and both language menus; preserve APRS weather stations.
+
 ## 2.11.4-dev
 
 - Separate RS41 reception history: ten distinct IDs, tuned frequency and last successful reception date/time; newest first.

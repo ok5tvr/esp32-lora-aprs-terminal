@@ -123,6 +123,9 @@ struct ParsedFrame {
     PathData path;
 };
 
+// Syntactic validation of the RF station identifier (not a callsign registry).
+bool validSourceCall(const char* call);
+
 bool encodeTnc2(
     const char* tnc2,
     bool addOeHeader,

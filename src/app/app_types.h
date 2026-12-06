@@ -25,8 +25,7 @@ enum class ScreenId : std::uint8_t {
     Power,
     DigiIgate,
     Settings,
-    Radiosonde,
-    RfTh
+    Radiosonde
 };
 
 enum class NavigationAction : std::uint8_t {
@@ -45,8 +44,7 @@ enum class Command : std::uint8_t {
     MapRecenter,
     SondeToggle,
     SondeUp,
-    SondeDown,
-    RfThToggle
+    SondeDown
 };
 
 enum class TrackerPositionSource : std::uint8_t {
