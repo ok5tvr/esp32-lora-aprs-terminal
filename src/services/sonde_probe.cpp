@@ -40,6 +40,11 @@ bool preambleSeen=false,syncSeen=false,payloadSeen=false;
 uint32_t lastPolarityAt=0;
 
 ProbeState state;
+Channels::View channelList;
+bool channelsLoaded=false;
+uint32_t channelAt=0,channelReturnFrequency=403500;
+unsigned channelReturnBw=0;
+bool channelReturnInverted=false,channelReturnAuto=false,channelReturnExtended=false;
 History::View heardHistory;
 bool historyLoaded=false,historyStorageAvailable=false,historyDirty=false,historyPriority=false,historyWriteFailed=false;
 uint32_t historyClockUtc=0,lastHistorySaveAt=0;
@@ -112,6 +117,25 @@ void rememberSonde(const Rs41Result& result,uint32_t khz){
     if(change==History::Change::None)return;
     ++heardHistory.revision;historyDirty=true;
     if(change==History::Change::Priority)historyPriority=true;
+}
+void loadChannels(){
+    if(channelsLoaded)return;
+    channelsLoaded=true;channelList.config=Channels::defaults();
+    Preferences p;
+    if(!p.begin("sondech",false)){channelList.storageError=true;++channelList.revision;return;}
+    if(p.isKey("channels")){
+        Channels::Config c{};
+        if(p.getBytesLength("channels")==sizeof(c)&&p.getBytes("channels",&c,sizeof(c))==sizeof(c)&&Channels::valid(c))channelList.config=c;
+        else channelList.storageError=true;
+    }
+    p.end();++channelList.revision;
+}
+bool saveChannels(const Channels::Config& next){
+    Preferences p;bool ok=false;
+    if(p.begin("sondech",false)){ok=p.putBytes("channels",&next,sizeof(next))==sizeof(next);p.end();}
+    channelList.storageError=!ok;++channelList.revision;
+    if(ok)channelList.config=next;
+    return ok;
 }
 void arm(){
     writeReg(0x01,standbyMode());
@@ -247,6 +271,21 @@ void clearTelemetry(){
     state.trackCount=0;lastTrackAt=0;trackId[0]=0;
     rs41_calib_reset(&calibration);
 }
+void restoreChannelSettings(){
+    frequency=channelReturnFrequency;state.frequency=frequency;
+    bwProfile=channelReturnBw;inverted=channelReturnInverted;autoPolarity=channelReturnAuto;extended=channelReturnExtended;
+    lastPolarityAt=millis();
+}
+bool tuneChannel(unsigned index,bool invert){
+    if(!ready||index>=Channels::Capacity||!Channels::uniqueEnabled(channelList.config,index))return false;
+    state.channelIndex=index;state.channelLocked=false;
+    frequency=channelList.config.entries[index].khz;state.frequency=frequency;
+    bwProfile=1;extended=false;inverted=invert;autoPolarity=false;state.inverted=inverted;
+    clearTelemetry();
+    reconfigure();channelAt=millis();
+    Serial.printf("CHANNEL %u %lu kHz P=%u\n",index+1,(unsigned long)frequency,unsigned(inverted));
+    return ready;
+}
 void restoreScanSettings(){
     frequency=scanReturnFrequency;bwProfile=scanReturnBw;inverted=scanReturnPolarity;
     autoPolarity=scanReturnAuto;extended=scanReturnExtended;
@@ -276,6 +315,9 @@ void handleCommand(){
         else Serial.println("ERR cursor 400000..406000 kHz");
         return;
     }
+    if(commandLen==1&&command[0]=='j'){if(state.channelActive)stopChannelScan();else startChannelScan();return;}
+    if(commandLen==1&&command[0]=='n'){stepChannel(1);return;}
+    if(state.channelActive){Serial.println("CHANNEL active: j stop | n next | s spectrum");return;}
     if(state.scanning){Serial.println("SCAN active: s stop | c <kHz> cursor | v verify");return;}
     if(commandLen==1&&command[0]=='i'){autoPolarity=false;inverted=!inverted;reconfigure();return;}
     if(commandLen==1&&command[0]=='a'){autoPolarity=true;lastPolarityAt=millis();return;}
@@ -284,7 +326,7 @@ void handleCommand(){
     if(commandLen==1&&command[0]=='l'){legacyBand=!legacyBand;reconfigure();return;}
     if(commandLen==1&&command[0]=='e'){legacyDecoder=!legacyDecoder;Serial.printf("Decoder %s\n",legacyDecoder?"T-DECK":"RDZ");return;}
     if(commandLen==1&&command[0]=='d'){rawDump=!rawDump;Serial.printf("RAW %u\n",unsigned(rawDump));return;}
-    if(commandLen<3||command[0]!='f'||command[1]!=' '){Serial.println("s scan | c <kHz> cursor | v verify | f <kHz> | i invert | a auto | w BW | x length | l band | e decoder | d RAW");return;}
+    if(commandLen<3||command[0]!='f'||command[1]!=' '){Serial.println("j channel list | n next | s scan | c <kHz> cursor | v verify | f <kHz> | i invert | a auto | w BW | x length | l band | e decoder | d RAW");return;}
     char* end=nullptr;unsigned long f=strtoul(command+2,&end,10);
     if(end==command+2||*end||f<400000||f>406000){Serial.println("ERR frequency 400000..406000 kHz");return;}
     if(!setProbeFrequency(uint32_t(f)))Serial.println("ERR tuning failed");
@@ -302,6 +344,7 @@ void emit(const RawFrame& packet){
     if(good&&packet.frequency==frequency){
         ++state.valid;state.last=result;state.lastValidAt=millis();
         rememberSonde(result,packet.frequency);
+        if(state.channelActive){state.channelLocked=true;}
         Serial.printf("RS41 OK %s #%u ECC %d/%d SV %u\n",result.id,unsigned(result.frameNb),result.ecc1,result.ecc2,unsigned(result.numSV));
         rs41_calib_update(&calibration,&result);
         state.temperatureValid=rs41_temperature(&calibration,&result,&state.temperature);
@@ -330,8 +373,43 @@ void emit(const RawFrame& packet){
 const History::View& historyState(){loadHistory();return heardHistory;}
 void setHistoryClock(uint32_t utc){historyClockUtc=History::validEpoch(utc)?utc:0;}
 void serviceHistory(){saveHistory(false);}
+const Channels::View& channelState(){loadChannels();return channelList;}
+bool setChannel(unsigned index,uint32_t khz,bool enabled,const char* name){
+    loadChannels();
+    if(state.channelActive||state.scanning||index>=Channels::Capacity||!validFrequency(khz)||(name&&!Channels::validName(name)))return false;
+    auto next=channelList.config;auto& e=next.entries[index];
+    if(e.khz!=khz&&!name)e.name[0]=0; // old launch site no longer describes this frequency
+    e.khz=khz;e.enabled=enabled?1:0;
+    if(name){std::memset(e.name,0,sizeof(e.name));std::memcpy(e.name,name,std::strlen(name));}
+    if(!Channels::valid(next))return false;
+    if(std::memcmp(&next,&channelList.config,sizeof(next))==0)return true;
+    return saveChannels(next);
+}
+bool startChannelScan(){
+    if(!ready)return false;
+    if(state.channelActive)return true;
+    loadChannels();unsigned first=Channels::next(channelList.config,Channels::None);
+    if(first==Channels::None)return false;
+    if(state.scanning)cancelScan();
+    if(!ready)return false;
+    channelReturnFrequency=frequency;channelReturnBw=bwProfile;channelReturnInverted=inverted;channelReturnAuto=autoPolarity;channelReturnExtended=extended;
+    state.channelActive=true;state.channelLocked=false;state.scanLocked=false;state.scanPhase=ScanPhase::Idle;
+    return tuneChannel(first,false);
+}
+void stopChannelScan(){
+    if(!state.channelActive)return;
+    state.channelActive=state.channelLocked=false;state.channelIndex=Channels::None;
+    restoreChannelSettings();clearTelemetry();if(ready)reconfigure();
+}
+void stepChannel(int direction){
+    if(!ready||!state.channelActive)return;
+    unsigned next=Channels::next(channelList.config,state.channelIndex,direction);
+    if(next==Channels::None){stopChannelScan();return;}
+    bool wrap=direction>=0?next<=state.channelIndex:next>=state.channelIndex;
+    tuneChannel(next,wrap?!inverted:inverted);
+}
 void beginProbe(){
-    loadHistory();
+    loadHistory();loadChannels();
     state.~ProbeState();new (&state) ProbeState{};state.frequency=frequency;frames=drops=0;trackId[0]=0;lastTrackAt=lastSignalAt=0;sweepRunning=sweepDone=false;
 #ifndef SONDE_PROBE
     loggedRevision=0;
@@ -348,10 +426,11 @@ void beginProbe(){
     reconfigure();
     if(ready&&!rxTask&&xTaskCreatePinnedToCore(receiveWorker,"rs41-rx",4096,nullptr,3,&rxTask,0)!=pdPASS){stopProbe();}
 }
-void stopProbe(){if(radioLock)xSemaphoreTake(radioLock,portMAX_DELAY);workerEnabled=false;if(sweepRunning||sweepDone){writeReg(1,standbyMode());writeReg(0x44,0);}sweepRunning=sweepDone=false;R::close();ready=false;state.ready=false;state.scanning=false;state.scanPhase=ScanPhase::Idle;if(radioLock)xSemaphoreGive(radioLock);saveHistory(true);}
+void stopProbe(){if(state.channelActive){state.channelActive=state.channelLocked=false;state.channelIndex=Channels::None;restoreChannelSettings();}if(radioLock)xSemaphoreTake(radioLock,portMAX_DELAY);workerEnabled=false;if(sweepRunning||sweepDone){writeReg(1,standbyMode());writeReg(0x44,0);}sweepRunning=sweepDone=false;R::close();ready=false;state.ready=false;state.scanning=false;state.scanPhase=ScanPhase::Idle;if(radioLock)xSemaphoreGive(radioLock);saveHistory(true);}
 const ProbeState& probeState(){return state;}
 bool setProbeFrequency(uint32_t khz){
     if(!validFrequency(khz)||state.scanning)return false;
+    if(state.channelActive){stopChannelScan();if(!ready)return false;}
     if(khz==frequency){state.frequency=frequency;return true;}
     frequency=khz;state.frequency=khz;state.scanLocked=false;state.scanPhase=ScanPhase::Idle;
     state.peak=-170;clearTelemetry();lastPolarityAt=millis();
@@ -370,6 +449,7 @@ void cancelScan(){
 }
 void startScan(){
     if(!ready||state.scanning)return;
+    if(state.channelActive){stopChannelScan();if(!ready)return;}
     scanReturnFrequency=frequency;scanReturnBw=bwProfile;scanReturnPolarity=inverted;
     scanReturnAuto=autoPolarity;scanReturnExtended=extended;
     state.scanning=true;state.scanLocked=false;state.scanPhase=ScanPhase::Sweep;
@@ -397,7 +477,7 @@ void verifyScanCursor(){
     // Exactly one user-selected frequency. Test normal and inverted polarity.
     verifySelected(false);
 }
-void togglePolarity(){if(!ready||state.scanning)return;autoPolarity=false;inverted=!inverted;state.inverted=inverted;reconfigure();}
+void togglePolarity(){if(!ready||state.scanning||state.channelActive)return;autoPolarity=false;inverted=!inverted;state.inverted=inverted;reconfigure();}
 void toggleLogging(){state.logging=!state.logging;}
 void updateProbe(){
     if(!ready)return;
@@ -435,7 +515,10 @@ void updateProbe(){
     }
     if(state.scanPhase!=ScanPhase::Sweep&&uint32_t(now-lastSignalAt)>=250){lastSignalAt=now;if(state.signalCount==SignalCapacity){memmove(state.signal,state.signal+1,sizeof(float)*(SignalCapacity-1));--state.signalCount;}state.signal[state.signalCount++]=state.rssi;}
     if(state.scanPhase!=ScanPhase::Sweep&&uint32_t(now-lastReport)>=2000){lastReport=now;Serial.printf("RS41 f=%lu P=%u OP=%02X\n",(unsigned long)frequency,unsigned(inverted),snapshot.op);Serial.printf("RSSI %.1f MAX %.1f IRQ %02X/%02X\n",state.rssi,state.peak,state.irq1,state.irq2);Serial.printf("SYNC %lu FIFO %lu AFC %ld\n",(unsigned long)state.syncHits,(unsigned long)state.fifoBytes,(long)state.afcHz);Serial.printf("PRE %lu PAY %lu TO %lu LENERR %lu\n",(unsigned long)snapshot.preambles,(unsigned long)snapshot.payloads,(unsigned long)snapshot.timeouts,(unsigned long)snapshot.wrongLength);Serial.printf("RX %lu OK %lu ERR %lu OVR %lu\n",(unsigned long)frames,(unsigned long)state.valid,(unsigned long)(state.invalid+drops),(unsigned long)state.overruns);}
-    if(state.scanPhase==ScanPhase::Verify){
+    if(state.channelActive){
+        if(Channels::advanceDue(uint32_t(millis()-channelAt),receiving,state.channelLocked,uint32_t(millis()-state.lastValidAt)))stepChannel(1);
+    }
+    else if(state.scanPhase==ScanPhase::Verify){
         const auto action=RdzScan::afterVerify(uint32_t(now-scanAt),receiving,inverted);
         if(action==RdzScan::VerifyAction::Invert)verifySelected(true);
         else if(action==RdzScan::VerifyAction::ResumeSweep)resumeSweepAfterFailure();
