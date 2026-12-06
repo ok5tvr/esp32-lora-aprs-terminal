@@ -14,6 +14,7 @@ void update(
     const Services::PositionReference& reference);
 void moveSelection(int direction);
 std::size_t selectedIndex();
+const Services::StationStore::Station* selectedStation(const Services::StationStore::ViewState& state);
 
 }  // namespace StationsScreen
 }  // namespace Ui

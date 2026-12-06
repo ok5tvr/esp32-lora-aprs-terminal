@@ -23,6 +23,7 @@ std::uint32_t lastTick = 0;
 bool touchWakeOnly = false;
 bool blockTouchUntilRelease = false;
 bool touchActivityPending = false;
+bool touchDown = false;
 
 void flush(lv_disp_drv_t* driver, const lv_area_t* area, lv_color_t* pixels) {
     const std::uint16_t width = static_cast<std::uint16_t>(area->x2 - area->x1 + 1);
@@ -41,6 +42,7 @@ void readTouch(lv_indev_drv_t*, lv_indev_data_t* data) {
     std::int16_t x = 0;
     std::int16_t y = 0;
     const bool touched = Touch::readPoint(x, y);
+    touchDown = false;
     if (touched) {
         touchActivityPending = true;
     }
@@ -67,6 +69,7 @@ void readTouch(lv_indev_drv_t*, lv_indev_data_t* data) {
         data->state = LV_INDEV_STATE_REL;
         return;
     }
+    touchDown = true;
     data->state = LV_INDEV_STATE_PR;
     data->point.x = x;
     data->point.y = y;
@@ -149,6 +152,8 @@ void update() {
 void setTouchWakeOnly(bool enabled) {
     touchWakeOnly = enabled;
 }
+
+bool touchPressed(){return touchDown;}
 
 bool consumeTouchActivity() {
     const bool pending = touchActivityPending;

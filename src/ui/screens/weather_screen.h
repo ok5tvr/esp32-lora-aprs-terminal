@@ -14,6 +14,7 @@ void update(
     const Services::PositionReference& reference);
 void moveSelection(int direction);
 std::size_t selectedIndex();
+const Services::WeatherStore::WeatherStation* selectedStation(const Services::WeatherStore::ViewState& state);
 
 }  // namespace WeatherScreen
 }  // namespace Ui

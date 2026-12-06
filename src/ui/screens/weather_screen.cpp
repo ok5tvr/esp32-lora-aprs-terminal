@@ -7,6 +7,8 @@
 #include "services/geo_utils.h"
 #include "ui/aprs_icons.h"
 #include "ui/ui_components.h"
+#include "drivers/lvgl_port.h"
+#include "ui_list_selection.h"
 
 namespace Ui {
 namespace WeatherScreen {
@@ -17,8 +19,20 @@ lv_obj_t* countLabel = nullptr;
 lv_obj_t* referenceLabel = nullptr;
 std::uint32_t renderedRevision = 0xFFFFFFFFU;
 std::uint32_t renderedReferenceRevision = 0xFFFFFFFFU;
-std::size_t selected = 0;
-const Services::WeatherStore::ViewState* currentState = nullptr;
+ListSelection::Selection<Services::WeatherStore::MAX_STATIONS> selection;
+lv_obj_t* renderedRows[Services::WeatherStore::MAX_STATIONS]{};
+bool firstRender=true;
+ListSelection::Key keyOf(const Services::WeatherStore::WeatherStation& station){
+    return ListSelection::makeKey(0,station.callsign);
+}
+void highlightSelection(){
+    for(std::size_t i=0;i<selection.count;i++)
+        if(renderedRows[i])lv_obj_set_style_border_color(renderedRows[i],lv_color_hex(i==selection.index?0x56C7FF:0x263B50),0);
+}
+void rowClicked(lv_event_t* e){
+    auto index=static_cast<std::size_t>(reinterpret_cast<std::intptr_t>(lv_event_get_user_data(e)));
+    if(selection.select(index)){highlightSelection();requestNavigation(App::NavigationAction::Confirm);}
+}
 
 void createMetricLabel(
     lv_obj_t* row,
@@ -37,7 +51,7 @@ void createMetricLabel(
     lv_obj_align(label, alignment, x, y);
 }
 
-void createWeatherRow(
+lv_obj_t* createWeatherRow(
     const Services::WeatherStore::WeatherStation& station,
     bool isSelected,
     const Services::PositionReference& reference) {
@@ -48,7 +62,9 @@ void createWeatherRow(
     lv_obj_set_style_bg_color(row, lv_color_hex(0x132235), 0);
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
     lv_obj_set_style_border_color(row, lv_color_hex(isSelected ? 0x56C7FF : 0x263B50), 0);
-    lv_obj_set_style_border_width(row, 1, 0);
+    lv_obj_set_style_border_width(row, 2, 0);
+    lv_obj_add_flag(row,LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_border_color(row,lv_color_hex(0x64D8DA),LV_STATE_PRESSED);
     lv_obj_set_style_radius(row, 10, 0);
     lv_obj_set_style_pad_left(row, 10, 0);
     lv_obj_set_style_pad_right(row, 10, 0);
@@ -172,6 +188,7 @@ void createWeatherRow(
         std::snprintf(positionText, sizeof(positionText), App::Localization::text("Poloha v paketu neni", "No position in packet"));
     }
     createMetricLabel(row, positionText, LV_ALIGN_BOTTOM_LEFT, 0, 0, 0x92A7C7);
+    return row;
 }
 
 }  // namespace
@@ -207,7 +224,8 @@ void create() {
     lv_obj_set_scrollbar_mode(listObject, LV_SCROLLBAR_MODE_AUTO);
     renderedRevision = 0xFFFFFFFFU;
     renderedReferenceRevision = 0xFFFFFFFFU;
-    selected = 0;
+    firstRender=true;
+    for(auto& row:renderedRows)row=nullptr;
 }
 
 void update(
@@ -217,15 +235,15 @@ void update(
     if (listObject == nullptr || countLabel == nullptr || referenceLabel == nullptr) {
         return;
     }
-    if (renderedRevision == state.revision &&
-        renderedReferenceRevision == reference.revision) {
-        return;
-    }
-    currentState = &state;
-    if (state.count == 0) selected = 0; else if (selected >= state.count) selected = state.count - 1;
-    renderedRevision = state.revision;
-    renderedReferenceRevision = reference.revision;
+    if(!firstRender&&(Drivers::LvglPort::touchPressed()||lv_obj_is_scrolling(listObject)))return;
+    if(!firstRender&&renderedRevision==state.revision&&renderedReferenceRevision==reference.revision)return;
+    const auto scrollY=lv_obj_get_scroll_y(listObject);
+    selection.sync(state.stations,state.count,keyOf);
+    renderedRevision=state.revision;
+    renderedReferenceRevision=reference.revision;
+    const bool initial=firstRender;firstRender=false;
     lv_obj_clean(listObject);
+    for(auto& row:renderedRows)row=nullptr;
     lv_label_set_text(referenceLabel, reference.valid ? (reference.fromGps ? "Ref: GPS" : "Ref: DEF") : "Ref: --");
 
     char countText[16];
@@ -249,20 +267,23 @@ void update(
     }
 
     for (std::size_t index = 0; index < state.count; ++index) {
-        createWeatherRow(state.stations[index], index == selected, reference);
+        renderedRows[index]=createWeatherRow(state.stations[index],index==selection.index,reference);
+        lv_obj_add_event_cb(renderedRows[index],rowClicked,LV_EVENT_SHORT_CLICKED,reinterpret_cast<void*>(static_cast<std::intptr_t>(index)));
     }
-    lv_obj_scroll_to_y(listObject, 0, LV_ANIM_OFF);
+    lv_obj_update_layout(listObject);
+    if(initial&&renderedRows[selection.index])lv_obj_scroll_to_view(renderedRows[selection.index],LV_ANIM_OFF);
+    else lv_obj_scroll_to_y(listObject,scrollY,LV_ANIM_OFF);
 }
 
-void moveSelection(int direction) {
-    if (currentState == nullptr || currentState->count == 0 || direction == 0) return;
-    if (direction < 0) selected = selected == 0 ? currentState->count - 1 : selected - 1;
-    else selected = (selected + 1) % currentState->count;
-    renderedRevision = 0xFFFFFFFFU;
+void moveSelection(int direction){
+    if(!selection.move(direction))return;
+    highlightSelection();
+    if(renderedRows[selection.index])lv_obj_scroll_to_view(renderedRows[selection.index],LV_ANIM_ON);
 }
-
-std::size_t selectedIndex() { return selected; }
-
+std::size_t selectedIndex(){return selection.index;}
+const Services::WeatherStore::WeatherStation* selectedStation(const Services::WeatherStore::ViewState& state){
+    return selection.resolve(state.stations,state.count,keyOf);
+}
 
 }  // namespace WeatherScreen
 }  // namespace Ui

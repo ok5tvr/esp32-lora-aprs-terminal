@@ -379,9 +379,8 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
             StationsScreen::moveSelection(action == App::NavigationAction::Up ? -1 : 1);
         } else if (action == App::NavigationAction::Confirm &&
                    stationState_ != nullptr && stationState_->count > 0) {
-            const std::size_t index = StationsScreen::selectedIndex();
-            if (index < stationState_->count) {
-                selectedStation_ = stationState_->stations[index];
+            if (const auto* target=StationsScreen::selectedStation(*stationState_)) {
+                selectedStation_ = *target;
                 selectedStationValid_ = true;
                 show(App::ScreenId::StationDetail);
             }
@@ -410,9 +409,8 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
         if (action == App::NavigationAction::Up || action == App::NavigationAction::Down) {
             WeatherScreen::moveSelection(action == App::NavigationAction::Up ? -1 : 1);
         } else if (action == App::NavigationAction::Confirm && weatherState_ != nullptr && weatherState_->count > 0) {
-            const std::size_t index = WeatherScreen::selectedIndex();
-            if (index < weatherState_->count) {
-                selectedWeather_ = weatherState_->stations[index];
+            if (const auto* target=WeatherScreen::selectedStation(*weatherState_)) {
+                selectedWeather_ = *target;
                 selectedWeatherValid_ = true;
                 show(App::ScreenId::WeatherDetail);
             }
@@ -521,6 +519,7 @@ void ScreenManager::show(App::ScreenId screen) {
         }
     } else if (screen == App::ScreenId::Stations) {
         StationsScreen::create();
+        if(stationState_)StationsScreen::update(*stationState_,referenceState_);
     } else if (screen == App::ScreenId::StationDetail) {
         StationDetailScreen::create();
         if (selectedStationValid_) {
@@ -533,6 +532,7 @@ void ScreenManager::show(App::ScreenId screen) {
         }
     } else if (screen == App::ScreenId::Weather) {
         WeatherScreen::create();
+        if(weatherState_)WeatherScreen::update(*weatherState_,referenceState_);
     } else if (screen == App::ScreenId::WeatherDetail) {
         WeatherDetailScreen::create();
         if (selectedWeatherValid_) WeatherDetailScreen::update(selectedWeather_, referenceState_, millis());
