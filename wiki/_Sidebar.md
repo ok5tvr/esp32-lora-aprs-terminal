@@ -2,7 +2,8 @@
 
 - [Home](Home)
 - [Getting Started](Getting-Started)
-- [Hardware and Wiring](Hardware-and-Wiring)
+- [Hardware and Wiring (EN)](Hardware-and-Wiring)
+- [Hardware a zapojení (CZ)](Hardware-and-Wiring-CZ)
 - [Installation and Build](Installation-and-Build)
 - [User Interface](User-Interface)
 - [Settings Reference](Settings-Reference)

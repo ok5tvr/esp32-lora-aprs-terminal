@@ -2,7 +2,7 @@
 
 ## GPS input
 
-The firmware reads NMEA data on UART2 RX GPIO4 at 9600 baud, 8-N-1.
+The firmware reads NMEA data on UART2 RX GPIO4 at 9600 baud, 8-N-1. The ATGM336H used here is powered from J6 pin 31 or 32 (3.3 V); TXD connects to J6 pin 8, and GND to common ground. See [Hardware and Wiring](Hardware-and-Wiring) / [česky](Hardware-and-Wiring-CZ).
 
 The GPS receiver page displays:
 

@@ -1,16 +1,20 @@
 # RA-02 wiring - classic Waveshare ESP32-Touch-LCD-3.5
 
-| RA-02 | Waveshare header label | ESP32 GPIO |
-|---|---|---:|
-| 3.3V | 3V3 | - |
-| GND | G | - |
-| SCK | 14 | 14 |
-| MISO | 13 | 13 |
-| MOSI | 26 | 26 |
-| NSS / CS | 33 | 33 |
-| RESET | 32 | 32 |
-| DIO0 | 2 | 2 |
-| DIO1-DIO5 | not connected | - |
+| RA-02 pin | Signal | Waveshare J6 | ESP32 GPIO |
+|---:|---|---:|---|
+| 12 | SCK | 7 | GPIO14 |
+| 13 | MISO | 5 | GPIO13 |
+| 14 | MOSI | 9 | GPIO26 |
+| 15 | NSS / CS | 11 | GPIO33 |
+| 4 | RESET | 13 | GPIO32 |
+| 5 | DIO0 | 6 | GPIO2 |
+| 3 | 3V3 | 31 or 32 | 3.3 V |
+| 1, 2, 9, 16 | GND | 3, 4, 29 or 30 | GND |
+| 6, 7, 8, 10, 11 | DIO1–DIO5 | not connected | — |
+
+![Wiring and pinout](images/wiring-en.svg)
+
+[České zapojení](../wiki/Hardware-and-Wiring-CZ.md) · [GPS wiring](ADDING_GPS.md)
 
 The RA-02 is on HSPI. The onboard LCD and microSD stay on VSPI, so LoRa and SD can operate at the same time.
 

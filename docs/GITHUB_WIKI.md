@@ -1,6 +1,6 @@
 # GitHub Wiki publishing
 
-The English Wiki source is stored in the repository `/wiki` directory.
+The English Wiki and Czech hardware/wiring page sources are stored in the repository `/wiki` directory. Localized vector wiring diagrams are stored in `docs/images/` and linked by absolute raw repository URLs in the Wiki so that images also work after publication to the separate Wiki repository.
 
 ## One-time GitHub setup
 

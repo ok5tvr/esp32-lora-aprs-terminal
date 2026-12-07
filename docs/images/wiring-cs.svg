@@ -1,0 +1,355 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1220" viewBox="0 0 1200 1220" role="img"><title>Schéma zapojení a pinout OK5TVR</title><g font-family="DejaVu Sans, Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="1220" rx="0" fill="#f1f6fa" stroke="none"/>
+<rect x="16" y="16" width="334" height="550" rx="12" fill="#ffffff" stroke="#b8cad9"/>
+<rect x="17" y="17" width="332" height="54" rx="10" fill="#d6e8f7" stroke="none"/>
+<text x="31" y="36" font-size="21" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">Waveshare ESP32</text>
+<text x="31" y="57" font-size="13" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">ESP32-Touch-LCD-3.5 • J6 (not S3)</text>
+<rect x="850" y="16" width="334" height="390" rx="12" fill="#ffffff" stroke="#b8cad9"/>
+<rect x="851" y="17" width="332" height="54" rx="10" fill="#dbeee2" stroke="none"/>
+<text x="865" y="36" font-size="21" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">Ai-Thinker RA-02</text>
+<text x="865" y="57" font-size="13" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">SX1278 • LoRa / FSK • HSPI</text>
+<rect x="850" y="419" width="334" height="147" rx="12" fill="#ffffff" stroke="#b8cad9"/>
+<rect x="851" y="420" width="332" height="54" rx="10" fill="#e8ddf5" stroke="none"/>
+<text x="865" y="439" font-size="21" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">ATGM336H GPS + BDS</text>
+<text x="865" y="460" font-size="13" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">UART2 / NMEA • 9600 8-N-1</text>
+<rect x="29" y="77" width="308" height="26" rx="5" fill="#edf3f8" stroke="none"/>
+<text x="40" y="90" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">J6 7</text>
+<text x="326" y="90" font-size="17" fill="#123650" font-weight="700" text-anchor="end" dominant-baseline="middle">GPIO14</text>
+<rect x="863" y="77" width="308" height="26" rx="5" fill="#edf5ef" stroke="none"/>
+<text x="875" y="90" font-size="17" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">SCK</text>
+<text x="1160" y="90" font-size="14" fill="#526b80" font-weight="400" text-anchor="end" dominant-baseline="middle">pin 12</text>
+<path d="M350 90H850" fill="none" stroke="#1765a6" stroke-width="3"/>
+<circle cx="350" cy="90" r="4" fill="#1765a6"/><circle cx="850" cy="90" r="4" fill="#1765a6"/>
+<path d="M837 90l-12 -6v12z" fill="#1765a6"/>
+<rect x="496" y="78" width="208" height="24" rx="5" fill="#1765a6" stroke="none"/>
+<text x="600" y="90" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">SCK</text>
+<rect x="29" y="113" width="308" height="26" rx="5" fill="#edf3f8" stroke="none"/>
+<text x="40" y="126" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">J6 5</text>
+<text x="326" y="126" font-size="17" fill="#123650" font-weight="700" text-anchor="end" dominant-baseline="middle">GPIO13</text>
+<rect x="863" y="113" width="308" height="26" rx="5" fill="#edf5ef" stroke="none"/>
+<text x="875" y="126" font-size="17" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">MISO</text>
+<text x="1160" y="126" font-size="14" fill="#526b80" font-weight="400" text-anchor="end" dominant-baseline="middle">pin 13</text>
+<path d="M350 126H850" fill="none" stroke="#087e80" stroke-width="3"/>
+<circle cx="350" cy="126" r="4" fill="#087e80"/><circle cx="850" cy="126" r="4" fill="#087e80"/>
+<path d="M363 126l12 -6v12z" fill="#087e80"/>
+<rect x="496" y="114" width="208" height="24" rx="5" fill="#087e80" stroke="none"/>
+<text x="600" y="126" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">MISO</text>
+<rect x="29" y="149" width="308" height="26" rx="5" fill="#edf3f8" stroke="none"/>
+<text x="40" y="162" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">J6 9</text>
+<text x="326" y="162" font-size="17" fill="#123650" font-weight="700" text-anchor="end" dominant-baseline="middle">GPIO26</text>
+<rect x="863" y="149" width="308" height="26" rx="5" fill="#edf5ef" stroke="none"/>
+<text x="875" y="162" font-size="17" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">MOSI</text>
+<text x="1160" y="162" font-size="14" fill="#526b80" font-weight="400" text-anchor="end" dominant-baseline="middle">pin 14</text>
+<path d="M350 162H850" fill="none" stroke="#1765a6" stroke-width="3"/>
+<circle cx="350" cy="162" r="4" fill="#1765a6"/><circle cx="850" cy="162" r="4" fill="#1765a6"/>
+<path d="M837 162l-12 -6v12z" fill="#1765a6"/>
+<rect x="496" y="150" width="208" height="24" rx="5" fill="#1765a6" stroke="none"/>
+<text x="600" y="162" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">MOSI</text>
+<rect x="29" y="185" width="308" height="26" rx="5" fill="#edf3f8" stroke="none"/>
+<text x="40" y="198" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">J6 11</text>
+<text x="326" y="198" font-size="17" fill="#123650" font-weight="700" text-anchor="end" dominant-baseline="middle">GPIO33</text>
+<rect x="863" y="185" width="308" height="26" rx="5" fill="#edf5ef" stroke="none"/>
+<text x="875" y="198" font-size="17" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">NSS / CS</text>
+<text x="1160" y="198" font-size="14" fill="#526b80" font-weight="400" text-anchor="end" dominant-baseline="middle">pin 15</text>
+<path d="M350 198H850" fill="none" stroke="#7949aa" stroke-width="3"/>
+<circle cx="350" cy="198" r="4" fill="#7949aa"/><circle cx="850" cy="198" r="4" fill="#7949aa"/>
+<path d="M837 198l-12 -6v12z" fill="#7949aa"/>
+<rect x="496" y="186" width="208" height="24" rx="5" fill="#7949aa" stroke="none"/>
+<text x="600" y="198" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">NSS / CS</text>
+<rect x="29" y="221" width="308" height="26" rx="5" fill="#edf3f8" stroke="none"/>
+<text x="40" y="234" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">J6 13</text>
+<text x="326" y="234" font-size="17" fill="#123650" font-weight="700" text-anchor="end" dominant-baseline="middle">GPIO32</text>
+<rect x="863" y="221" width="308" height="26" rx="5" fill="#edf5ef" stroke="none"/>
+<text x="875" y="234" font-size="17" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">RESET</text>
+<text x="1160" y="234" font-size="14" fill="#526b80" font-weight="400" text-anchor="end" dominant-baseline="middle">pin 4</text>
+<path d="M350 234H850" fill="none" stroke="#a15c13" stroke-width="3"/>
+<circle cx="350" cy="234" r="4" fill="#a15c13"/><circle cx="850" cy="234" r="4" fill="#a15c13"/>
+<path d="M837 234l-12 -6v12z" fill="#a15c13"/>
+<rect x="496" y="222" width="208" height="24" rx="5" fill="#a15c13" stroke="none"/>
+<text x="600" y="234" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">RESET</text>
+<rect x="29" y="257" width="308" height="26" rx="5" fill="#edf3f8" stroke="none"/>
+<text x="40" y="270" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">J6 6</text>
+<text x="326" y="270" font-size="17" fill="#123650" font-weight="700" text-anchor="end" dominant-baseline="middle">GPIO2</text>
+<rect x="863" y="257" width="308" height="26" rx="5" fill="#edf5ef" stroke="none"/>
+<text x="875" y="270" font-size="17" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">DIO0</text>
+<text x="1160" y="270" font-size="14" fill="#526b80" font-weight="400" text-anchor="end" dominant-baseline="middle">pin 5</text>
+<path d="M350 270H850" fill="none" stroke="#217847" stroke-width="3"/>
+<circle cx="350" cy="270" r="4" fill="#217847"/><circle cx="850" cy="270" r="4" fill="#217847"/>
+<path d="M363 270l12 -6v12z" fill="#217847"/>
+<rect x="496" y="258" width="208" height="24" rx="5" fill="#217847" stroke="none"/>
+<text x="600" y="270" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">IRQ</text>
+<rect x="29" y="293" width="308" height="26" rx="5" fill="#edf3f8" stroke="none"/>
+<text x="40" y="306" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">J6 31 / 32</text>
+<text x="326" y="306" font-size="17" fill="#123650" font-weight="700" text-anchor="end" dominant-baseline="middle">3V3</text>
+<rect x="863" y="293" width="308" height="26" rx="5" fill="#edf5ef" stroke="none"/>
+<text x="875" y="306" font-size="17" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">3V3</text>
+<text x="1160" y="306" font-size="14" fill="#526b80" font-weight="400" text-anchor="end" dominant-baseline="middle">pin 3</text>
+<path d="M350 306H850" fill="none" stroke="#b82837" stroke-width="3"/>
+<circle cx="350" cy="306" r="4" fill="#b82837"/><circle cx="850" cy="306" r="4" fill="#b82837"/>
+<path d="M837 306l-12 -6v12z" fill="#b82837"/>
+<rect x="496" y="294" width="208" height="24" rx="5" fill="#b82837" stroke="none"/>
+<text x="600" y="306" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">Napájení 3,3 V</text>
+<rect x="29" y="329" width="308" height="26" rx="5" fill="#edf3f8" stroke="none"/>
+<text x="40" y="342" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">J6 3 / 4 / 29 / 30</text>
+<text x="326" y="342" font-size="17" fill="#123650" font-weight="700" text-anchor="end" dominant-baseline="middle">GND</text>
+<rect x="863" y="329" width="308" height="26" rx="5" fill="#edf5ef" stroke="none"/>
+<text x="875" y="342" font-size="17" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">GND</text>
+<text x="1160" y="342" font-size="14" fill="#526b80" font-weight="400" text-anchor="end" dominant-baseline="middle">pin 1, 2, 9, 16</text>
+<path d="M350 342H850" fill="none" stroke="#253648" stroke-width="3"/>
+<circle cx="350" cy="342" r="4" fill="#253648"/><circle cx="850" cy="342" r="4" fill="#253648"/>
+<rect x="496" y="330" width="208" height="24" rx="5" fill="#253648" stroke="none"/>
+<text x="600" y="342" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">Společná zem</text>
+<rect x="29" y="474" width="308" height="26" rx="5" fill="#edf3f8" stroke="none"/>
+<text x="40" y="487" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">J6 8</text>
+<text x="326" y="487" font-size="17" fill="#123650" font-weight="700" text-anchor="end" dominant-baseline="middle">GPIO4 / RX</text>
+<rect x="863" y="474" width="308" height="26" rx="5" fill="#f2edf8" stroke="none"/>
+<text x="875" y="487" font-size="17" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">TXD</text>
+<path d="M350 487H850" fill="none" stroke="#7949aa" stroke-width="3"/>
+<circle cx="350" cy="487" r="4" fill="#7949aa"/><circle cx="850" cy="487" r="4" fill="#7949aa"/>
+<path d="M363 487l12 -6v12z" fill="#7949aa"/>
+<rect x="496" y="475" width="208" height="24" rx="5" fill="#7949aa" stroke="none"/>
+<text x="600" y="487" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">UART2 / NMEA</text>
+<rect x="29" y="504" width="308" height="26" rx="5" fill="#edf3f8" stroke="none"/>
+<text x="40" y="517" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">J6 31 / 32</text>
+<text x="326" y="517" font-size="17" fill="#123650" font-weight="700" text-anchor="end" dominant-baseline="middle">3V3</text>
+<rect x="863" y="504" width="308" height="26" rx="5" fill="#f2edf8" stroke="none"/>
+<text x="875" y="517" font-size="17" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">VCC (3V3)</text>
+<path d="M350 517H850" fill="none" stroke="#b82837" stroke-width="3"/>
+<circle cx="350" cy="517" r="4" fill="#b82837"/><circle cx="850" cy="517" r="4" fill="#b82837"/>
+<path d="M837 517l-12 -6v12z" fill="#b82837"/>
+<rect x="496" y="505" width="208" height="24" rx="5" fill="#b82837" stroke="none"/>
+<text x="600" y="517" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">Napájení 3,3 V</text>
+<rect x="29" y="534" width="308" height="26" rx="5" fill="#edf3f8" stroke="none"/>
+<text x="40" y="547" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">J6 3 / 4 / 29 / 30</text>
+<text x="326" y="547" font-size="17" fill="#123650" font-weight="700" text-anchor="end" dominant-baseline="middle">GND</text>
+<rect x="863" y="534" width="308" height="26" rx="5" fill="#f2edf8" stroke="none"/>
+<text x="875" y="547" font-size="17" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">GND</text>
+<path d="M350 547H850" fill="none" stroke="#253648" stroke-width="3"/>
+<circle cx="350" cy="547" r="4" fill="#253648"/><circle cx="850" cy="547" r="4" fill="#253648"/>
+<rect x="496" y="535" width="208" height="24" rx="5" fill="#253648" stroke="none"/>
+<text x="600" y="547" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">Společná zem</text>
+<text x="868" y="370" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">DIO1–DIO5: nezapojeny</text>
+<text x="868" y="389" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">IPEX → anténa 433 MHz</text>
+<text x="600" y="449" font-size="16" fill="#b82837" font-weight="700" text-anchor="middle" dominant-baseline="middle">Oba moduly: pouze 3,3 V a společná GND</text>
+<text x="865" y="552" font-size="12" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">RX a PPS nezapojeny</text>
+<rect x="16" y="582" width="650" height="505" rx="12" fill="#ffffff" stroke="#b8cad9"/>
+<rect x="17" y="583" width="648" height="54" rx="10" fill="#d6e8f7" stroke="none"/>
+<text x="31" y="602" font-size="21" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">Konektor J6 – úplný pinout</text>
+<text x="31" y="623" font-size="13" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">2 × 16 pinů, rev. 1.1 • číslování dle schématu</text>
+<rect x="682" y="582" width="502" height="505" rx="12" fill="#ffffff" stroke="#b8cad9"/>
+<rect x="683" y="583" width="500" height="54" rx="10" fill="#dbeee2" stroke="none"/>
+<text x="697" y="602" font-size="21" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">RA-02 – pinout</text>
+<text x="697" y="623" font-size="13" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">16 vývodů • číslování dle katalogového listu</text>
+<rect x="31" y="643" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="656" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">1</text>
+<rect x="71" y="643" width="262" height="26" rx="5" fill="#b82837" stroke="none"/>
+<text x="79" y="656" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">VBUS / 5V</text>
+<rect x="345" y="643" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="656" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">2</text>
+<rect x="385" y="643" width="266" height="26" rx="5" fill="#b82837" stroke="none"/>
+<text x="393" y="656" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">BAT</text>
+<rect x="31" y="669.6" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="682.6" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">3</text>
+<rect x="71" y="669.6" width="262" height="26" rx="5" fill="#253648" stroke="none"/>
+<text x="79" y="682.6" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">GND</text>
+<rect x="345" y="669.6" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="682.6" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">4</text>
+<rect x="385" y="669.6" width="266" height="26" rx="5" fill="#253648" stroke="none"/>
+<text x="393" y="682.6" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">GND</text>
+<rect x="31" y="696.2" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="709.2" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">5</text>
+<rect x="71" y="696.2" width="262" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="79" y="709.2" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">GPIO13</text>
+<rect x="345" y="696.2" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="709.2" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">6</text>
+<rect x="385" y="696.2" width="266" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="393" y="709.2" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">GPIO2</text>
+<rect x="31" y="722.8" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="735.8" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">7</text>
+<rect x="71" y="722.8" width="262" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="79" y="735.8" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">GPIO14</text>
+<rect x="345" y="722.8" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="735.8" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">8</text>
+<rect x="385" y="722.8" width="266" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="393" y="735.8" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">GPIO4</text>
+<rect x="31" y="749.4" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="762.4" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">9</text>
+<rect x="71" y="749.4" width="262" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="79" y="762.4" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">GPIO26</text>
+<rect x="345" y="749.4" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="762.4" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">10</text>
+<rect x="385" y="749.4" width="266" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="393" y="762.4" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">GPIO18</text>
+<rect x="31" y="776" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="789" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">11</text>
+<rect x="71" y="776" width="262" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="79" y="789" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">GPIO33</text>
+<rect x="345" y="776" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="789" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">12</text>
+<rect x="385" y="776" width="266" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="393" y="789" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">GPIO23</text>
+<rect x="31" y="802.6" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="815.6" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">13</text>
+<rect x="71" y="802.6" width="262" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="79" y="815.6" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">GPIO32</text>
+<rect x="345" y="802.6" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="815.6" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">14</text>
+<rect x="385" y="802.6" width="266" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="393" y="815.6" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">GPIO19</text>
+<rect x="31" y="829.2" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="842.2" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">15</text>
+<rect x="71" y="829.2" width="262" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="79" y="842.2" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">EXIO3</text>
+<rect x="345" y="829.2" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="842.2" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">16</text>
+<rect x="385" y="829.2" width="266" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="393" y="842.2" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">GPIO15</text>
+<rect x="31" y="855.8" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="868.8" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">17</text>
+<rect x="71" y="855.8" width="262" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="79" y="868.8" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">EXIO4</text>
+<rect x="345" y="855.8" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="868.8" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">18</text>
+<rect x="385" y="855.8" width="266" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="393" y="868.8" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">GPIO17</text>
+<rect x="31" y="882.4" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="895.4" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">19</text>
+<rect x="71" y="882.4" width="262" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="79" y="895.4" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">EXIO5</text>
+<rect x="345" y="882.4" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="895.4" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">20</text>
+<rect x="385" y="882.4" width="266" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="393" y="895.4" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">BOOT (GPIO0)</text>
+<rect x="31" y="909" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="922" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">21</text>
+<rect x="71" y="909" width="262" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="79" y="922" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">EXIO6</text>
+<rect x="345" y="909" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="922" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">22</text>
+<rect x="385" y="909" width="266" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="393" y="922" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">RST / EN</text>
+<rect x="31" y="935.6" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="948.6" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">23</text>
+<rect x="71" y="935.6" width="262" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="79" y="948.6" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">EXIO7</text>
+<rect x="345" y="935.6" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="948.6" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">24</text>
+<rect x="385" y="935.6" width="266" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="393" y="948.6" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">PWR</text>
+<rect x="31" y="962.2" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="975.2" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">25</text>
+<rect x="71" y="962.2" width="262" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="79" y="975.2" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">SCL (GPIO22)</text>
+<rect x="345" y="962.2" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="975.2" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">26</text>
+<rect x="385" y="962.2" width="266" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="393" y="975.2" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">TX (GPIO1)</text>
+<rect x="31" y="988.8" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="1001.8" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">27</text>
+<rect x="71" y="988.8" width="262" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="79" y="1001.8" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">SDA (GPIO21)</text>
+<rect x="345" y="988.8" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="1001.8" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">28</text>
+<rect x="385" y="988.8" width="266" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="393" y="1001.8" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">RX (GPIO3)</text>
+<rect x="31" y="1015.4000000000001" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="1028.4" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">29</text>
+<rect x="71" y="1015.4000000000001" width="262" height="26" rx="5" fill="#253648" stroke="none"/>
+<text x="79" y="1028.4" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">GND</text>
+<rect x="345" y="1015.4000000000001" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="1028.4" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">30</text>
+<rect x="385" y="1015.4000000000001" width="266" height="26" rx="5" fill="#253648" stroke="none"/>
+<text x="393" y="1028.4" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">GND</text>
+<rect x="31" y="1042" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="49" y="1055" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">31</text>
+<rect x="71" y="1042" width="262" height="26" rx="5" fill="#b82837" stroke="none"/>
+<text x="79" y="1055" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">3V3</text>
+<rect x="345" y="1042" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="363" y="1055" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">32</text>
+<rect x="385" y="1042" width="266" height="26" rx="5" fill="#b82837" stroke="none"/>
+<text x="393" y="1055" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">3V3</text>
+<rect x="697" y="643" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="715" y="656" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">1</text>
+<rect x="737" y="643" width="190" height="26" rx="5" fill="#253648" stroke="none"/>
+<text x="745" y="656" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">GND</text>
+<rect x="939" y="643" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="957" y="656" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">9</text>
+<rect x="979" y="643" width="190" height="26" rx="5" fill="#253648" stroke="none"/>
+<text x="987" y="656" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">GND</text>
+<rect x="697" y="669.6" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="715" y="682.6" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">2</text>
+<rect x="737" y="669.6" width="190" height="26" rx="5" fill="#253648" stroke="none"/>
+<text x="745" y="682.6" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">GND</text>
+<rect x="939" y="669.6" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="957" y="682.6" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">10</text>
+<rect x="979" y="669.6" width="190" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="987" y="682.6" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">DIO4</text>
+<rect x="697" y="696.2" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="715" y="709.2" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">3</text>
+<rect x="737" y="696.2" width="190" height="26" rx="5" fill="#b82837" stroke="none"/>
+<text x="745" y="709.2" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">3V3</text>
+<rect x="939" y="696.2" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="957" y="709.2" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">11</text>
+<rect x="979" y="696.2" width="190" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="987" y="709.2" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">DIO5</text>
+<rect x="697" y="722.8" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="715" y="735.8" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">4</text>
+<rect x="737" y="722.8" width="190" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="745" y="735.8" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">RESET</text>
+<rect x="939" y="722.8" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="957" y="735.8" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">12</text>
+<rect x="979" y="722.8" width="190" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="987" y="735.8" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">SCK</text>
+<rect x="697" y="749.4" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="715" y="762.4" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">5</text>
+<rect x="737" y="749.4" width="190" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="745" y="762.4" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">DIO0</text>
+<rect x="939" y="749.4" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="957" y="762.4" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">13</text>
+<rect x="979" y="749.4" width="190" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="987" y="762.4" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">MISO</text>
+<rect x="697" y="776" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="715" y="789" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">6</text>
+<rect x="737" y="776" width="190" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="745" y="789" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">DIO1</text>
+<rect x="939" y="776" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="957" y="789" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">14</text>
+<rect x="979" y="776" width="190" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="987" y="789" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">MOSI</text>
+<rect x="697" y="802.6" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="715" y="815.6" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">7</text>
+<rect x="737" y="802.6" width="190" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="745" y="815.6" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">DIO2</text>
+<rect x="939" y="802.6" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="957" y="815.6" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">15</text>
+<rect x="979" y="802.6" width="190" height="26" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="987" y="815.6" font-size="14" fill="#17693d" font-weight="700" text-anchor="start" dominant-baseline="middle">NSS</text>
+<rect x="697" y="829.2" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="715" y="842.2" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">8</text>
+<rect x="737" y="829.2" width="190" height="26" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="745" y="842.2" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">DIO3</text>
+<rect x="939" y="829.2" width="36" height="26" rx="5" fill="#173b56" stroke="none"/>
+<text x="957" y="842.2" font-size="14" fill="white" font-weight="700" text-anchor="middle" dominant-baseline="middle">16</text>
+<rect x="979" y="829.2" width="190" height="26" rx="5" fill="#253648" stroke="none"/>
+<text x="987" y="842.2" font-size="14" fill="#ffffff" font-weight="700" text-anchor="start" dominant-baseline="middle">GND</text>
+<text x="698" y="877" font-size="18" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">Důležité poznámky</text>
+<text x="698" y="904" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">• RA-02 a ATGM336H: napájení 3,3 V.</text>
+<text x="698" y="927" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">• GPIO2: doporučený pull-down 10 kΩ na GND.</text>
+<text x="698" y="950" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">• U RA-02: 100 nF + 10 µF + 47–100 µF</text>
+<text x="698" y="973" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">  paralelně mezi 3V3 a GND.</text>
+<text x="698" y="996" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">• Před vysíláním připojte anténu.</text>
+<text x="698" y="1019" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">• I2S audio musí zůstat vypnuté.</text>
+<text x="698" y="1042" font-size="14" fill="#314f66" font-weight="400" text-anchor="start" dominant-baseline="middle">• LCD a microSD zůstávají na VSPI.</text>
+<rect x="16" y="1102" width="1168" height="102" rx="10" fill="#ffffff" stroke="#b8cad9"/>
+<rect x="31" y="1115" width="18" height="18" rx="5" fill="#d9f0e2" stroke="none"/>
+<text x="58" y="1124" font-size="15" fill="#18384f" font-weight="400" text-anchor="start" dominant-baseline="middle">Použité signály</text>
+<rect x="244" y="1115" width="18" height="18" rx="5" fill="#b82837" stroke="none"/>
+<text x="271" y="1124" font-size="15" fill="#18384f" font-weight="400" text-anchor="start" dominant-baseline="middle">Napájení</text>
+<rect x="438" y="1115" width="18" height="18" rx="5" fill="#253648" stroke="none"/>
+<text x="465" y="1124" font-size="15" fill="#18384f" font-weight="400" text-anchor="start" dominant-baseline="middle">GND</text>
+<rect x="555" y="1115" width="18" height="18" rx="5" fill="#eaf0f5" stroke="none"/>
+<text x="582" y="1124" font-size="15" fill="#18384f" font-weight="400" text-anchor="start" dominant-baseline="middle">Ostatní vývody (ne nutně volné)</text>
+<text x="31" y="1154" font-size="15" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">Logické schéma: rozmístění vývodů v obrázku není fyzický pohled na desku.</text>
+<text x="31" y="1180" font-size="15" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">OK5TVR • github.com/ok5tvr/esp32-lora-aprs-terminal</text>
+<text x="1168" y="1180" font-size="13" fill="#526b80" font-weight="400" text-anchor="end" dominant-baseline="middle">Zdroje: J6 rev. 1.1 / RA-02 / board_pins.h</text>
+</g></svg>

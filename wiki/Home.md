@@ -1,5 +1,7 @@
 # LoRa APRS Terminal User Manual
 
+[Český návod k zapojení](Hardware-and-Wiring-CZ) | [Český rychlý návod](https://github.com/ok5tvr/esp32-lora-aprs-terminal/blob/main/README_CZ.md)
+
 Welcome to the English user manual for the **Waveshare ESP32 LoRa APRS Terminal**.
 
 The firmware turns the classic Waveshare ESP32-Touch-LCD-3.5 board into a standalone 433 MHz LoRa APRS terminal with a touch interface, GPS support, APRS messaging, tracker, digipeater, receive-only APRS-IS iGate, offline maps, route logging, power monitoring and browser-based OTA updates.
@@ -33,7 +35,7 @@ Version 2.7.12 adds selectable **Europe 300** and **Poland 1200** radio presets.
 ## Start here
 
 1. [Getting Started](Getting-Started)
-2. [Hardware and Wiring](Hardware-and-Wiring)
+2. [Hardware and Wiring](Hardware-and-Wiring) / [Hardware a zapojení (CZ)](Hardware-and-Wiring-CZ)
 3. [Installation and Build](Installation-and-Build)
 4. [Settings Reference](Settings-Reference)
 5. [User Interface](User-Interface)

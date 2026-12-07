@@ -1,4 +1,8 @@
-# Waveshare ESP32-Touch-LCD-3.5 - LoRa APRS terminal
+# OK5TVR – LoRa APRS & Radiosonde Terminal
+
+**English** | [Česky](README_CZ.md)
+
+The current main branch contains the portrait LoRa APRS terminal and experimental RDZ RS41 receiver, continuous spectrum scan and manual frequency entry. See [RS41 notes](docs/RDZ_RS41.md). The single SX1278 is shared between APRS and sonde modes. RF sensitivity below the RA-02 specified 410–525 MHz range is not guaranteed.
 
 > Version 2.7.12 adds selectable Europe 300 and Poland 1200 LoRa APRS radio presets. Both presets use the firmware maximum of 17 dBm by default, while the validated Custom profile remains available.
 > Devices that already use the v2.7.8 A/B partition table can install v2.7.12 through Web OTA. Older single-slot installations must first receive a complete USB upload.
@@ -60,6 +64,37 @@ pio device monitor -b 115200
 ```
 
 Before the first build after replacing an older S3 project, delete the `.pio` directory.
+
+## Hardware and wiring
+
+The project uses the classic ESP32-Touch-LCD-3.5 (not S3), Ai-Thinker RA-02/SX1278 and ATGM336H GPS+BDS. Both external modules are supplied from **3.3 V**.
+
+![Complete wiring diagram and pinout](docs/images/wiring-en.svg)
+
+[Full-size diagram](docs/images/wiring-en.svg) · [English wiring guide](wiki/Hardware-and-Wiring.md) · [Český návod](wiki/Hardware-and-Wiring-CZ.md)
+
+| RA-02 pin | Signal | Waveshare J6 | ESP32 GPIO |
+|---:|---|---:|---|
+| 12 | SCK | 7 | GPIO14 |
+| 13 | MISO | 5 | GPIO13 |
+| 14 | MOSI | 9 | GPIO26 |
+| 15 | NSS / CS | 11 | GPIO33 |
+| 4 | RESET | 13 | GPIO32 |
+| 5 | DIO0 | 6 | GPIO2 |
+| 3 | 3V3 | 31 or 32 | 3.3 V |
+| 1, 2, 9, 16 | GND | 3, 4, 29 or 30 | GND |
+| 6, 7, 8, 10, 11 | DIO1–DIO5 | not connected | — |
+
+### GPS ATGM336H (UART2)
+
+| ATGM336H | Waveshare J6 | ESP32 |
+|---|---|---|
+| TXD | pin 8 | GPIO4 (UART2 RX) |
+| VCC | pin 31 or 32 | 3.3 V |
+| GND | pin 3, 4, 29 or 30 | common GND |
+| RXD / PPS (if present) | not connected | — |
+
+Identify GPS pads by their printed labels. Do not infer their physical order from this logical diagram. Do not apply 5 V to the RA-02 or 5 V logic to GPIO4.
 
 ## Hardware buses
 
@@ -698,7 +733,7 @@ A generic NMEA GPS receiver can be connected receive-only to UART2:
 |---|---:|
 | TX | GPIO4 |
 | GND | GND |
-| VCC | use the voltage specified for the particular GPS breakout |
+| VCC | 3.3 V for the ATGM336H used in this build; other breakouts may differ |
 | RX | not connected |
 
 The signal presented to ESP32 GPIO4 must use 3.3 V logic. The default serial
@@ -776,9 +811,9 @@ power-up because GPIO0 also selects the ESP32 download mode.
 
 Parser rozlisuje stanice, objekty a polozky, normalni/komprimovanou/Mic-E polohu, klasickou telemetrii T#, PHG, emergency a frekvencni udaje v komentari. Seznam meteostanic podporuje vyber a otevreni samostatneho detailu tlacitkem OK.
 
-## English GitHub Wiki
+## GitHub Wiki — English / Czech hardware guide
 
-The repository now contains a complete English manual in the `wiki/` directory.
+The repository contains an English manual in `wiki/` and a Czech [hardware and wiring guide](wiki/Hardware-and-Wiring-CZ.md) with localized vector diagrams. The [Czech README](README_CZ.md) includes a quick-start guide.
 After the one-time GitHub Wiki initialization, `.github/workflows/publish-wiki.yml`
 automatically mirrors those Markdown pages to the repository Wiki whenever they
 change on `main` or `master`.

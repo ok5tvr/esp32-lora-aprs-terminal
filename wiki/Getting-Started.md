@@ -12,7 +12,7 @@ This page describes the shortest path from assembled hardware to receiving LoRa 
 - USB-C cable and a stable 5 V supply
 - Optional protected 1-cell Li-Pol/Li-ion battery
 
-See [Hardware and Wiring](Hardware-and-Wiring) before applying power.
+See [Hardware and Wiring](Hardware-and-Wiring) / [Hardware a zapojení (CZ)](Hardware-and-Wiring-CZ) before applying power. The RA-02 and the ATGM336H used in this build both use 3.3 V.
 
 ## 2. Build and upload
 
@@ -72,7 +72,7 @@ Open **Received stations** to inspect decoded stations, objects and items.
 
 ## 6. Optional GPS
 
-Connect a 3.3 V NMEA output to GPIO4. The default input is UART2 at 9600 baud, 8-N-1.
+Connect ATGM336H TXD to GPIO4 (J6 pin 8), VCC to J6 pin 31 or 32 (3.3 V), and GND to common ground. The default input is UART2 at 9600 baud, 8-N-1.
 
 Open **GPS receiver**. A healthy receiver progresses through these states:
 
