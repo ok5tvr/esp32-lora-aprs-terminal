@@ -131,7 +131,7 @@
 <text x="868" y="370" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">DIO1–DIO5: not connected</text>
 <text x="868" y="389" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">IPEX → 433 MHz antenna</text>
 <text x="600" y="449" font-size="16" fill="#b82837" font-weight="700" text-anchor="middle" dominant-baseline="middle">Both modules: 3.3 V only and common GND</text>
-<text x="865" y="552" font-size="12" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">RX and PPS not connected</text>
+<text x="600" y="469" font-size="12" fill="#526b80" font-weight="400" text-anchor="middle" dominant-baseline="middle">RX and PPS not connected</text>
 <rect x="16" y="582" width="650" height="505" rx="12" fill="#ffffff" stroke="#b8cad9"/>
 <rect x="17" y="583" width="648" height="54" rx="10" fill="#d6e8f7" stroke="none"/>
 <text x="31" y="602" font-size="21" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">J6 connector – complete pinout</text>

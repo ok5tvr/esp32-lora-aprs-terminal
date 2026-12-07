@@ -11,14 +11,15 @@ The firmware turns the classic Waveshare ESP32-Touch-LCD-3.5 board into a standa
 
 ## Current release
 
-This manual describes firmware **v2.7.12**.
+The main branch currently contains **2.11.3-dev**, including the portrait interface and experimental RS41 receiver, continuous spectrum scan and numeric frequency entry. Earlier version-specific descriptions in this manual remain available as historical references.
 
-Version 2.7.12 adds selectable **Europe 300** and **Poland 1200** radio presets. Both fixed presets use 17 dBm, while the Custom profile keeps its independently saved RF parameters.
+The **Europe 300** and **Poland 1200** presets both use 17 dBm by default; the Custom profile keeps its independently saved RF parameters. The SX1278 radio is shared between APRS and radiosonde reception, so the two modes are exclusive.
 
 ## Main capabilities
 
 - LoRa APRS reception and transmission using Europe 300 or Poland 1200 presets
 - Configurable Custom LoRa profile
+- Experimental RS41 reception, manual frequency entry and spectrum scanning (400–406 MHz; reception below the RA-02 specified 410 MHz lower limit is not guaranteed)
 - APRS station, object, item and weather decoding
 - D/1-9+/I/? route badges and full DIRECT / VIA DIGI / Internet route analysis
 - APRS text messaging with ACK and retry handling

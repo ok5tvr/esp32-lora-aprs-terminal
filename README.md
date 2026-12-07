@@ -542,11 +542,11 @@ See `docs/DIGI_IGATE.md` for path examples, filtering and limitations.
 
 ## Touch orientation
 
-The default landscape transformation is:
+The current main branch uses the native 320 × 480 portrait orientation (rotation 0). The default FT6336 transformation is:
 
 ```text
-screen X = raw Y
-screen Y = 319 - raw X
+screen X = raw X
+screen Y = raw Y
 ```
 
 If the touch direction is mirrored on a particular panel revision, adjust only these constants in `include/board_pins.h`:

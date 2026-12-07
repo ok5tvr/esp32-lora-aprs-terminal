@@ -3,7 +3,7 @@
 <rect x="16" y="16" width="334" height="550" rx="12" fill="#ffffff" stroke="#b8cad9"/>
 <rect x="17" y="17" width="332" height="54" rx="10" fill="#d6e8f7" stroke="none"/>
 <text x="31" y="36" font-size="21" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">Waveshare ESP32</text>
-<text x="31" y="57" font-size="13" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">ESP32-Touch-LCD-3.5 • J6 (not S3)</text>
+<text x="31" y="57" font-size="13" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">ESP32-Touch-LCD-3.5 • J6 (nikoli S3)</text>
 <rect x="850" y="16" width="334" height="390" rx="12" fill="#ffffff" stroke="#b8cad9"/>
 <rect x="851" y="17" width="332" height="54" rx="10" fill="#dbeee2" stroke="none"/>
 <text x="865" y="36" font-size="21" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">Ai-Thinker RA-02</text>
@@ -131,7 +131,7 @@
 <text x="868" y="370" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">DIO1–DIO5: nezapojeny</text>
 <text x="868" y="389" font-size="14" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">IPEX → anténa 433 MHz</text>
 <text x="600" y="449" font-size="16" fill="#b82837" font-weight="700" text-anchor="middle" dominant-baseline="middle">Oba moduly: pouze 3,3 V a společná GND</text>
-<text x="865" y="552" font-size="12" fill="#526b80" font-weight="400" text-anchor="start" dominant-baseline="middle">RX a PPS nezapojeny</text>
+<text x="600" y="469" font-size="12" fill="#526b80" font-weight="400" text-anchor="middle" dominant-baseline="middle">RX a PPS nezapojeny</text>
 <rect x="16" y="582" width="650" height="505" rx="12" fill="#ffffff" stroke="#b8cad9"/>
 <rect x="17" y="583" width="648" height="54" rx="10" fill="#d6e8f7" stroke="none"/>
 <text x="31" y="602" font-size="21" fill="#123650" font-weight="700" text-anchor="start" dominant-baseline="middle">Konektor J6 – úplný pinout</text>
