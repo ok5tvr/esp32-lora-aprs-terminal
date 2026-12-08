@@ -1,5 +1,6 @@
 #include "ui/screens/sonde_screen.h"
 #include "services/sonde_probe.h"
+#include "services/compass_service.h"
 #include "app/app_controller.h"
 
 #include <Arduino.h>
@@ -211,6 +212,8 @@ void AppController::update() {
     if(radio_.sondeActive())Sonde::serviceLog();
 
     diagnostics_.update(now);
+    const auto screen=screens_.currentScreen();
+    Services::MagCompass::update(millis(),screen==ScreenId::Radiosonde||screen==ScreenId::StationNavigation,radio_.viewState().transmitting);
 
     screens_.update(
         now,

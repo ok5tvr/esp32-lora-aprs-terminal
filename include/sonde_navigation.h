@@ -29,9 +29,14 @@ inline Point polar(double angle,double radius,double side=0){
         int(std::lround(-radius*std::cos(a)+side*std::sin(a)))};
 }
 struct Heading {
-    bool courseUp=false;
+    bool courseUp=false,magneticUp=false;
     int orientation=0;
+    void useMagnetic(bool forceNorth,bool valid,double trueHeading){
+        magneticUp=!forceNorth&&valid&&std::isfinite(trueHeading);
+        if(magneticUp)orientation=wholeBearing(trueHeading);
+    }
     void update(bool forceNorth,bool ownGps,bool speedValid,bool courseValid,double speed,double course){
+        magneticUp=false;
         const bool usable=!forceNorth&&ownGps&&speedValid&&courseValid&&std::isfinite(speed)&&
             std::isfinite(course)&&course>=0&&course<=360;
         courseUp=usable&&speed>=(courseUp?ExitCourseKmh:EnterCourseKmh);

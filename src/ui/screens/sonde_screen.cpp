@@ -11,6 +11,7 @@
 #include "ui/menu_card.h"
 #include "app/localization.h"
 #include "services/sonde_probe.h"
+#include "services/compass_service.h"
 #include "services/time_service.h"
 namespace Ui { namespace SondeScreen {
 namespace {
@@ -331,6 +332,8 @@ void buildHunt(){
 void updateHunt(const Services::PositionReference& ref,const Services::GpsService::ViewState& gps,const Sonde::ProbeState& state){
     using namespace Sonde::Navigation;
     huntHeading.update(huntForceNorth,ref.valid&&ref.fromGps&&gps.hasFix,gps.speedValid,gps.courseValid,gps.speedKmh,gps.courseDegrees);
+    const auto& mag=Services::MagCompass::view();
+    huntHeading.useMagnetic(huntForceNorth,Services::MagCompass::usable(millis()),mag.heading);
     const auto& t=state.navTarget;
     const auto v=solve(ref,t,huntHeading,millis());
     const int rotation=huntHeading.orientation,relative=wholeBearing(v.relative);
@@ -348,12 +351,13 @@ void updateHunt(const Services::PositionReference& ref,const Services::GpsServic
         else lv_label_set_text_fmt(huntDistance,"%.1f km",v.distanceKm);
     }else{lv_label_set_text(huntBearing,tr("Azimut --","Bearing --"));lv_label_set_text(huntDistance,"-- km");}
     if(!ref.valid)lv_label_set_text(huntMode,tr("Chybi vlastni poloha","Own position unavailable"));
-    else if(huntHeading.courseUp){
+    else if(huntHeading.magneticUp||huntHeading.courseUp){
+        const char* source=huntHeading.magneticUp?"MAG": "GPS";
         if(v.showArrow){
             const int turn=int(std::lround(v.relative));
-            if(std::abs(turn)<=5)lv_label_set_text_fmt(huntMode,tr("Kurz GPS %03d° | rovne","GPS course %03d° | straight"),rotation);
-            else lv_label_set_text_fmt(huntMode,tr("Kurz GPS %03d° | %s %d°","GPS course %03d° | %s %d°"),rotation,turn<0?tr("vlevo","left"):tr("vpravo","right"),std::abs(turn));
-        }else lv_label_set_text_fmt(huntMode,tr("Kurz GPS %03d°","GPS course %03d°"),rotation);
+            if(std::abs(turn)<=5)lv_label_set_text_fmt(huntMode,tr("Kurz %s %03d° | rovne","%s %03d° | straight"),source,rotation);
+            else lv_label_set_text_fmt(huntMode,tr("Kurz %s %03d° | %s %d°","%s %03d° | %s %d°"),source,rotation,turn<0?tr("vlevo","left"):tr("vpravo","right"),std::abs(turn));
+        }else lv_label_set_text_fmt(huntMode,tr("Kurz %s %03d°","%s heading %03d°"),source,rotation);
     }else lv_label_set_text(huntMode,ref.fromGps?tr("Sever nahore | GPS","North up | GPS"):tr("Sever nahore | vychozi poloha","North up | default position"));
     if(t.valid){
         const unsigned long age=(unsigned long)(v.ageMs/1000u);
