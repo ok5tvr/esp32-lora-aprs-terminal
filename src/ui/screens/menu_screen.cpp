@@ -286,6 +286,7 @@ Visual visual(App::ScreenId id) {
     case S::Trail:return {I::Trail,0x6CE3A4,"Zaznam GPS trasy","GPS track recording"};
     case S::DigiIgate:return {I::Gateway,0xB59AFF,"Digipeater a APRS-IS","Digipeater and APRS-IS"};
     case S::GpsStatus:return {I::Gps,0x6CE3A4,"Poloha a lokator","Position and locator"};
+    case S::Compass:return {I::Tracker,0x64D8DA,"Magneticky kurz a kalibrace","Magnetic heading and calibration"};
     case S::Astronomy:return {I::Astronomy,0xFFD18A,"Slunce a Mesic","Sun and Moon"};
     case S::Diagnostics:return {I::Diagnostics,0x64D8DA,"RSSI a stav systemu","RSSI and system status"};
     case S::Power:return {I::Power,0x6CE3A4,"Baterie a nabijeni","Battery and charging"};

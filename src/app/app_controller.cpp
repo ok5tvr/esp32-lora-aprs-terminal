@@ -213,7 +213,7 @@ void AppController::update() {
 
     diagnostics_.update(now);
     const auto screen=screens_.currentScreen();
-    Services::MagCompass::update(millis(),screen==ScreenId::Radiosonde||screen==ScreenId::StationNavigation,radio_.viewState().transmitting);
+    Services::MagCompass::update(millis(),screen==ScreenId::Radiosonde||screen==ScreenId::StationNavigation||screen==ScreenId::Compass,radio_.viewState().transmitting);
 
     screens_.update(
         now,

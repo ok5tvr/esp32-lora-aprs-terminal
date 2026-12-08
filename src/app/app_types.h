@@ -25,7 +25,8 @@ enum class ScreenId : std::uint8_t {
     Power,
     DigiIgate,
     Settings,
-    Radiosonde
+    Radiosonde,
+    Compass
 };
 
 enum class NavigationAction : std::uint8_t {

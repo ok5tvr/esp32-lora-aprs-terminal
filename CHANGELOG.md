@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.12.3-dev
+
+- Optional QMC5883P magnetometer (I2C 0x2C, 3.3 V), automatic ID check and shared-bus driver.
+- Standalone bilingual Compass screen, flat 360-degree calibration, axis direction, mount offset, manual declination and NVS persistence.
+- Magnetic heading prioritized in RS41 and APRS navigation with GPS course / north-up fallback. No compass heading without valid calibration; samples paused during TX.
+- QMC5883P alone cannot compensate for tilt. Hold the assembled terminal level during calibration and navigation. Actual magnetic interference and hardware behavior still need testing.
+
 ## 2.12.2-dev
 
 - Single-tap opening for main menu, radiosonde submenu, APRS stations and weather station lists; arrows and OK remain available.

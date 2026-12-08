@@ -1,4 +1,5 @@
 #include "ui/screens/sonde_screen.h"
+#include "ui/screens/compass_screen.h"
 #include "ui/screen_manager.h"
 
 #include <Arduino.h>
@@ -221,6 +222,8 @@ void ScreenManager::update(
                 newStationCount_));
     } else if (currentScreen_ == App::ScreenId::Radiosonde) {
         SondeScreen::update(reference, mapState, gpsState);
+    } else if(currentScreen_==App::ScreenId::Compass){
+        CompassScreen::update();
     } else if (currentScreen_ == App::ScreenId::LoRaStatus) {
         LoRaScreen::update(radioState);
     } else if (currentScreen_ == App::ScreenId::Diagnostics) {
@@ -239,7 +242,7 @@ void ScreenManager::update(
     } else if (currentScreen_ == App::ScreenId::StationDetail && selectedStationValid_) {
         StationDetailScreen::update(selectedStation_, reference, now);
     } else if (currentScreen_ == App::ScreenId::StationNavigation && selectedStationValid_) {
-        StationNavigationScreen::update(selectedStation_, reference, now);
+        StationNavigationScreen::update(selectedStation_, reference, now, gpsState);
     } else if (currentScreen_ == App::ScreenId::Weather) {
         WeatherScreen::update(weatherState, reference);
     } else if (currentScreen_ == App::ScreenId::WeatherDetail && selectedWeatherValid_) {
@@ -341,6 +344,7 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
         return;
     }
 
+    if(currentScreen_==App::ScreenId::Compass){CompassScreen::navigate(action);return;}
     if(currentScreen_==App::ScreenId::Radiosonde){
         SondeScreen::navigate(action,commandHandler_,commandContext_);
         return;
@@ -474,6 +478,7 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
 }
 
 void ScreenManager::show(App::ScreenId screen) {
+    if(currentScreen_==App::ScreenId::Compass)CompassScreen::leave();
     currentScreen_ = screen;
     navigationPending_ = false;
     navigationLockedUntil_ = millis() + 180U;
@@ -496,6 +501,8 @@ void ScreenManager::show(App::ScreenId screen) {
                 newStationCount_));
     } else if (screen == App::ScreenId::Radiosonde) {
         SondeScreen::create(commandHandler_,commandContext_);
+    } else if(screen==App::ScreenId::Compass){
+        CompassScreen::create();
     } else if (screen == App::ScreenId::LoRaStatus) {
         LoRaScreen::create();
     } else if (screen == App::ScreenId::Diagnostics) {
@@ -528,7 +535,7 @@ void ScreenManager::show(App::ScreenId screen) {
     } else if (screen == App::ScreenId::StationNavigation) {
         StationNavigationScreen::create();
         if (selectedStationValid_) {
-            StationNavigationScreen::update(selectedStation_, referenceState_, millis());
+            StationNavigationScreen::update(selectedStation_, referenceState_, millis(), gpsState_);
         }
     } else if (screen == App::ScreenId::Weather) {
         WeatherScreen::create();
