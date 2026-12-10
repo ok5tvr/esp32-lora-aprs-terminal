@@ -1,5 +1,13 @@
 # Release History
 
+## v2.13.2
+
+- Hardware variant A: RESET on TCA9554 E3, DIO2 on GPIO32. Rewire before upgrading old GPIO32-RESET firmware.
+- RF thermometers 433.920 MHz, continuous GPIO edge timing and runtime-allocated internal buffer.
+- Optional QMC5883P with GPS/north-up fallback.
+- RS41 channel lists, history, navigation and direct touch selection; stricter APRS RX validation.
+- 2.13.2-dev passed host and firmware CI and the maintainer reported successful operation. Physical testing without a magnetometer has not been independently performed.
+
 ## v2.7.12
 
 - SmartBeacon profiles for car, bicycle and walking

@@ -24,7 +24,7 @@ Check:
 - 3.3 V supply, never 5 V
 - all HSPI wires
 - NSS on GPIO33
-- RESET on GPIO32
+- RESET on E3 / EXIO3 (J6 15), DIO2 on GPIO32 (J6 13), DIO0 on GPIO2
 - DIO0 on GPIO2
 - 10 kOhm pulldown from GPIO2 to GND
 - local decoupling capacitors
@@ -126,3 +126,9 @@ The firmware can show charging state and configured charging limit, but not reli
 - restart and compare the values before enabling optional services
 - capture the serial log and exact screen/action if the minimum continues to fall
 - missing PSRAM should be investigated before long-term operation
+
+## Optional compass / OOK
+
+QMC5883P is optional: the terminal starts without it, and APRS, RS41, OOK and other services remain available. On relevant screens an absent device is retried every five seconds. Navigation uses valid calibrated MAG heading, otherwise GPS course while moving (enter at 4 km/h, exit below 2.5 km/h), otherwise north-up. A faulty device holding the shared I2C bus low is a separate electrical fault. DIO2 is optional for APRS/RS41-only use.
+
+Check 3.3 V, common GND, SDA21/SCL22 and chip ID 0x80 at 0x2C. For OOK check DIO2 pad 7 to GPIO32 and RESET pad 4 to E3, start FLOOR 12 and inspect E/P/S/F/M/OK/LOST.

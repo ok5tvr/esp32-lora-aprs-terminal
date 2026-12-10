@@ -1,5 +1,8 @@
 # Web OTA Update
 
+> [!IMPORTANT]
+> **v2.13.2 requires hardware variant A.** Move RA-02 RESET from GPIO32 to E3/EXIO3 (J6 schematic pin 15) with power off. DIO2 may then be connected to GPIO32 (pin 13) for OOK. For the first USB upgrade, keep DIO2 disconnected until the new firmware has been flashed and power is off. Never boot pre-2.13.0 GPIO32-RESET firmware with DIO2 connected. See [Hardware and Wiring](Hardware-and-Wiring).
+
 Firmware v2.7.8 includes a temporary, validated A/B Web OTA mode.
 
 > [!IMPORTANT]

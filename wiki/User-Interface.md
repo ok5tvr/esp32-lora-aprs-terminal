@@ -2,22 +2,27 @@
 
 ## Main menu
 
-Firmware v2.7.12 uses this menu order:
+Firmware v2.13.2 uses this menu order:
 
 1. LoRa APRS
-2. Received stations
-3. Messages
-4. Weather stations
-5. Map
-6. Tracker
-7. Beacon
-8. Trail logger
-9. DIGI / iGate
-10. GPS receiver
-11. Astronomy
-12. Diagnostics
-13. Power
-14. Settings
+2. Radiosondes
+3. RF thermometers
+4. Received stations
+5. Messages
+6. Weather stations
+7. Map
+8. Tracker
+9. Beacon
+10. Trail logger
+11. DIGI / iGate
+12. GPS receiver
+13. Compass
+14. Astronomy
+15. Diagnostics
+16. Power
+17. Settings
+
+Tap a card to enter it. RF thermometers use the radio exclusively; STOP or Back restores APRS. Compass is optional and displays Sensor not found if absent; navigation continues with GPS or north-up.
 
 ## Navigation controls
 

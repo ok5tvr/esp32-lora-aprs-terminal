@@ -22,6 +22,8 @@ lv_obj_t* create(lv_obj_t* parent,int height,const char* title,const char* detai
     lv_obj_set_style_pad_all(card,0,0);lv_obj_set_style_border_width(card,Border,0);lv_obj_set_style_radius(card,10,0);
     lv_obj_set_style_bg_opa(card,LV_OPA_COVER,0);lv_obj_clear_flag(card,LV_OBJ_FLAG_SCROLLABLE);lv_obj_add_flag(card,LV_OBJ_FLAG_CLICKABLE);
     select(card,false);
+    lv_obj_set_style_bg_color(card,lv_color_hex(0x1C5367),LV_STATE_PRESSED);
+    lv_obj_set_style_border_color(card,lv_color_hex(0x64D8DA),LV_STATE_PRESSED);
     auto* image=lv_img_create(card);lv_img_set_src(image,MenuIcons::get(icon));lv_obj_set_pos(image,IconX,iconY(height));
     lv_obj_set_style_img_recolor(image,lv_color_hex(accent),0);lv_obj_set_style_img_recolor_opa(image,LV_OPA_COVER,0);lv_obj_clear_flag(image,LV_OBJ_FLAG_CLICKABLE);
     auto* divider=lv_obj_create(card);lv_obj_remove_style_all(divider);lv_obj_set_size(divider,1,height-12);lv_obj_set_pos(divider,45,4);lv_obj_set_style_bg_opa(divider,LV_OPA_COVER,0);lv_obj_set_style_bg_color(divider,lv_color_hex(0x345368),0);lv_obj_clear_flag(divider,LV_OBJ_FLAG_CLICKABLE|LV_OBJ_FLAG_SCROLLABLE);

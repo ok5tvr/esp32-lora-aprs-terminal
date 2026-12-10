@@ -7,6 +7,8 @@
 #include "services/geo_utils.h"
 #include "ui/aprs_icons.h"
 #include "ui/ui_components.h"
+#include "drivers/lvgl_port.h"
+#include "ui_list_selection.h"
 
 namespace Ui {
 namespace StationsScreen {
@@ -18,8 +20,24 @@ lv_obj_t* referenceLabel = nullptr;
 lv_obj_t* renderedRows[Services::StationStore::MAX_STATIONS] = {};
 std::uint32_t renderedRevision = 0xFFFFFFFFU;
 std::uint32_t renderedReferenceRevision = 0xFFFFFFFFU;
-std::size_t selected = 0;
-std::size_t currentCount = 0;
+ListSelection::Selection<Services::StationStore::MAX_STATIONS> selection;
+bool firstRender=true;
+ListSelection::Key keyOf(const Services::StationStore::Station& station){
+    return ListSelection::makeKey(static_cast<std::uint8_t>(station.type),
+        station.type==Aprs::EntityType::Station?station.callsign:station.entityName);
+}
+void highlightSelection(){
+    for(std::size_t i=0;i<selection.count;i++){
+        auto* row=renderedRows[i];if(!row)continue;
+        bool active=i==selection.index;
+        lv_obj_set_style_bg_color(row,lv_color_hex(active?0x203A58:0x132235),0);
+        lv_obj_set_style_border_color(row,lv_color_hex(active?0x56C7FF:0x263B50),0);
+    }
+}
+void rowClicked(lv_event_t* e){
+    auto index=static_cast<std::size_t>(reinterpret_cast<std::intptr_t>(lv_event_get_user_data(e)));
+    if(selection.select(index)){highlightSelection();requestNavigation(App::NavigationAction::Confirm);}
+}
 
 void styleRow(lv_obj_t* row, bool selectedRow) {
     lv_obj_set_width(row, 282);
@@ -27,7 +45,9 @@ void styleRow(lv_obj_t* row, bool selectedRow) {
     lv_obj_set_style_bg_color(row, lv_color_hex(selectedRow ? 0x203A58 : 0x132235), 0);
     lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
     lv_obj_set_style_border_color(row, lv_color_hex(selectedRow ? 0x56C7FF : 0x263B50), 0);
-    lv_obj_set_style_border_width(row, selectedRow ? 2 : 1, 0);
+    lv_obj_set_style_border_width(row, 2, 0);
+    lv_obj_add_flag(row,LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_border_color(row,lv_color_hex(0x64D8DA),LV_STATE_PRESSED);
     lv_obj_set_style_radius(row, 10, 0);
     lv_obj_set_style_pad_left(row, 12, 0);
     lv_obj_set_style_pad_right(row, 12, 0);
@@ -76,7 +96,7 @@ lv_obj_t* createRouteBadge(
     lv_obj_set_style_border_width(badge, 1, 0);
     lv_obj_set_style_radius(badge, 6, 0);
     lv_obj_set_style_pad_all(badge, 0, 0);
-    lv_obj_clear_flag(badge, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_clear_flag(badge, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_CLICKABLE);
 
     lv_obj_t* label = lv_label_create(badge);
     lv_label_set_text(label, marker);
@@ -184,7 +204,8 @@ void create() {
 
     renderedRevision = 0xFFFFFFFFU;
     renderedReferenceRevision = 0xFFFFFFFFU;
-    currentCount = 0;
+    firstRender=true;
+    for(auto& row:renderedRows)row=nullptr;
 }
 
 void update(
@@ -194,18 +215,14 @@ void update(
     if (listObject == nullptr || countLabel == nullptr || referenceLabel == nullptr) {
         return;
     }
-    if (selected >= state.count && state.count > 0) {
-        selected = state.count - 1;
-    }
-    if (renderedRevision == state.revision &&
-        renderedReferenceRevision == reference.revision &&
-        currentCount == state.count) {
-        return;
-    }
-
+    if(!firstRender&&(Drivers::LvglPort::touchPressed()||lv_obj_is_scrolling(listObject)))return;
+    if (renderedRevision == state.revision && renderedReferenceRevision == reference.revision &&
+        selection.count == state.count && !firstRender) return;
+    const auto scrollY=lv_obj_get_scroll_y(listObject);
+    selection.sync(state.stations,state.count,keyOf);
     renderedRevision = state.revision;
     renderedReferenceRevision = reference.revision;
-    currentCount = state.count;
+    const bool initial=firstRender;firstRender=false;
     lv_obj_clean(listObject);
     for (lv_obj_t*& row : renderedRows) {
         row = nullptr;
@@ -233,27 +250,22 @@ void update(
     }
 
     for (std::size_t index = 0; index < state.count; ++index) {
-        renderedRows[index] = createStationRow(state.stations[index], reference, index == selected);
+        renderedRows[index] = createStationRow(state.stations[index], reference, index == selection.index);
+        lv_obj_add_event_cb(renderedRows[index],rowClicked,LV_EVENT_SHORT_CLICKED,reinterpret_cast<void*>(static_cast<std::intptr_t>(index)));
     }
-    if (renderedRows[selected] != nullptr) {
-        lv_obj_scroll_to_view(renderedRows[selected], LV_ANIM_OFF);
-    }
+    lv_obj_update_layout(listObject);
+    if(initial&&renderedRows[selection.index])lv_obj_scroll_to_view(renderedRows[selection.index],LV_ANIM_OFF);
+    else lv_obj_scroll_to_y(listObject,scrollY,LV_ANIM_OFF);
 }
 
 void moveSelection(int direction) {
-    if (direction == 0 || currentCount == 0) {
-        return;
-    }
-    if (direction < 0) {
-        selected = selected == 0 ? currentCount - 1 : selected - 1;
-    } else {
-        selected = (selected + 1) % currentCount;
-    }
-    renderedRevision = 0xFFFFFFFFU;
+    if(!selection.move(direction))return;
+    highlightSelection();
+    if(renderedRows[selection.index])lv_obj_scroll_to_view(renderedRows[selection.index],LV_ANIM_ON);
 }
-
-std::size_t selectedIndex() {
-    return selected;
+std::size_t selectedIndex(){return selection.index;}
+const Services::StationStore::Station* selectedStation(const Services::StationStore::ViewState& state){
+    return selection.resolve(state.stations,state.count,keyOf);
 }
 
 }  // namespace StationsScreen

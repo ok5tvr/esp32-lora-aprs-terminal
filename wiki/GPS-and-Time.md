@@ -55,3 +55,7 @@ Clock colors:
 - `--:--`: no valid time source
 
 The astronomy page needs a valid local date and a reference position, but it does not require internet access.
+
+## Optional magnetic heading
+
+The QMC5883P is optional. With no sensor fitted, APRS, RS41, OOK and other services remain available. Navigation uses a valid calibrated magnetic heading, otherwise valid GPS course while moving, otherwise north-up. A sensor electrically blocking the shared I2C bus is a separate fault.

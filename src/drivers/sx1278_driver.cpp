@@ -50,7 +50,9 @@ bool Sx1278Driver::initialize() {
     pinMode(BoardPins::LORA_CS, OUTPUT);
     digitalWrite(BoardPins::LORA_CS, HIGH);
     SharedRadio::open();
-    radio_.reset();
+    if(!SharedRadio::reset()){
+        LOG_E("RADIO", "TCA9554 E3 reset failed");SharedRadio::close();return false;
+    }
 
     LOG_I(
         "RADIO",

@@ -1,5 +1,64 @@
 # Changelog
 
+## 2.13.2 (main)
+
+- Merge maintainer-tested 2.13.2-dev into main, preserving main-only documentation history.
+- Required hardware migration: RA-02 RESET to E3, GPIO32 input for optional DIO2. Do not use pre-2.13.0 GPIO32-reset firmware on a rewired unit.
+- Bilingual wiring diagrams, README and wiki updates. Optional QMC5883P with automatic GPS/north-up fallback. No RF algorithm change from 2.13.2-dev.
+
+## 2.13.2-dev
+
+- Fix classic ESP32 static DRAM linker overflow by allocating the 8192-byte OOK edge ring in internal ISR-accessible heap only while thermometer reception is active; release it after disarming capture and joining the worker. Allocation failure returns to APRS safely.
+- Add synthetic Nexus A6/CH2/6.0 C/100% RH/low-battery reference test based on the Quansheng display, not a captured RF bitstream.
+
+## 2.13.1-dev
+
+- Replace RMT burst buffering on classic ESP32 with continuous GPIO32 edge timestamps and a bounded ring buffer; report raw edges, sync candidates, complete frames, repeated matches, accepted sensors and lost edges.
+- OOK profile based on rtl_433_ESP: 1.2 kb/s, 250 kHz RxBW, RSSI smoothing 2, peak threshold and no preamble/bit synchronization. Keep manual threshold floor.
+- Merge sub-100 us glitches without changing total elapsed time, classify rise-to-rise durations, accept a trailing zero, and retain repeated-frame validation. Added distorted-pulse tests for Nexus A6. No hardware wiring changes. Actual RF performance remains to be verified.
+
+## 2.13.0-dev (hardware variant A)
+
+- **Wiring change:** RA-02 RESET moves from GPIO32 to TCA9554 E3; DIO2 connects to GPIO32. GPIO17 stays disconnected. Do not flash older GPIO32-reset firmware onto rewired hardware.
+- E3 reset uses read-modify-write preserving the other expander outputs, then releases the line to high impedance. All APRS, RS41 and OOK initializations use this reset. Fix Arduino `degrees` macro collision in QMC5883P code.
+- Restore experimental 433.92 MHz OOK sensor receiver using SX1278 continuous DATA on DIO2 and ESP32 RMT; Nexus/Rubicson/Prologue decoders, repeated-frame validation, 24 recent sensors, diagnostic counts and adjustable OOK slicer floor.
+- Dedicated RMT capture task, independent from LVGL, with bounded capture restart. Exclusive RF ownership and restoration of APRS when leaving sensor mode. Bilingual sensor screen and preserved optional QMC5883P compass.
+- Physical reset, compass, RMT and RF performance require testing on the rewired unit. POCSAG not implemented in this release.
+
+## 2.12.3-dev
+
+- Optional QMC5883P magnetometer (I2C 0x2C, 3.3 V), automatic ID check and shared-bus driver.
+- Standalone bilingual Compass screen, flat 360-degree calibration, axis direction, mount offset, manual declination and NVS persistence.
+- Magnetic heading prioritized in RS41 and APRS navigation with GPS course / north-up fallback. No compass heading without valid calibration; samples paused during TX.
+- QMC5883P alone cannot compensate for tilt. Hold the assembled terminal level during calibration and navigation. Actual magnetic interference and hardware behavior still need testing.
+
+## 2.12.2-dev
+
+- Single-tap opening for main menu, radiosonde submenu, APRS stations and weather station lists; arrows and OK remain available.
+- Short-click events and deferred navigation; swipe/long press does not activate a menu. Preserve list scroll and resolve a visible station by identity instead of a changing live index.
+- Tap an APRS message to open the existing reply editor (no immediate transmission). Arrows select messages. Touch navigation button in station detail.
+
+## 2.12.1-dev
+
+- Circular RS41 navigation dial: true geographic azimuth, distance, 5-degree ticks, two-tone directional arrow and last valid target identity/frequency/age.
+- GPS course-up while moving (4/2.5 km/h hysteresis); north-up when stationary, GPS invalid, or forced by OK. No magnetometer/device-heading claim.
+- Preserve last valid sonde GPS fix during packet loss and channel changes within a receiver session. Amber stale indication after 15 s, no directional arrow within 5 m.
+- Bilingual navigation display and tested bearing/turn-angle/heading/fix-age logic. No extra canvas buffer or hardware changes.
+
+## 2.12.0-dev
+
+- Strict APRS RX address/header and supported payload validation; prevent malformed frames from creating stations or being relayed. Keep valid positionless messages, status, weather and telemetry. LoRa CRC compatibility unchanged.
+- Remove experimental 433.92 MHz OOK thermometer receiver from active firmware and both language menus; preserve APRS weather stations.
+- Czech/English separate single-frequency and list RX screens, scrollable frequency editor with on/off and numeric keypad.
+- Persistent 16-channel RS41 frequency list seeded from the supplied launch-site table. Skip disabled/duplicate frequencies; 3 s dwell, alternate polarity on each pass, hold a valid sonde until 15 s loss or manual next. Preserve independent single-frequency and spectrum modes.
+
+## 2.11.4-dev
+
+- Separate RS41 reception history: ten distinct IDs, tuned frequency and last successful reception date/time; newest first.
+- NVS persistence independent of SD track logging, immediate new/reordered/frequency-changed records, minute-throttled timestamp refresh and flush on RX stop.
+- Clock from existing RTC/GPS time service or CRC-valid sonde GPS time; unknown time explicitly shown. Local CET/CEST display.
+- Eight-item scrollable radiosonde submenu and compact ten-row history view.
+
 ## 2.11.3-dev
 
 - Touch frequency entry on RS41 receiver, portrait numeric keypad with clear/delete/cancel/tune.

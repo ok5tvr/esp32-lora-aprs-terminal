@@ -17,13 +17,17 @@ The firmware targets the classic Waveshare ESP32-Touch-LCD-3.5 board with:
 
 It is not a drop-in build for the ESP32-S3 edition.
 
-The assembled terminal uses an Ai-Thinker RA-02 (SX1278) and an ATGM336H GPS+BDS receiver. Both external modules are powered from **3.3 V**.
+The assembled terminal uses an Ai-Thinker RA-02 (SX1278) and an ATGM336H GPS+BDS receiver. These modules and optional QMC5883P use **3.3 V**.
+
+> [!IMPORTANT]
+> **Hardware variant A is required from v2.13.2.** With power off, move RA-02 RESET (pad 4) from GPIO32 to E3/EXIO3 (J6 schematic pin 15). DIO2 (pad 7) connects to GPIO32 (pin 13) for optional OOK reception. Never connect RESET and DIO2 together. Leave GPIO17 disconnected. Do not boot or flash pre-2.13.0 GPIO32-RESET firmware with DIO2 connected. For the first USB upgrade, leave DIO2 disconnected until the new firmware is flashed and power is off. Follow actual board signal labels; J6 numbers refer to the Rev 1.1 schematic.
+
 
 ## Wiring diagram and pinout
 
 ![Complete wiring diagram and J6 / RA-02 pinout](https://raw.githubusercontent.com/ok5tvr/esp32-lora-aprs-terminal/main/docs/images/wiring-en.svg)
 
-[Open full-size diagram](https://raw.githubusercontent.com/ok5tvr/esp32-lora-aprs-terminal/main/docs/images/wiring-en.svg). This is a logical wiring diagram, not a physical board view. Verify pin 1 orientation on the classic board before wiring. Pins not used in this project may still be connected to onboard peripherals.
+[Open full-size diagram](https://raw.githubusercontent.com/ok5tvr/esp32-lora-aprs-terminal/main/docs/images/wiring-en.svg). This is a logical wiring diagram, not a physical board view. The pinout follows the board sticker (BAT left, 5V right, 3V3 at bottom). Numbers are from the Rev 1.1 schematic. Verify actual connector labels, not just pin numbers. Pins not used in this project may still be connected to onboard peripherals.
 
 ## Onboard VSPI bus
 
@@ -50,11 +54,12 @@ The RA-02 uses independent HSPI.
 | 13 | MISO | 5 | GPIO13 |
 | 14 | MOSI | 9 | GPIO26 |
 | 15 | NSS / CS | 11 | GPIO33 |
-| 4 | RESET | 13 | GPIO32 |
+| 4 | RESET | 15 | E3 / EXIO3 (TCA9554) |
+| 7 | DIO2 (OOK DATA) | 13 | GPIO32 |
 | 5 | DIO0 | 6 | GPIO2 |
 | 3 | 3V3 | 31 or 32 | 3.3 V |
 | 1, 2, 9, 16 | GND | 3, 4, 29 or 30 | GND |
-| 6, 7, 8, 10, 11 | DIO1–DIO5 | not connected | — |
+| 6, 8, 10, 11 | DIO1, DIO3–DIO5 | not connected | — |
 
 ### Required precautions
 
@@ -93,7 +98,18 @@ The onboard I2C bus uses:
 | SDA | 21 |
 | SCL | 22 |
 
-The bus is shared by the touch controller, AXP2101 PMIC, RTC and other onboard devices.
+The bus is shared by the touch controller, AXP2101 PMIC, RTC and TCA9554 (0x20), which resets RA-02 via E3.
+
+| QMC5883P (optional) | J6 label | Schematic pin |
+|---|---|---|
+| VCC | 3V3 | 31 or 32 |
+| GND | GND | 3, 4, 29 or 30 |
+| SDA | SDA / GPIO21 | 27 |
+| SCL | SCL / GPIO22 | 25 |
+
+QMC5883P is optional: the terminal starts without it, and APRS, RS41, OOK and other services remain available. On relevant screens an absent device is retried every five seconds. Navigation uses valid calibrated MAG heading, otherwise GPS course while moving (enter at 4 km/h, exit below 2.5 km/h), otherwise north-up. A faulty device holding the shared I2C bus low is a separate electrical fault. DIO2 is optional for APRS/RS41-only use.
+
+[Compass calibration](https://github.com/ok5tvr/esp32-lora-aprs-terminal/blob/main/docs/COMPASS_QMC5883P.md).
 
 ## Battery and USB power
 

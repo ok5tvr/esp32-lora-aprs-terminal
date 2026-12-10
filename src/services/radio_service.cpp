@@ -174,6 +174,7 @@ void RadioService::update(
             Aprs::ParsedFrame parsed;
             if (Aprs::parseTnc2(rawTnc2, rawTnc2Length, parsed)) {
                 ++view_.validAprsPackets;
+                digiIgate_.ingestRfFrame(rawTnc2, rawTnc2Length, now);
                 stationStore_.ingest(
                     parsed,
                     packet.rssiDbm,
@@ -196,7 +197,6 @@ void RadioService::update(
                 ++view_.decodeErrors;
             }
 
-            digiIgate_.ingestRfFrame(rawTnc2, rawTnc2Length, now);
 
             Aprs::ParsedMessage parsedMessage;
             if (Aprs::parseMessageTnc2(rawTnc2, rawTnc2Length, parsedMessage)) {

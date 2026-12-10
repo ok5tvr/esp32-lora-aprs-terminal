@@ -7,6 +7,7 @@
 
 #include "app/localization.h"
 #include "ui/ui_components.h"
+#include "drivers/lvgl_port.h"
 
 namespace Ui {
 namespace MessagesScreen {
@@ -85,12 +86,13 @@ void refreshSelection() {
 }
 
 void rowClicked(lv_event_t* event) {
-    if (lv_event_get_code(event) != LV_EVENT_CLICKED) {
-        return;
-    }
-    selectedIndex = static_cast<std::size_t>(
-        reinterpret_cast<std::intptr_t>(lv_event_get_user_data(event)));
+    if(lv_event_get_code(event)!=LV_EVENT_SHORT_CLICKED||editorOverlay||pendingOpen)return;
+    const auto index=static_cast<std::size_t>(reinterpret_cast<std::intptr_t>(lv_event_get_user_data(event)));
+    if(index>=currentState.count)return;
+    selectedIndex=index;
     refreshSelection();
+    // Opens the existing reply editor; never transmits from a list tap.
+    requestNavigation(App::NavigationAction::Confirm);
 }
 
 void keyboardEvent(lv_event_t* event) {
@@ -272,7 +274,7 @@ void createRow(
     lv_obj_add_event_cb(
         row,
         rowClicked,
-        LV_EVENT_CLICKED,
+        LV_EVENT_SHORT_CLICKED,
         reinterpret_cast<void*>(static_cast<std::intptr_t>(index)));
 
     char titleText[96] = {};
@@ -337,8 +339,8 @@ void create(App::MessageSendHandler sendHandler, void* sendContext) {
     lv_label_set_text(
         statusLabel,
         App::Localization::text(
-            "OK = nova zprava; vyberte radek pro odpoved.",
-            "OK = new message; select a row to reply."));
+            "Dotyk: odpoved | OK: zprava",
+            "Tap: reply | OK: message"));
     lv_obj_set_width(statusLabel, 232);
     lv_label_set_long_mode(statusLabel, LV_LABEL_LONG_DOT);
     lv_obj_set_style_text_font(statusLabel, &lv_font_montserrat_14, 0);
@@ -370,6 +372,8 @@ void update(const Services::MessageStore::ViewState& state) {
         return;
     }
 
+    if(Drivers::LvglPort::touchPressed()||lv_obj_is_scrolling(listObject)||editorOverlay||pendingOpen)return;
+    const auto scrollY=lv_obj_get_scroll_y(listObject);
     currentState = state;
     renderedRevision = state.revision;
     if (selectedIndex >= currentState.count) {
@@ -407,6 +411,7 @@ void update(const Services::MessageStore::ViewState& state) {
         createRow(state.messages[index], index);
     }
     refreshSelection();
+    lv_obj_update_layout(listObject);lv_obj_scroll_to_y(listObject,scrollY,LV_ANIM_OFF);
 }
 
 void processPending() {
@@ -425,10 +430,10 @@ void processPending() {
 }
 
 void scroll(int direction) {
-    if (listObject == nullptr || direction == 0) {
-        return;
-    }
-    lv_obj_scroll_by(listObject, 0, direction > 0 ? -62 : 62, LV_ANIM_ON);
+    if(!listObject||!direction||!currentState.count||editorOverlay||pendingOpen)return;
+    selectedIndex=direction<0?(selectedIndex?selectedIndex-1:currentState.count-1):(selectedIndex+1)%currentState.count;
+    refreshSelection();
+    if(rows[selectedIndex])lv_obj_scroll_to_view(rows[selectedIndex],LV_ANIM_ON);
 }
 
 void compose() {

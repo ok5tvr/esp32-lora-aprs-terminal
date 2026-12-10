@@ -1,5 +1,6 @@
-#include "ui/screens/rf_th_screen.h"
 #include "ui/screens/sonde_screen.h"
+#include "ui/screens/compass_screen.h"
+#include "ui/screens/rf_th_screen.h"
 #include "ui/screen_manager.h"
 
 #include <Arduino.h>
@@ -220,10 +221,12 @@ void ScreenManager::update(
                 digiIgateState,
                 unreadMessageCount_,
                 newStationCount_));
-    } else if (currentScreen_ == App::ScreenId::RfTh) {
-        RfThScreen::update();
     } else if (currentScreen_ == App::ScreenId::Radiosonde) {
-        SondeScreen::update(reference, mapState);
+        SondeScreen::update(reference, mapState, gpsState);
+    } else if(currentScreen_==App::ScreenId::Compass){
+        CompassScreen::update();
+    } else if(currentScreen_==App::ScreenId::RfTh){
+        RfThScreen::update();
     } else if (currentScreen_ == App::ScreenId::LoRaStatus) {
         LoRaScreen::update(radioState);
     } else if (currentScreen_ == App::ScreenId::Diagnostics) {
@@ -242,7 +245,7 @@ void ScreenManager::update(
     } else if (currentScreen_ == App::ScreenId::StationDetail && selectedStationValid_) {
         StationDetailScreen::update(selectedStation_, reference, now);
     } else if (currentScreen_ == App::ScreenId::StationNavigation && selectedStationValid_) {
-        StationNavigationScreen::update(selectedStation_, reference, now);
+        StationNavigationScreen::update(selectedStation_, reference, now, gpsState);
     } else if (currentScreen_ == App::ScreenId::Weather) {
         WeatherScreen::update(weatherState, reference);
     } else if (currentScreen_ == App::ScreenId::WeatherDetail && selectedWeatherValid_) {
@@ -295,7 +298,7 @@ void ScreenManager::navigationThunk(App::NavigationAction action, void* context)
 
 void ScreenManager::queueNavigation(App::NavigationAction action) {
     const std::uint32_t now = millis();
-    if (static_cast<std::int32_t>(now - navigationLockedUntil_) < 0) {
+    if (navigationPending_ || static_cast<std::int32_t>(now - navigationLockedUntil_) < 0) {
         return;
     }
 
@@ -344,6 +347,7 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
         return;
     }
 
+    if(currentScreen_==App::ScreenId::Compass){CompassScreen::navigate(action);return;}
     if(currentScreen_==App::ScreenId::RfTh){RfThScreen::navigate(action,commandHandler_,commandContext_);return;}
     if(currentScreen_==App::ScreenId::Radiosonde){
         SondeScreen::navigate(action,commandHandler_,commandContext_);
@@ -383,9 +387,8 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
             StationsScreen::moveSelection(action == App::NavigationAction::Up ? -1 : 1);
         } else if (action == App::NavigationAction::Confirm &&
                    stationState_ != nullptr && stationState_->count > 0) {
-            const std::size_t index = StationsScreen::selectedIndex();
-            if (index < stationState_->count) {
-                selectedStation_ = stationState_->stations[index];
+            if (const auto* target=StationsScreen::selectedStation(*stationState_)) {
+                selectedStation_ = *target;
                 selectedStationValid_ = true;
                 show(App::ScreenId::StationDetail);
             }
@@ -414,9 +417,8 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
         if (action == App::NavigationAction::Up || action == App::NavigationAction::Down) {
             WeatherScreen::moveSelection(action == App::NavigationAction::Up ? -1 : 1);
         } else if (action == App::NavigationAction::Confirm && weatherState_ != nullptr && weatherState_->count > 0) {
-            const std::size_t index = WeatherScreen::selectedIndex();
-            if (index < weatherState_->count) {
-                selectedWeather_ = weatherState_->stations[index];
+            if (const auto* target=WeatherScreen::selectedStation(*weatherState_)) {
+                selectedWeather_ = *target;
                 selectedWeatherValid_ = true;
                 show(App::ScreenId::WeatherDetail);
             }
@@ -480,6 +482,7 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
 }
 
 void ScreenManager::show(App::ScreenId screen) {
+    if(currentScreen_==App::ScreenId::Compass)CompassScreen::leave();
     currentScreen_ = screen;
     navigationPending_ = false;
     navigationLockedUntil_ = millis() + 180U;
@@ -500,10 +503,12 @@ void ScreenManager::show(App::ScreenId screen) {
                 digiIgateState_,
                 unreadMessageCount_,
                 newStationCount_));
-    } else if (screen == App::ScreenId::RfTh) {
-        RfThScreen::create();
     } else if (screen == App::ScreenId::Radiosonde) {
         SondeScreen::create(commandHandler_,commandContext_);
+    } else if(screen==App::ScreenId::Compass){
+        CompassScreen::create();
+    } else if(screen==App::ScreenId::RfTh){
+        RfThScreen::create();
     } else if (screen == App::ScreenId::LoRaStatus) {
         LoRaScreen::create();
     } else if (screen == App::ScreenId::Diagnostics) {
@@ -527,6 +532,7 @@ void ScreenManager::show(App::ScreenId screen) {
         }
     } else if (screen == App::ScreenId::Stations) {
         StationsScreen::create();
+        if(stationState_)StationsScreen::update(*stationState_,referenceState_);
     } else if (screen == App::ScreenId::StationDetail) {
         StationDetailScreen::create();
         if (selectedStationValid_) {
@@ -535,10 +541,11 @@ void ScreenManager::show(App::ScreenId screen) {
     } else if (screen == App::ScreenId::StationNavigation) {
         StationNavigationScreen::create();
         if (selectedStationValid_) {
-            StationNavigationScreen::update(selectedStation_, referenceState_, millis());
+            StationNavigationScreen::update(selectedStation_, referenceState_, millis(), gpsState_);
         }
     } else if (screen == App::ScreenId::Weather) {
         WeatherScreen::create();
+        if(weatherState_)WeatherScreen::update(*weatherState_,referenceState_);
     } else if (screen == App::ScreenId::WeatherDetail) {
         WeatherDetailScreen::create();
         if (selectedWeatherValid_) WeatherDetailScreen::update(selectedWeather_, referenceState_, millis());

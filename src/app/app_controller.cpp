@@ -1,6 +1,7 @@
-#include "services/rf_th_service.h"
 #include "ui/screens/sonde_screen.h"
 #include "services/sonde_probe.h"
+#include "services/compass_service.h"
+#include "services/rf_th_service.h"
 #include "app/app_controller.h"
 
 #include <Arduino.h>
@@ -160,9 +161,13 @@ void AppController::update() {
         gps_.update(now);
     }
     time_.update(now, gps_.viewState());
+    Sonde::setHistoryClock(time_.viewState().valid?time_.viewState().utcEpoch:0);
+    Sonde::serviceHistory();
     if(radio_.sondeActive()){
-        if(RfTh::state().ready){if(screens_.currentScreen()!=ScreenId::RfTh){RfTh::stop();radio_.resumeFromSonde();}else RfTh::update();}
-        else if(screens_.currentScreen()!=ScreenId::Radiosonde){Sonde::stopProbe();radio_.resumeFromSonde();}
+        if(RfTh::state().ready){
+            if(screens_.currentScreen()!=ScreenId::RfTh){RfTh::stop();radio_.resumeFromSonde();}
+            else{RfTh::update();if(!RfTh::state().ready)radio_.resumeFromSonde();}
+        }else if(screens_.currentScreen()!=ScreenId::Radiosonde){Sonde::stopProbe();radio_.resumeFromSonde();}
         else {Sonde::updateProbe();if(!Sonde::probeState().ready){Sonde::stopProbe();radio_.resumeFromSonde();}}
     }
     else if (AppConfig::ENABLE_LORA) {
@@ -208,9 +213,11 @@ void AppController::update() {
     auto mapReference=referencePosition_;
     if(sondeMap&&Sonde::probeState().last.gpsValid){const auto& s=Sonde::probeState();mapReference.valid=true;mapReference.fromGps=false;mapReference.latitude=s.last.lat;mapReference.longitude=s.last.lon;mapReference.revision=s.trackRevision+0x80000000U;}
     map_.update(now,screens_.currentScreen()==ScreenId::Map||sondeMap,mapReference);
-    if(radio_.sondeActive())Sonde::serviceLog();
+    if(radio_.sondeActive()&&Sonde::probeState().ready)Sonde::serviceLog();
 
     diagnostics_.update(now);
+    const auto screen=screens_.currentScreen();
+    Services::MagCompass::update(millis(),screen==ScreenId::Radiosonde||screen==ScreenId::StationNavigation||screen==ScreenId::Compass,radio_.viewState().transmitting);
 
     screens_.update(
         now,
@@ -660,11 +667,15 @@ bool AppController::sendMessage(
 
 void AppController::handleCommand(Command command) {
     if(command==Command::RfThToggle){
+        if(screens_.currentScreen()!=ScreenId::RfTh)return;
         if(RfTh::state().ready){RfTh::stop();radio_.resumeFromSonde();}
+        else if(radio_.sondeActive()){RfTh::busy();}
         else if(radio_.suspendForSonde()){if(!RfTh::begin())radio_.resumeFromSonde();}
+        else RfTh::busy();
         return;
     }
     if(command==Command::SondeToggle){
+        if(RfTh::state().ready)return;
         if(radio_.sondeActive()){Sonde::stopProbe();radio_.resumeFromSonde();}
         else if(radio_.suspendForSonde()){Sonde::beginProbe();if(!Sonde::probeState().ready){Sonde::stopProbe();radio_.resumeFromSonde();}}
         return;

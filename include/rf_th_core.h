@@ -7,26 +7,100 @@ inline uint8_t crc8(const uint8_t* b){uint8_t c=0x6c;for(int i=0;i<5;i++){c^=b[i
 inline int signed12(unsigned n){return (n&0x800)?int(n)-4096:int(n);}
 inline bool decode(uint64_t w,bool slow,Reading& out){
     Reading v;unsigned h=w&255,t;
-    if(slow){unsigned type=(w>>32)&15;if(type!=9&&type!=5)return false;v.protocol=Protocol::Prologue;v.id=(w>>24)&255;v.channel=((w>>20)&3)+1;t=(w>>8)&4095;v.humidity=h==204?-1:int(h);v.battery=-1;}
+    if(slow){unsigned type=(w>>32)&15;if(type!=9&&type!=5)return false;v.protocol=Protocol::Prologue;v.id=(w>>24)&255;v.channel=((w>>20)&3)+1;t=(w>>8)&4095;v.humidity=h==204?-1:int(h);v.battery=((w>>23)&1);}
     else {if(((w>>8)&15)!=15)return false;v.id=(w>>28)&255;unsigned flags=(w>>24)&15;v.channel=(flags&3)+1;if(v.channel>3)return false;v.battery=(flags>>3)&1;t=(w>>12)&4095;uint8_t b[]={uint8_t(w>>28),uint8_t(w>>20),uint8_t(w>>12),0xf0,uint8_t(h)};if(!crc8(b)){v.protocol=Protocol::Rubicson;v.humidity=-1;}else{v.protocol=Protocol::Nexus;v.humidity=h?int(h):-1;}}
     v.temp10=signed12(t);if(v.temp10< -600||v.temp10>800||v.humidity>100)return false;out=v;return true;
 }
+struct PulseStats {
+    uint32_t pairs=0,syncs=0,frames=0,matches=0;
+};
 class Decoder {
-    uint64_t word=0,previous=0;unsigned bits=0,repeats=0;bool synced=false,previousValid=false;uint32_t last=0;
+    uint64_t word=0,previous=0;
+    unsigned bits=0,repeats=0;
+    bool synced=false,previousValid=false;
+    uint32_t last=0;
 public:
     bool slow=false;
+    PulseStats stats{};
     void reset(){word=previous=0;bits=repeats=0;synced=previousValid=false;last=0;}
     bool pulse(unsigned high,unsigned low,uint32_t now,Reading& out){
-        if(high<200||high>850){bits=0;synced=false;return false;}
-        unsigned scale=slow?2:1;
-        if(low>=3000*scale&&low<=5500*scale){
+        // A data slicer may shift the falling edge by several hundred us.
+        // Classify rise-to-rise periods rather than low duration alone.
+        if(high<120||high>1250||low<150||low>13000){bits=0;synced=false;return false;}
+        unsigned period=high+low;
+        ++stats.pairs;
+        const bool sync=slow?(period>=7000&&period<=12000):(period>=3450&&period<=5800);
+        if(sync){
+            ++stats.syncs;
             bool ok=false;
-            if(synced&&bits==36){if(previousValid&&word==previous&&uint32_t(now-last)<2000)++repeats;else repeats=1;previous=word;previousValid=true;last=now;if(repeats==(slow?4u:3u))ok=decode(word,slow,out);}
+            if(synced&&(bits==36||bits==37)){
+                ++stats.frames;
+                if(previousValid&&word==previous&&uint32_t(now-last)<2000){++repeats;++stats.matches;}
+                else repeats=1;
+                previous=word;previousValid=true;last=now;
+                if(repeats==(slow?4u:3u))ok=decode(word,slow,out);
+            }
             word=0;bits=0;synced=true;return ok;
         }
         if(!synced)return false;
-        int bit=-1;if(low>=650*scale&&low<=1350*scale)bit=0;else if(low>=1550*scale&&low<=2450*scale)bit=1;
-        if(bit<0||bits>=36){synced=false;bits=0;return false;}word=(word<<1)|unsigned(bit);++bits;return false;
+        int bit=-1;
+        if(slow){
+            if(period>=2000&&period<=3150)bit=0;
+            else if(period>=3500&&period<=5350)bit=1;
+        }else{
+            if(period>=1120&&period<=1900)bit=0;
+            else if(period>=2050&&period<=3050)bit=1;
+        }
+        // Some sensors transmit an additional trailing zero.
+        if(bits==36&&bit==0){bits=37;return false;}
+        if(bit<0||bits>=36){synced=false;bits=0;return false;}
+        word=(word<<1)|unsigned(bit);++bits;return false;
+    }
+};
+class PulseStream {
+    unsigned high=0;
+    Decoder fast,slow;
+public:
+    PulseStream(){slow.slow=true;}
+    void reset(){high=0;fast.reset();slow.reset();}
+    PulseStats stats()const{
+        return {fast.stats.pairs+slow.stats.pairs,fast.stats.syncs+slow.stats.syncs,
+                fast.stats.frames+slow.stats.frames,fast.stats.matches+slow.stats.matches};
+    }
+    template<class Emit> void segment(bool level,unsigned duration,uint32_t now,Emit emit){
+        if(!duration)return;
+        if(level){high=duration;return;}
+        if(!high)return;
+        Reading v;
+        if(fast.pulse(high,duration,now,v))emit(v);
+        if(slow.pulse(high,duration,now,v))emit(v);
+        high=0;
+    }
+};
+// Merge short opposite-polarity glitches into the surrounding same-level
+// intervals. Preserve elapsed time; dropping a single edge would invert all
+// subsequent pulse/gap pairs. Keep two pending segments for look-ahead.
+class PulseFilter {
+    struct Run{bool level=false;uint32_t us=0;};
+    Run a{},b{};
+    unsigned count=0;
+public:
+    uint32_t glitches=0;
+    void reset(){count=0;a={};b={};}
+    template<class Emit> void segment(bool level,uint32_t duration,Emit emit){
+        if(!duration)return;
+        Run c{level,duration};
+        if(!count){a=c;count=1;return;}
+        if(count==1){
+            if(a.level==c.level)a.us+=c.us;
+            else{b=c;count=2;}
+            return;
+        }
+        if(b.level==c.level){b.us+=c.us;return;}
+        if(a.level==c.level&&b.us<100){
+            a.us+=b.us+c.us;b={};count=1;++glitches;return;
+        }
+        emit(a.level,a.us);a=b;b=c;
     }
 };
 // Timestamp-based OOK pulse decoder; no assumption of uniform sampling.

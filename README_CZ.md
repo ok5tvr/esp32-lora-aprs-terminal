@@ -4,14 +4,22 @@
 
 Multifunkční radioamatérský terminál pro klasickou desku Waveshare ESP32-Touch-LCD-3.5 (ESP32-D0WDR2-V3, nikoliv ESP32-S3), modul Ai-Thinker RA-02/SX1278 a GPS+BDS ATGM336H.
 
+**Aktuální verze: 2.13.2 (varianta A).**
+
+> [!IMPORTANT]
+> **Od v2.13.2 je nutná varianta A.** Při vypnutém napájení přesuňte RESET RA-02 (pad 4) z GPIO32 na E3/EXIO3 (J6 podle schématu pin 15). Pro příjem OOK připojte DIO2 (pad 7) na GPIO32 (pin 13). RESET a DIO2 nikdy nespojujte. GPIO17 ponechte nezapojený. Po připojení DIO2 nesmí být spuštěn ani nahrán firmware před 2.13.0 s RESET na GPIO32. Při prvním USB upgradu nechte DIO2 odpojený, připojte jej až po nahrání nové verze a vypnutí napájení. Řiďte se označením signálů na desce; čísla J6 jsou podle schématu rev. 1.1.
+
 ## Funkce hlavní větve
 
 - LoRa APRS příjem a vysílání, tracker SmartBeaconing, APRS zprávy, DIGI a jednosměrná RF → APRS-IS iGate.
 - Seznam přijatých stanic, APRS meteostanice, offline mapa, GPS navigace a záznam trasy.
 - Experimentální příjem RS41 podle rdzTTGOsonde, ruční ladění, spektrální skener 400–406 MHz s kurzorem a ověřením vybrané frekvence.
+- RF teploměry 433,920 MHz (Nexus, Rubicson, experimentálně Prologue) přes DIO2/GPIO32; až 24 čidel.
+- Volitelný QMC5883P, kalibrace a navigace k APRS stanicím a sondám.
+- Seznam frekvencí RS41 a historie 10 detekcí.
 - Vertikální dotykové rozhraní 320 × 480 a česká i anglická lokalizace, diagnostika a Web OTA.
 
-Příjem radiosond je ve vývoji; RA-02 má deklarovaný rozsah 410–525 MHz a skutečnou citlivost pod 410 MHz nelze zaručit. LoRa APRS a příjem sond sdílejí jeden rádiový čip a nelze je provozovat současně. Podrobnosti viz [RDZ RS41](docs/RDZ_RS41.md).
+Příjem radiosond je ve vývoji; RA-02 má deklarovaný rozsah 410–525 MHz a skutečnou citlivost pod 410 MHz nelze zaručit. LoRa APRS, příjem sond a teploměrů sdílejí jeden rádiový čip a nelze je provozovat současně. Podrobnosti viz [RDZ RS41](docs/RDZ_RS41.md).
 
 ## Hardware a zapojení
 
@@ -31,11 +39,12 @@ Příjem radiosond je ve vývoji; RA-02 má deklarovaný rozsah 410–525 MHz a 
 | 13 | MISO | 5 | GPIO13 |
 | 14 | MOSI | 9 | GPIO26 |
 | 15 | NSS / CS | 11 | GPIO33 |
-| 4 | RESET | 13 | GPIO32 |
+| 4 | RESET | 15 | E3 / EXIO3 (TCA9554) |
+| 7 | DIO2 (OOK DATA) | 13 | GPIO32 |
 | 5 | DIO0 | 6 | GPIO2 |
 | 3 | 3V3 | 31 nebo 32 | 3,3 V |
 | 1, 2, 9, 16 | GND | 3, 4, 29 nebo 30 | GND |
-| 6, 7, 8, 10, 11 | DIO1–DIO5 | nezapojeno | — |
+| 6, 8, 10, 11 | DIO1, DIO3–DIO5 | nezapojeno | — |
 
 ### GPS ATGM336H
 
@@ -46,7 +55,22 @@ Příjem radiosond je ve vývoji; RA-02 má deklarovaný rozsah 410–525 MHz a 
 | GND | pin 3, 4, 29 nebo 30 | společná GND |
 | RXD / PPS (je-li vyveden) | nezapojeno | — |
 
-**Oba moduly jsou napájeny z 3,3 V.** Nepřipojujte 5 V k RA-02. Připojte společnou zem; vývody GPS identifikujte podle potisku nosného modulu. Před vysíláním připojte anténu, u RA-02 doplňte blokovací kondenzátory a podle potřeby pull-down 10 kΩ na GPIO2. I2S audio ponechte vypnuté.
+### Volitelný QMC5883P (I²C 0x2C)
+
+| QMC5883P (volitelný) | Označení J6 | Pin dle schématu |
+|---|---|---|
+| VCC | 3V3 | 31 nebo 32 |
+| GND | GND | 3, 4, 29 nebo 30 |
+| SDA | SDA / GPIO21 | 27 |
+| SCL | SCL / GPIO22 | 25 |
+
+QMC5883P je volitelný: terminál startuje i bez něj, APRS, RS41, OOK a ostatní služby zůstávají dostupné. Na příslušných obrazovkách se chybějící senzor zkouší detekovat každých 5 sekund. Navigace používá platný kalibrovaný MAG kurz, jinak platný GPS kurz za pohybu (od 4 km/h, přepnutí zpět pod 2,5 km/h), jinak sever nahoře. Zkrat nebo blokování společné I²C vadným modulem je samostatná elektrická závada. DIO2 je volitelný při použití pouze APRS/RS41.
+
+**Všechny externí moduly jsou napájeny z 3,3 V.** Nepřipojujte 5 V k RA-02. Připojte společnou zem; vývody GPS identifikujte podle potisku nosného modulu. Před vysíláním připojte anténu, u RA-02 doplňte blokovací kondenzátory a podle potřeby pull-down 10 kΩ na GPIO2. I2S audio ponechte vypnuté.
+
+## RF teploměry
+
+Otevřete RF teplomery a stiskněte SPUSTIT. Po zastavení nebo odchodu z obrazovky se obnoví APRS. Diagnostika E/P/S/F/M/OK/LOST, výchozí FLOOR 12. [Podrobný postup](docs/HARDWARE_VARIANT_A.md) · [Kalibrace kompasu](docs/COMPASS_QMC5883P.md).
 
 ## Instalace
 

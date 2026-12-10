@@ -8,11 +8,16 @@ This page describes the shortest path from assembled hardware to receiving LoRa 
 - Ai-Thinker RA-02 / SX1278 433 MHz module
 - 433 MHz antenna
 - Optional ATGM336H or other NMEA GPS receiver
+- Optional QMC5883P (3.3 V I2C)
 - Optional FAT32 microSD card
 - USB-C cable and a stable 5 V supply
 - Optional protected 1-cell Li-Pol/Li-ion battery
 
 See [Hardware and Wiring](Hardware-and-Wiring) / [Hardware a zapojení (CZ)](Hardware-and-Wiring-CZ) before applying power. The RA-02 and the ATGM336H used in this build both use 3.3 V.
+
+> [!IMPORTANT]
+> **v2.13.2 requires hardware variant A.** Move RA-02 RESET from GPIO32 to E3/EXIO3 (J6 schematic pin 15) with power off. DIO2 may then be connected to GPIO32 (pin 13) for OOK. For the first USB upgrade, keep DIO2 disconnected until the new firmware has been flashed and power is off. Never boot pre-2.13.0 GPIO32-RESET firmware with DIO2 connected. See [Hardware and Wiring](Hardware-and-Wiring).
+
 
 ## 2. Build and upload
 
@@ -31,12 +36,14 @@ For the first installation of an OTA-capable version, upload the complete projec
 A normal serial startup contains lines similar to:
 
 ```text
-[I][APP] LoRa APRS Terminal v2.7.9
-[I][DISPLAY] Ready: 480 x 320 on VSPI
+[I][APP] LoRa APRS Terminal v2.13.2
+[I][DISPLAY] Ready: 320 x 480 on VSPI
 [I][POWER] AXP2101 ready
 [I][TOUCH] Ready
 [I][SD] SDHC card ready
 [I][GPS] UART2 listening at 9600 baud on GPIO4
+RADIO RESET E3 OK; DIO2 GPIO32 input
+[I][RADIO] Receiver active
 ```
 
 If the device repeatedly restarts or reports a panic, go to [Troubleshooting](Troubleshooting).
@@ -91,3 +98,9 @@ The onboard BOOT button can send a one-shot position beacon:
 - do not hold BOOT during reset or power-on
 
 A manual BOOT beacon uses the saved Tracker source, packet format, APRS symbol, path and comment. The separate **Beacon** page can send a one-shot packet with its own source, path and comment. Ensure that transmitting is legal at your location and that an antenna is connected.
+
+## 8. Optional compass and RF thermometers
+
+The QMC5883P is optional. With no sensor fitted, APRS, RS41, OOK and other services remain available. Navigation uses a valid calibrated magnetic heading, otherwise valid GPS course while moving, otherwise north-up. A sensor electrically blocking the shared I2C bus is a separate fault.
+
+For OOK, connect DIO2 to GPIO32 and press START on RF thermometers. APRS resumes when leaving OOK or RS41.

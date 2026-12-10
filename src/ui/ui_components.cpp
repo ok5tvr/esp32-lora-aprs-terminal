@@ -27,11 +27,11 @@ void formatVoltageCz(char* output, std::size_t capacity, std::uint16_t millivolt
 }
 
 void navigationEvent(lv_event_t* event) {
-    if (lv_event_get_code(event) != LV_EVENT_CLICKED || currentHandler == nullptr) {
+    if (lv_event_get_code(event) != LV_EVENT_SHORT_CLICKED) {
         return;
     }
     const std::intptr_t raw = reinterpret_cast<std::intptr_t>(lv_event_get_user_data(event));
-    currentHandler(static_cast<App::NavigationAction>(raw), currentContext);
+    requestNavigation(static_cast<App::NavigationAction>(raw));
 }
 
 void createButton(lv_obj_t* parent, const char* text, App::NavigationAction action) {
@@ -46,7 +46,7 @@ void createButton(lv_obj_t* parent, const char* text, App::NavigationAction acti
     lv_obj_add_event_cb(
         button,
         navigationEvent,
-        LV_EVENT_CLICKED,
+        LV_EVENT_SHORT_CLICKED,
         reinterpret_cast<void*>(static_cast<std::intptr_t>(action)));
 
     lv_obj_t* label = lv_label_create(button);
@@ -57,6 +57,10 @@ void createButton(lv_obj_t* parent, const char* text, App::NavigationAction acti
 }
 
 }  // namespace
+
+void requestNavigation(App::NavigationAction action) {
+    if (currentHandler) currentHandler(action,currentContext);
+}
 
 void resetScreen() {
     lv_obj_t* screen = lv_scr_act();

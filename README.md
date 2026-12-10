@@ -2,10 +2,14 @@
 
 **English** | [Česky](README_CZ.md)
 
-The current main branch contains the portrait LoRa APRS terminal and experimental RDZ RS41 receiver, continuous spectrum scan and manual frequency entry. See [RS41 notes](docs/RDZ_RS41.md). The single SX1278 is shared between APRS and sonde modes. RF sensitivity below the RA-02 specified 410–525 MHz range is not guaranteed.
+**Current main: v2.13.2 (hardware variant A).** Portrait LoRa APRS terminal, RS41 channel scanning/history/navigation, OOK thermometers at 433.920 MHz via DIO2/GPIO32 and optional QMC5883P. APRS, RS41 and OOK share one SX1278 and are mutually exclusive. Reception below the RA-02 specified 410 MHz lower limit is experimental.
 
-> Version 2.7.12 adds selectable Europe 300 and Poland 1200 LoRa APRS radio presets. Both presets use the firmware maximum of 17 dBm by default, while the validated Custom profile remains available.
-> Devices that already use the v2.7.8 A/B partition table can install v2.7.12 through Web OTA. Older single-slot installations must first receive a complete USB upload.
+> [!IMPORTANT]
+> **Hardware variant A is required from v2.13.2.** With power off, move RA-02 RESET (pad 4) from GPIO32 to E3/EXIO3 (J6 schematic pin 15). DIO2 (pad 7) connects to GPIO32 (pin 13) for optional OOK reception. Never connect RESET and DIO2 together. Leave GPIO17 disconnected. Do not boot or flash pre-2.13.0 GPIO32-RESET firmware with DIO2 connected. For the first USB upgrade, leave DIO2 disconnected until the new firmware is flashed and power is off. Follow actual board signal labels; J6 numbers refer to the Rev 1.1 schematic.
+
+
+> Historical note: version 2.7.12 adds selectable Europe 300 and Poland 1200 LoRa APRS radio presets. Both presets use the firmware maximum of 17 dBm by default, while the validated Custom profile remains available.
+> Older single-slot installations must first receive a complete USB upload. Follow the variant A migration precautions above.
 
 
 PlatformIO project for the **classic ESP32-D0WDR2-V3** Waveshare board with:
@@ -26,22 +30,25 @@ This project is **not** for the ESP32-S3 version of the board.
 - Current Sun altitude is displayed in degrees, including negative values below the horizon.
 - Dynamic astronomy values refresh every five minutes, while date or significant position changes force an immediate recalculation.
 
-## Main menu order in version 2.7.12
+## Main menu order in v2.13.2
 
 1. LoRa APRS
-2. Prijate stanice / Received stations
-3. Zpravy / Messages
-4. Meteostanice / Weather stations
-5. Mapa / Map
-6. Tracker
-7. Beacon
-8. Stopar / Trail logger
-9. DIGI / iGate
-10. GPS prijimac / GPS receiver
-11. Astronomie / Astronomy
-12. Diagnostika / Diagnostics
-13. Napajeni / Power
-14. Nastaveni / Settings
+2. Radiosondy / Radiosondes
+3. RF teplomery / RF thermometers
+4. Prijate stanice / Received stations
+5. Zpravy / Messages
+6. Meteostanice / Weather stations
+7. Mapa / Map
+8. Tracker
+9. Beacon
+10. Stopar / Trail logger
+11. DIGI / iGate
+12. GPS prijimac / GPS receiver
+13. Kompas / Compass
+14. Astronomie / Astronomy
+15. Diagnostika / Diagnostics
+16. Napajeni / Power
+17. Nastaveni / Settings
 
 ## Important upgrade note for v2.7.8
 
@@ -67,7 +74,7 @@ Before the first build after replacing an older S3 project, delete the `.pio` di
 
 ## Hardware and wiring
 
-The project uses the classic ESP32-Touch-LCD-3.5 (not S3), Ai-Thinker RA-02/SX1278 and ATGM336H GPS+BDS. Both external modules are supplied from **3.3 V**.
+The project uses the classic ESP32-Touch-LCD-3.5 (not S3), Ai-Thinker RA-02/SX1278 and ATGM336H GPS+BDS. The RA-02, ATGM336H and optional QMC5883P use **3.3 V**.
 
 ![Complete wiring diagram and pinout](docs/images/wiring-en.svg)
 
@@ -79,11 +86,12 @@ The project uses the classic ESP32-Touch-LCD-3.5 (not S3), Ai-Thinker RA-02/SX12
 | 13 | MISO | 5 | GPIO13 |
 | 14 | MOSI | 9 | GPIO26 |
 | 15 | NSS / CS | 11 | GPIO33 |
-| 4 | RESET | 13 | GPIO32 |
+| 4 | RESET | 15 | E3 / EXIO3 (TCA9554) |
+| 7 | DIO2 (OOK DATA) | 13 | GPIO32 |
 | 5 | DIO0 | 6 | GPIO2 |
 | 3 | 3V3 | 31 or 32 | 3.3 V |
 | 1, 2, 9, 16 | GND | 3, 4, 29 or 30 | GND |
-| 6, 7, 8, 10, 11 | DIO1–DIO5 | not connected | — |
+| 6, 8, 10, 11 | DIO1, DIO3–DIO5 | not connected | — |
 
 ### GPS ATGM336H (UART2)
 
@@ -95,6 +103,19 @@ The project uses the classic ESP32-Touch-LCD-3.5 (not S3), Ai-Thinker RA-02/SX12
 | RXD / PPS (if present) | not connected | — |
 
 Identify GPS pads by their printed labels. Do not infer their physical order from this logical diagram. Do not apply 5 V to the RA-02 or 5 V logic to GPIO4.
+
+### Optional QMC5883P (I2C 0x2C)
+
+| QMC5883P (optional) | J6 label | Schematic pin |
+|---|---|---|
+| VCC | 3V3 | 31 or 32 |
+| GND | GND | 3, 4, 29 or 30 |
+| SDA | SDA / GPIO21 | 27 |
+| SCL | SCL / GPIO22 | 25 |
+
+QMC5883P is optional: the terminal starts without it, and APRS, RS41, OOK and other services remain available. On relevant screens an absent device is retried every five seconds. Navigation uses valid calibrated MAG heading, otherwise GPS course while moving (enter at 4 km/h, exit below 2.5 km/h), otherwise north-up. A faulty device holding the shared I2C bus low is a separate electrical fault. DIO2 is optional for APRS/RS41-only use.
+
+[Compass calibration](docs/COMPASS_QMC5883P.md) · [RF thermometers and migration](docs/HARDWARE_VARIANT_A.md)
 
 ## Hardware buses
 
@@ -119,8 +140,9 @@ LCD and microSD share the data lines but have independent chip-select pins.
 | MISO | 13 |
 | MOSI | 26 |
 | NSS / CS | 33 |
-| RESET | 32 |
+| RESET | E3 (TCA9554) |
 | DIO0 | 2 |
+| DIO2 | 32 (input, OOK) |
 | DIO1 | not connected |
 | VCC | 3.3 V only |
 | GND | GND |
@@ -135,6 +157,10 @@ GPIO2 is a boot-strapping pin. Add a 10 kOhm pulldown from GPIO2 to GND so RA-02
 LVGL objects are allocated preferentially in the onboard PSRAM. The display draw buffer is allocated at runtime in internal DMA-capable RAM and uses 12 display lines. This prevents large static arrays from overflowing the classic ESP32 `.dram0.bss` region. If PSRAM is unavailable, LVGL falls back to internal heap; the serial monitor reports both free internal RAM and free PSRAM at startup.
 
 ## Current functions
+
+- RS41 channel scanning, ten-item history and compass navigation
+- 433.920 MHz RF thermometers (Nexus, Rubicson, experimental Prologue), up to 24 sensors, GPIO32 edge capture
+- optional QMC5883P with calibration and GPS/north-up fallback
 
 - splash screen
 - touch menu with Up, Down, OK and Back buttons
@@ -347,7 +373,7 @@ On **Prijate stanice**, Up/Down selects a row and OK opens its detail. A second
 OK starts simple bearing/distance navigation when the entity has a position.
 The reference is the live GPS fix when available, otherwise the configured
 default position. The displayed direction is a geographic bearing; the board
-has no enabled compass, so it is not a turn-by-turn heading indicator.
+supports an optional calibrated QMC5883P. Without it, navigation uses GPS course or north-up; GPS course is not device orientation.
 
 ## Battery display power saving and RTC clock in version 2.3.0
 

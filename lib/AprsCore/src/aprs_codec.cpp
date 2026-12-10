@@ -7,6 +7,55 @@
 namespace Aprs {
 namespace {
 
+bool upperAlnum(std::uint8_t c){return (c>='A'&&c<='Z')||(c>='0'&&c<='9');}
+bool validAddress(const std::uint8_t* p,std::size_t n,std::size_t maxBase,bool source){
+    if(!p||!n)return false;
+    std::size_t base=0;bool letter=false;
+    while(base<n&&upperAlnum(p[base])){letter|=p[base]>='A'&&p[base]<='Z';++base;}
+    if(!base||base>maxBase||(source&&!letter))return false;
+    if(base==n)return true;
+    // LoRa APRS also uses application SSIDs above AX.25's 15 (e.g. -17).
+    if(p[base]!='-'||n-base<2||n-base>3)return false;
+    for(std::size_t i=base+1;i<n;i++)if(p[i]<'0'||p[i]>'9')return false;
+    return true;
+}
+bool validHeader(const std::uint8_t* begin,const std::uint8_t* gt,const std::uint8_t* colon){
+    if(!validAddress(begin,gt-begin,6,true))return false;
+    const auto* p=gt+1;
+    unsigned token=0;
+    while(p<colon){
+        const auto* end=p;while(end<colon&&*end!=',')++end;
+        std::size_t n=end-p;
+        if(!n)return false;
+        if(token==0){if(!validAddress(p,n,6,false))return false;}
+        else {
+            if(p[n-1]=='*')--n;
+            // APRS-IS q constructs are case-sensitive and not RF callsigns.
+            bool q=n==3&&p[0]=='q'&&p[1]=='A'&&p[2]>='A'&&p[2]<='Z';
+            if(!q&&!validAddress(p,n,15,false))return false;
+        }
+        ++token;
+        if(end==colon)return true;
+        p=end+1;
+    }
+    return false;
+}
+bool symbolTableValid(std::uint8_t c,bool compressed=false){
+    return c=='/'||c=='\\'||(c>='A'&&c<='Z')||
+        (compressed?(c>='a'&&c<='j'):(c>='0'&&c<='9'));
+}
+bool symbolValid(std::uint8_t c){return c>=33&&c<=126;}
+bool micEType(std::uint8_t c){return c=='`'||c=='\''||c==0x1c||c==0x1d;}
+bool validInformationBytes(const std::uint8_t* p,std::size_t n){
+    if(!n)return false;
+    const bool mice=micEType(p[0]);
+    for(std::size_t i=0;i<n;i++){
+        // Mic-E core permits bytes below ASCII space. Never allow NUL/CR/LF.
+        if(p[i]==0||p[i]==10||p[i]==13)return false;
+        if(p[i]<32&&!(mice&&i<7&&p[i]>=28))return false;
+    }
+    return true;
+}
 bool isDigitOrSpace(std::uint8_t value) {
     return (value >= '0' && value <= '9') || value == ' ';
 }
@@ -89,7 +138,9 @@ bool parseUncompressedPosition(
         static_cast<double>(digitValue(position[15]) * 10 + digitValue(position[16])) / 100.0;
 
     if (latitudeDegrees > 90 || longitudeDegrees > 180 ||
-        latitudeMinutes >= 60.0 || longitudeMinutes >= 60.0) {
+        latitudeMinutes >= 60.0 || longitudeMinutes >= 60.0 ||
+        (latitudeDegrees==90&&latitudeMinutes>0)||(longitudeDegrees==180&&longitudeMinutes>0)||
+        !symbolTableValid(position[8])||!symbolValid(position[18])) {
         return false;
     }
 
@@ -128,7 +179,7 @@ bool parseCompressedPosition(
     std::size_t length,
     ParsedFrame& frame) {
 
-    if (position == nullptr || length < 10) {
+    if (position == nullptr || length < 10 || !symbolTableValid(position[0],true)||!symbolValid(position[9])) {
         return false;
     }
 
@@ -162,9 +213,9 @@ bool parsePositionAt(
     std::size_t length,
     ParsedFrame& frame) {
 
-    if (parseUncompressedPosition(position, length, frame)) {
-        return true;
-    }
+    if (parseUncompressedPosition(position, length, frame)) return true;
+    // Do not reinterpret a malformed uncompressed position as compressed.
+    if(length>=19&&position[4]=='.'&&position[14]=='.')return false;
     return parseCompressedPosition(position, length, frame);
 }
 
@@ -288,6 +339,7 @@ bool parseMicEPosition(
         longitude = -longitude;
     }
 
+    if(std::fabs(latitude)>90.0||std::fabs(longitude)>180.0||!symbolValid(information[7])||!symbolTableValid(information[8]))return false;
     frame.latitude = latitude;
     frame.longitude = longitude;
     frame.symbolCode = static_cast<char>(information[7]);
@@ -817,7 +869,7 @@ bool parseTnc2Internal(
 
     const std::size_t sourceLength =
         static_cast<std::size_t>(destinationSeparator - tnc2);
-    if (sourceLength == 0 || sourceLength > MAX_SOURCE_CALL_LENGTH) {
+    if (sourceLength == 0 || sourceLength > MAX_SOURCE_CALL_LENGTH || !validHeader(tnc2,destinationSeparator,informationSeparator)) {
         return false;
     }
 
@@ -838,16 +890,15 @@ bool parseTnc2Internal(
     const std::size_t informationLength =
         length - static_cast<std::size_t>(information - tnc2);
 
-    if (allowThirdParty && informationLength > 1 && information[0] == '}') {
-        ParsedFrame inner;
-        if (parseTnc2Internal(information + 1, informationLength - 1, inner, false)) {
-            frame = inner;
-            return true;
-        }
+    if(!informationLength)return false;
+    if(information[0]=='}'){
+        if(!allowThirdParty||informationLength<2)return false;
+        return parseTnc2Internal(information+1,informationLength-1,frame,false);
     }
+    if(!validInformationBytes(information,informationLength))return false;
 
     if (informationLength > 0 && information[0] == ';') {
-        if (!parseObject(information, informationLength, parsed)) {
+        if (!parseObject(information, informationLength, parsed) || (parsed.alive&&!parsed.hasPosition)) {
             return false;
         }
         parseWeatherInformation(information, informationLength, parsed);
@@ -857,7 +908,7 @@ bool parseTnc2Internal(
     }
 
     if (informationLength > 0 && information[0] == ')') {
-        if (!parseItem(information, informationLength, parsed)) {
+        if (!parseItem(information, informationLength, parsed) || (parsed.alive&&!parsed.hasPosition)) {
             return false;
         }
         parseWeatherInformation(information, informationLength, parsed);
@@ -878,22 +929,36 @@ bool parseTnc2Internal(
         destinationLength = static_cast<std::size_t>(ssidSeparator - destination);
     }
 
-    if (!parseMicEPosition(
-            destination,
-            destinationLength,
-            information,
-            informationLength,
-            parsed)) {
-        parsePositionInformation(information, informationLength, parsed);
+    const auto dti=information[0];
+    if(micEType(dti)){
+        if(destinationLength!=6||!parseMicEPosition(destination,destinationLength,information,informationLength,parsed))return false;
+    }else if(dti=='!'||dti=='='||dti=='/'||dti=='@'){
+        if(!parsePositionInformation(information,informationLength,parsed))return false;
     }
     parseWeatherInformation(information, informationLength, parsed);
     parseExtendedInformation(information, informationLength, parsed);
+    if(!parsed.hasPosition){
+        // Known positionless APRS reports. Unsupported DTIs are not station records.
+        switch(dti){
+        case '>': if(informationLength<2)return false;break;
+        case '_': if(!parsed.weather.valid)return false;break;
+        case 'T': if(!parsed.telemetry.valid||informationLength<6||information[1]!='#')return false;break;
+        case ':': {ParsedMessage msg;if(!parseMessageTnc2(tnc2,length,msg))return false;break;}
+        case '?': if(informationLength<2)return false;break;
+        case 0x24: if(informationLength<6)return false;break; // raw NMEA / other $ reports
+        case '{': if(informationLength<3)return false;break; // user-defined data
+        case '<': if(informationLength<2)return false;break; // station capabilities
+        default:return false;
+        }
+    }
 
     frame = parsed;
     return true;
 }
 
 }  // namespace
+
+bool validSourceCall(const char* call){return call&&validAddress(reinterpret_cast<const std::uint8_t*>(call),std::strlen(call),6,true);}
 
 bool encodeTnc2(
     const char* tnc2,
@@ -1314,7 +1379,7 @@ bool parseMessageTnc2Internal(
         tnc2 + afterSource,
         length - afterSource,
         ':');
-    if (informationSeparator == nullptr || informationSeparator + 1 > tnc2 + length) {
+    if (informationSeparator == nullptr || informationSeparator + 1 > tnc2 + length || !validHeader(tnc2,sourceEnd,informationSeparator)) {
         return false;
     }
 
@@ -1330,6 +1395,7 @@ bool parseMessageTnc2Internal(
             false);
     }
 
+    if(!validInformationBytes(information,informationLength))return false;
     // ':' DTI + 9-byte addressee + ':' + body.
     if (informationLength < 11 || information[0] != ':' || information[10] != ':') {
         return false;

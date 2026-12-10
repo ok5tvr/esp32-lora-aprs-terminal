@@ -16,6 +16,8 @@ void verifyMenu(
 
     const App::ScreenId expectedTargets[App::MenuModel::ITEM_COUNT] = {
         App::ScreenId::LoRaStatus,
+        App::ScreenId::Radiosonde,
+        App::ScreenId::RfTh,
         App::ScreenId::Stations,
         App::ScreenId::Messages,
         App::ScreenId::Weather,
@@ -25,6 +27,7 @@ void verifyMenu(
         App::ScreenId::Trail,
         App::ScreenId::DigiIgate,
         App::ScreenId::GpsStatus,
+        App::ScreenId::Compass,
         App::ScreenId::Astronomy,
         App::ScreenId::Diagnostics,
         App::ScreenId::Power,
@@ -46,6 +49,8 @@ void verifyMenu(
 int main() {
     const char* const czechTitles[App::MenuModel::ITEM_COUNT] = {
         "LoRa APRS",
+        "Radiosondy",
+        "RF teplomery",
         "Prijate stanice",
         "Zpravy",
         "Meteostanice",
@@ -55,6 +60,7 @@ int main() {
         "Stopar",
         "DIGI / iGate",
         "GPS prijimac",
+        "Kompas",
         "Astronomie",
         "Diagnostika",
         "Napajeni",
@@ -63,6 +69,8 @@ int main() {
 
     const char* const englishTitles[App::MenuModel::ITEM_COUNT] = {
         "LoRa APRS",
+        "Radiosondes",
+        "RF thermometers",
         "Received stations",
         "Messages",
         "Weather stations",
@@ -72,6 +80,7 @@ int main() {
         "Trail logger",
         "DIGI / iGate",
         "GPS receiver",
+        "Compass",
         "Astronomy",
         "Diagnostics",
         "Power",

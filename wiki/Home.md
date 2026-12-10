@@ -11,15 +11,21 @@ The firmware turns the classic Waveshare ESP32-Touch-LCD-3.5 board into a standa
 
 ## Current release
 
-The main branch currently contains **2.11.3-dev**, including the portrait interface and experimental RS41 receiver, continuous spectrum scan and numeric frequency entry. Earlier version-specific descriptions in this manual remain available as historical references.
+The main branch contains **2.13.2**, with the portrait interface, RS41 scanning/history/navigation, RF thermometers and optional QMC5883P. Earlier version-specific descriptions remain available as historical references.
 
-The **Europe 300** and **Poland 1200** presets both use 17 dBm by default; the Custom profile keeps its independently saved RF parameters. The SX1278 radio is shared between APRS and radiosonde reception, so the two modes are exclusive.
+> [!IMPORTANT]
+> **v2.13.2 requires hardware variant A.** Move RA-02 RESET from GPIO32 to E3/EXIO3 (J6 schematic pin 15) with power off. DIO2 may then be connected to GPIO32 (pin 13) for OOK. For the first USB upgrade, keep DIO2 disconnected until the new firmware has been flashed and power is off. Never boot pre-2.13.0 GPIO32-RESET firmware with DIO2 connected. See [Hardware and Wiring](Hardware-and-Wiring).
+
+
+The **Europe 300** and **Poland 1200** presets both use 17 dBm by default; the Custom profile keeps its independently saved RF parameters. The SX1278 is shared between APRS, RS41 and OOK; these RF modes are exclusive.
 
 ## Main capabilities
 
 - LoRa APRS reception and transmission using Europe 300 or Poland 1200 presets
 - Configurable Custom LoRa profile
 - Experimental RS41 reception, manual frequency entry and spectrum scanning (400–406 MHz; reception below the RA-02 specified 410 MHz lower limit is not guaranteed)
+- 433.920 MHz OOK RF thermometers (DIO2/GPIO32), separate from APRS weather stations
+- Optional QMC5883P compass and GPS/north-up fallback
 - APRS station, object, item and weather decoding
 - D/1-9+/I/? route badges and full DIRECT / VIA DIGI / Internet route analysis
 - APRS text messaging with ACK and retry handling

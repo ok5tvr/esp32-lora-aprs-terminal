@@ -26,6 +26,7 @@ enum class ScreenId : std::uint8_t {
     DigiIgate,
     Settings,
     Radiosonde,
+    Compass,
     RfTh
 };
 

@@ -25,3 +25,5 @@ then wait for a fresh position fix before sending. The default-position source
 can transmit without GPS and uses coordinates saved on the Settings screen.
 
 For this project's ATGM336H use the 3.3 V supply; identify the physical pads by the breakout's printed labels. See the [complete wiring diagram](images/wiring-en.svg) and [Czech wiring guide](../wiki/Hardware-and-Wiring-CZ.md).
+
+Variant A uses RA-02 RESET on E3 and DIO2 on GPIO32; GPS wiring is unchanged. The optional [QMC5883P](COMPASS_QMC5883P.md) shares I2C without affecting GPS operation.

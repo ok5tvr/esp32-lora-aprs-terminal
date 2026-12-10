@@ -277,7 +277,7 @@ Visual visual(App::ScreenId id) {
     switch(id){
     case S::LoRaStatus:return {I::Radio,0x64D8DA,"Radio, prijem a TX","Radio, RX and TX"};
     case S::Radiosonde:return {I::Balloon,0x8AB9FF,"RS41, FSK a telemetrie","RS41, FSK and telemetry"};
-    case S::RfTh:return {I::Thermometer,0xFF877D,"433.92 MHz / OOK","433.92 MHz / OOK"};
+    case S::RfTh:return {I::Weather,0xFFD18A,"OOK / GPIO, 433.92 MHz","OOK / GPIO, 433.92 MHz"};
     case S::Stations:return {I::Stations,0x8AB9FF,"Stanice a navigace","Stations and navigation"};
     case S::Messages:return {I::Message,0xB59AFF,"Prijem a odesilani","Receive and send"};
     case S::Weather:return {I::Weather,0xFFD18A,"APRS meteorologie","APRS weather"};
@@ -287,6 +287,7 @@ Visual visual(App::ScreenId id) {
     case S::Trail:return {I::Trail,0x6CE3A4,"Zaznam GPS trasy","GPS track recording"};
     case S::DigiIgate:return {I::Gateway,0xB59AFF,"Digipeater a APRS-IS","Digipeater and APRS-IS"};
     case S::GpsStatus:return {I::Gps,0x6CE3A4,"Poloha a lokator","Position and locator"};
+    case S::Compass:return {I::Tracker,0x64D8DA,"Magneticky kurz a kalibrace","Magnetic heading and calibration"};
     case S::Astronomy:return {I::Astronomy,0xFFD18A,"Slunce a Mesic","Sun and Moon"};
     case S::Diagnostics:return {I::Diagnostics,0x64D8DA,"RSSI a stav systemu","RSSI and system status"};
     case S::Power:return {I::Power,0x6CE3A4,"Baterie a nabijeni","Battery and charging"};
@@ -302,12 +303,13 @@ void refresh() {
 }
 
 void rowClicked(lv_event_t* event) {
-    if (lv_event_get_code(event) != LV_EVENT_CLICKED) {
-        return;
-    }
-    selection = static_cast<std::size_t>(
+    if (lv_event_get_code(event) != LV_EVENT_SHORT_CLICKED) return;
+    const auto index=static_cast<std::size_t>(
         reinterpret_cast<std::intptr_t>(lv_event_get_user_data(event)));
-    refresh();
+    if(index>=App::MenuModel::count())return;
+    selection=index;
+    // The active screen is only replaced after the LVGL callback returns.
+    requestNavigation(App::NavigationAction::Confirm);
 }
 
 }  // namespace
@@ -344,6 +346,7 @@ void create(
     lv_obj_t* content = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(content);
     lv_obj_set_size(content, 306, 300);
+    lv_obj_add_flag(content,LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_scroll_dir(content, LV_DIR_VER);
     lv_obj_set_scrollbar_mode(content, LV_SCROLLBAR_MODE_OFF);
     lv_obj_align(content, LV_ALIGN_TOP_MID, 0, 92);
@@ -355,7 +358,7 @@ void create(
         const App::MenuModel::MenuItem& item = App::MenuModel::item(index);
         const auto v=visual(item.target);
         rows[index]=MenuCard::create(content,54,item.title,App::Localization::isEnglish()?v.en:v.cz,v.icon,v.color);
-        lv_obj_add_event_cb(rows[index],rowClicked,LV_EVENT_CLICKED,reinterpret_cast<void*>(static_cast<std::intptr_t>(index)));
+        lv_obj_add_event_cb(rows[index],rowClicked,LV_EVENT_SHORT_CLICKED,reinterpret_cast<void*>(static_cast<std::intptr_t>(index)));
     }
 
     statusLabel = lv_label_create(lv_scr_act());

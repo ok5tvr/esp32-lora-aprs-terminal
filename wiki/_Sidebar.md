@@ -20,6 +20,11 @@
 - [DIGI and iGate](DIGI-and-iGate)
 - [Offline Map](Offline-Map)
 
+**Additional RF modes and compass**
+
+- [RF thermometers and variant A](https://github.com/ok5tvr/esp32-lora-aprs-terminal/blob/main/docs/HARDWARE_VARIANT_A.md)
+- [QMC5883P calibration](https://github.com/ok5tvr/esp32-lora-aprs-terminal/blob/main/docs/COMPASS_QMC5883P.md)
+
 **Maintenance**
 
 - [Power Management](Power-Management)
