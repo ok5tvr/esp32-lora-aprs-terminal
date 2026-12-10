@@ -81,8 +81,8 @@ void update(){
     uint32_t now=millis();if(!firstDraw&&uint32_t(now-lastDraw)<100)return;
     firstDraw=false;lastDraw=now;
     const auto& v=M::view();const bool good=M::usable(now);
-    dial.set(0,good?Compass::degrees(v.heading):0,good);
-    if(good)lv_label_set_text_fmt(heading,"%03d° %s | MAG",Compass::degrees(v.heading),Services::cardinalDirection(v.heading));
+    dial.set(0,good?Compass::headingDegrees(v.heading):0,good);
+    if(good)lv_label_set_text_fmt(heading,"%03d° %s | MAG",Compass::headingDegrees(v.heading),Services::cardinalDirection(v.heading));
     else lv_label_set_text(heading,v.present?tr("Kurz --","Heading --"):tr("Senzor nenalezen","Sensor not found"));
     if(v.sampleValid)lv_label_set_text_fmt(raw,"X %d  Y %d  Z %d",int(v.raw.x),int(v.raw.y),int(v.raw.z));
     else lv_label_set_text(raw,"X --  Y --  Z --");

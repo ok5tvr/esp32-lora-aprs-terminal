@@ -10,14 +10,14 @@ int main(){
     Capture cap;assert(!cap.finish(c));
     for(int i=0;i<80;i++){double a=i*Pi/40;cap.add({int16_t(200+1000*std::cos(a)),int16_t(-300+800*std::sin(a)),500});}
     assert(cap.finish(c)&&valid(c)&&c.calibrated);
-    assert(degrees(calculate({1200,-300,500},c).magnetic)==0);
-    assert(degrees(calculate({200,-1100,500},c).magnetic)==90);
-    assert(degrees(calculate({-800,-300,500},c).magnetic)==180);
-    assert(degrees(calculate({200,500,500},c).magnetic)==270);
+    assert(headingDegrees(calculate({1200,-300,500},c).magnetic)==0);
+    assert(headingDegrees(calculate({200,-1100,500},c).magnetic)==90);
+    assert(headingDegrees(calculate({-800,-300,500},c).magnetic)==180);
+    assert(headingDegrees(calculate({200,500,500},c).magnetic)==270);
     c.offsetTenths=100;c.declinationTenths=50;
-    assert(degrees(calculate({1200,-300,500},c).trueDegrees)==15);
-    c.reverse=1;assert(degrees(calculate({200,-1100,500},c).trueDegrees)==285);
+    assert(headingDegrees(calculate({1200,-300,500},c).trueDegrees)==15);
+    c.reverse=1;assert(headingDegrees(calculate({200,-1100,500},c).trueDegrees)==285);
     assert(!calculate({200,-300,500},c).valid&&!calculate({8000,8000,500},c).valid);
-    assert(std::fabs(smooth(359,1,0.5))<1e-8&&degrees(359.9)==0);
+    assert(std::fabs(smooth(359,1,0.5))<1e-8&&headingDegrees(359.9)==0);
     c.magic=0;assert(!valid(c));
 }

@@ -17,7 +17,7 @@ inline bool saturated(Raw r){return std::abs(int(r.x))>=30000||std::abs(int(r.y)
 inline double normalize(double a){a=std::fmod(a,360.0);return a<0?a+360:a;}
 inline double difference(double a,double b){return normalize(a-b+180)-180;}
 inline double smooth(double old,double fresh,double weight=0.25){return normalize(old+weight*difference(fresh,old));}
-inline int degrees(double a){return int(std::lround(normalize(a)))%360;}
+inline int headingDegrees(double a){return int(std::lround(normalize(a)))%360;}
 constexpr uint32_t Magic=0x514d5001;
 struct Config{
     uint32_t magic=Magic;

@@ -36,7 +36,11 @@ constexpr int LORA_MISO = 13;
 constexpr int LORA_SCLK = 14;
 constexpr int LORA_MOSI = 26;
 constexpr int LORA_CS = 33;
-constexpr int LORA_RESET = 32;
+// Variant A: RA-02 RESET is wired to TCA9554 E3. GPIO32 is input-only in this design.
+constexpr int LORA_RESET = -1;
+constexpr uint8_t LORA_RESET_EXIO = 3;
+constexpr int LORA_DIO2 = 32;
+static_assert(LORA_RESET_EXIO!=TCA_RESET_OUTPUT_0&&LORA_RESET_EXIO!=TCA_RESET_OUTPUT_1,"Radio reset must not affect LCD/touch");
 // GPIO2 is a boot-strapping pin. RA-02 DIO0 is normally low during reset;
 // add an external 10 kOhm pulldown to GND for reliable firmware upload.
 // The optional onboard I2S audio must remain disabled because it also uses GPIO2.
@@ -52,7 +56,8 @@ constexpr int GPS_TX = -1;
 
 static_assert(GPS_RX != LORA_DIO0, "GPS RX and LoRa DIO0 must use different GPIOs");
 static_assert(GPS_RX != LORA_CS, "GPS RX conflicts with LoRa chip select");
-static_assert(GPS_RX != LORA_RESET, "GPS RX conflicts with LoRa reset");
+static_assert(GPS_RX != LORA_DIO2, "GPS RX conflicts with LoRa DIO2");
+static_assert(LORA_DIO2 != LORA_DIO0, "Radio data and IRQ need separate inputs");
 
 // Onboard BOOT button. It is a boot-strapping input only during reset; while
 // the firmware is running it can be read as a normal active-low button.
