@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.13.1-dev
+
+- Replace RMT burst buffering on classic ESP32 with continuous GPIO32 edge timestamps and a bounded ring buffer; report raw edges, sync candidates, complete frames, repeated matches, accepted sensors and lost edges.
+- OOK profile based on rtl_433_ESP: 1.2 kb/s, 250 kHz RxBW, RSSI smoothing 2, peak threshold and no preamble/bit synchronization. Keep manual threshold floor.
+- Merge sub-100 us glitches without changing total elapsed time, classify rise-to-rise durations, accept a trailing zero, and retain repeated-frame validation. Added distorted-pulse tests for Nexus A6. No hardware wiring changes. Actual RF performance remains to be verified.
+
 ## 2.13.0-dev (hardware variant A)
 
 - **Wiring change:** RA-02 RESET moves from GPIO32 to TCA9554 E3; DIO2 connects to GPIO32. GPIO17 stays disconnected. Do not flash older GPIO32-reset firmware onto rewired hardware.

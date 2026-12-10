@@ -3,7 +3,9 @@
 #include "board_pins.h"
 #include <Arduino.h>
 #include <atomic>
-#include <driver/rmt_rx.h>
+#include <esp_timer.h>
+#include <soc/gpio_reg.h>
+#include <soc/soc.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <freertos/semphr.h>
@@ -12,101 +14,101 @@ namespace RfTh {
 namespace {
 namespace R=Drivers::SharedRadio;
 State v;
-// Classic ESP32 lacks RX DMA/ping-pong. Use all 512 RMT hardware symbols
-// (up to 12 complete Nexus repeats) and bound a stuck/noisy capture.
-constexpr size_t Capacity=512;
-rmt_channel_handle_t channel=nullptr;
-rmt_symbol_word_t buffers[2][Capacity]{};
-rmt_receive_config_t rxConfig{};
-QueueHandle_t doneQueue=nullptr,readingQueue=nullptr;
+// Classic ESP32 has no RMT RX ping-pong/DMA. Continuous edge capture
+// avoids waiting for an idle gap and losing a full hardware RMT buffer.
+constexpr uint32_t Capacity=2048,Mask=Capacity-1;
+static_assert((Capacity&Mask)==0,"power of two");
+static_assert(BoardPins::LORA_DIO2==32,"classic ESP32 GPIO32 input register");
+uint32_t ring[Capacity]{};
+portMUX_TYPE ringMux=portMUX_INITIALIZER_UNLOCKED;
+uint32_t wr=0,rd=0,edgeCount=0,lostCount=0,lastEdge=0;
+bool armed=false,lastLevel=false;
+QueueHandle_t readingQueue=nullptr;
 SemaphoreHandle_t workerDone=nullptr;
 TaskHandle_t worker=nullptr;
-bool enabled=false;
-std::atomic<bool> stopRequested{false},captureFailed{false};
-std::atomic<uint32_t> bursts{0},pulses{0},timeouts{0},drops{0};
-uint32_t lastRssiAt=0,lastPrintAt=0;
-bool IRAM_ATTR onRx(rmt_channel_handle_t,const rmt_rx_done_event_data_t* event,void* context){
-    BaseType_t wake=pdFALSE;
-    size_t n=event->num_symbols;
-    xQueueSendFromISR(static_cast<QueueHandle_t>(context),&n,&wake);
-    return wake==pdTRUE;
-}
-bool arm(unsigned slot){
-    return rmt_receive(channel,buffers[slot],sizeof(buffers[slot]),&rxConfig)==ESP_OK;
+std::atomic<bool> stopRequested{false};
+std::atomic<uint32_t> pairs{0},syncs{0},frames{0},matches{0},glitches{0},queueDrops{0};
+uint32_t lastRssiAt=0,lastPrintAt=0,lastRateAt=0,lastEdges=0;
+inline bool IRAM_ATTR pinLevel(){return (REG_READ(GPIO_IN1_REG)&1u)!=0;}
+void IRAM_ATTR onEdge(){
+    uint32_t now=uint32_t(esp_timer_get_time());
+    bool level=pinLevel();
+    portENTER_CRITICAL_ISR(&ringMux);
+    if(armed&&level!=lastLevel){
+        uint32_t us=now-lastEdge;
+        // Only durations up to 2s are needed. Long silence still resets sync.
+        if(us>2000000u)us=2000000u;
+        ++edgeCount;
+        if(wr-rd<Capacity){
+            ring[wr&Mask]=(us<<1)|uint32_t(lastLevel);
+            ++wr;
+        }else ++lostCount;
+        lastEdge=now;lastLevel=level;
+    }
+    portEXIT_CRITICAL_ISR(&ringMux);
 }
 void captureTask(void*){
-    unsigned slot=0;
-    if(!arm(slot))captureFailed.store(true);
-    uint32_t started=millis();
-    while(!stopRequested.load()&&!captureFailed.load()){
-        size_t n=0;
-        if(xQueueReceive(doneQueue,&n,pdMS_TO_TICKS(40))!=pdTRUE){
-            // Continuous noise may fill classic ESP32's RX memory without an
-            // end event. Abort and recover rather than stall indefinitely.
-            if(uint32_t(millis()-started)>=1500){
-                ++timeouts;
-                if(rmt_disable(channel)!=ESP_OK){captureFailed.store(true);break;}
-                xQueueReset(doneQueue);
-                if(rmt_enable(channel)!=ESP_OK||!arm(slot)){captureFailed.store(true);break;}
-                started=millis();
+    PulseFilter cleaner;
+    PulseStream normal,inverted;
+    uint32_t observedLoss=0;
+    uint32_t batch[32];
+    auto emit=[](Reading x){if(xQueueSend(readingQueue,&x,0)!=pdTRUE)++queueDrops;};
+    while(!stopRequested.load()){
+        // Limit work per iteration to keep idle/watchdog and UI responsive
+        // even on a noisy channel. ISR never accesses SPI or I2C.
+        unsigned processed=0;
+        while(processed<Capacity&&!stopRequested.load()){
+            unsigned n=0;bool lost=false;
+            portENTER_CRITICAL(&ringMux);
+            if(lostCount!=observedLoss){
+                observedLoss=lostCount;rd=wr;lost=true;
             }
-            continue;
+            while(n<32&&rd!=wr){batch[n++]=ring[rd&Mask];++rd;}
+            portEXIT_CRITICAL(&ringMux);
+            if(lost){cleaner.reset();normal.reset();inverted.reset();}
+            if(!n)break;
+            uint32_t now=millis();
+            for(unsigned k=0;k<n;k++){
+                cleaner.segment(bool(batch[k]&1),batch[k]>>1,[&](bool level,unsigned us){
+                    normal.segment(level,us,now,emit);
+                    inverted.segment(!level,us,now,emit);
+                });
+            }
+            processed+=n;
         }
-        if(stopRequested.load())break;
-        unsigned finished=slot;slot^=1;
-        if(!arm(slot)){captureFailed.store(true);break;}
-        started=millis();
-        n=n>Capacity?Capacity:n;
-        if(n<2)continue;
-        ++bursts;
-        PulseStream normal,inverted;
-        auto emit=[](Reading x){if(xQueueSend(readingQueue,&x,0)!=pdTRUE)++drops;};
-        auto feed=[&](bool level,unsigned duration){
-            if(!duration)return;
-            ++pulses;
-            normal.segment(level,duration,started,emit);
-            inverted.segment(!level,duration,started,emit);
-        };
-        for(size_t i=0;i<n;i++){
-            const auto& sym=buffers[finished][i];
-            if(!sym.duration0)break;
-            feed(sym.level0,sym.duration0);
-            if(!sym.duration1)break;
-            feed(sym.level1,sym.duration1);
-        }
+        const auto a=normal.stats(),b=inverted.stats();
+        pairs.store(a.pairs+b.pairs);syncs.store(a.syncs+b.syncs);
+        frames.store(a.frames+b.frames);matches.store(a.matches+b.matches);
+        glitches.store(cleaner.glitches);
+        vTaskDelay(pdMS_TO_TICKS(2)>0?pdMS_TO_TICKS(2):1);
     }
     xSemaphoreGive(workerDone);
     vTaskDelete(nullptr);
 }
-void releaseRmt(){
+void releaseCapture(){
+    // Disarm before detaching, including an ISR already in progress.
+    portENTER_CRITICAL(&ringMux);armed=false;portEXIT_CRITICAL(&ringMux);
+    detachInterrupt(BoardPins::LORA_DIO2);
     stopRequested.store(true);
     if(worker){xSemaphoreTake(workerDone,portMAX_DELAY);worker=nullptr;}
-    if(channel){
-        if(enabled)rmt_disable(channel);
-        rmt_del_channel(channel);channel=nullptr;
-    }
-    enabled=false;
-    if(doneQueue){vQueueDelete(doneQueue);doneQueue=nullptr;}
     if(readingQueue){vQueueDelete(readingQueue);readingQueue=nullptr;}
     if(workerDone){vSemaphoreDelete(workerDone);workerDone=nullptr;}
 }
-bool initRmt(){
-    doneQueue=xQueueCreate(1,sizeof(size_t));
+bool initCapture(){
     readingQueue=xQueueCreate(16,sizeof(Reading));
     workerDone=xSemaphoreCreateBinary();
-    if(!doneQueue||!readingQueue||!workerDone)return false;
-    rmt_rx_channel_config_t c{};
-    c.gpio_num=static_cast<gpio_num_t>(BoardPins::LORA_DIO2);
-    c.clk_src=RMT_CLK_SRC_APB;c.resolution_hz=1000000;c.mem_block_symbols=Capacity;
-    if(rmt_new_rx_channel(&c,&channel)!=ESP_OK)return false;
-    rmt_rx_event_callbacks_t callbacks{};callbacks.on_recv_done=onRx;
-    if(rmt_rx_register_event_callbacks(channel,&callbacks,doneQueue)!=ESP_OK)return false;
-    rxConfig={};rxConfig.signal_range_min_ns=1500;rxConfig.signal_range_max_ns=12000000;
-    if(rmt_enable(channel)!=ESP_OK)return false;
-    enabled=true;stopRequested.store(false);captureFailed.store(false);
-    // Keep channel operations on the Arduino loop core, above normal UI
-    // priority; worker touches RMT only, never SPI or the shared I2C bus.
-    return xTaskCreatePinnedToCore(captureTask,"rf-ook",4096,nullptr,3,&worker,xPortGetCoreID())==pdPASS;
+    if(!readingQueue||!workerDone)return false;
+    pinMode(BoardPins::LORA_DIO2,INPUT);
+    stopRequested.store(false);
+    portENTER_CRITICAL(&ringMux);
+    wr=rd=edgeCount=lostCount=0;
+    lastLevel=pinLevel();lastEdge=uint32_t(esp_timer_get_time());armed=true;
+    portEXIT_CRITICAL(&ringMux);
+    if(xTaskCreatePinnedToCore(captureTask,"rf-ook-edge",4096,nullptr,3,&worker,xPortGetCoreID())!=pdPASS){
+        worker=nullptr;return false;
+    }
+    attachInterrupt(BoardPins::LORA_DIO2,onEdge,CHANGE);
+    return true;
 }
 void remember(Reading x,uint32_t now){
     size_t i=0;
@@ -115,7 +117,7 @@ void remember(Reading x,uint32_t now){
         if(x.protocol==y.protocol&&x.id==y.id&&x.channel==y.channel)break;
         ++i;
     }
-    Sensor s{};s.value=x;s.at=now;s.rssi=v.rssi;
+    Sensor s{};s.value=x;s.at=now;
     if(i<v.count){
         // Avoid counting the same transmitted burst twice.
         if(uint32_t(now-v.sensors[i].at)<1500&&x.temp10==v.sensors[i].value.temp10&&
@@ -131,31 +133,41 @@ const State& state(){return v;}
 void busy(){v.error=Error::RadioBusy;}
 bool begin(){
     if(v.ready)return true;
-    v.error=Error::None;v.rssi=v.peak=-170;lastRssiAt=lastPrintAt=millis();
-    bursts.store(0);pulses.store(0);timeouts.store(0);drops.store(0);
-    v.bursts=v.pulses=v.timeouts=v.drops=0;
+    v.error=Error::None;v.rssi=v.peak=-170;
+    v.edges=v.pulses=v.syncs=v.frames=v.matches=v.glitches=v.drops=v.edgesPerSecond=0;
+    lastEdges=0;lastRssiAt=lastPrintAt=lastRateAt=millis();
+    pairs.store(0);syncs.store(0);frames.store(0);matches.store(0);glitches.store(0);queueDrops.store(0);
     if(!R::beginFsk(433.92f,true)){v.error=Error::RadioInit;return false;}
     auto& radio=R::chip();
-    // RadioLib maps DIO2 to DATA and selects continuous reception.
-    if(radio.receiveDirect()!=RADIOLIB_ERR_NONE||radio.standby()!=RADIOLIB_ERR_NONE){
+    // Empirical SX127x OOK profile from rtl_433_ESP: 1.2 kb/s, 250 kHz
+    // RxBW, peak slicer, 0.5 dB step, one-chip decrement, RSSI smoothing 2.
+    if(radio.setBitRate(1.2f)!=RADIOLIB_ERR_NONE||
+       radio.setRxBandwidth(250.0f)!=RADIOLIB_ERR_NONE||
+       radio.setRSSIConfig(RADIOLIB_SX127X_RSSI_SMOOTHING_SAMPLES_2,0)!=RADIOLIB_ERR_NONE||
+       radio.receiveDirect()!=RADIOLIB_ERR_NONE||radio.standby()!=RADIOLIB_ERR_NONE){
         R::close();v.error=Error::RadioInit;return false;
     }
-    // Continuous mode permits disabling BitSync; pulse-distance protocols
-    // have no regular clock. Peak OOK slicer, adjustable raw floor.
-    R::write(0x14,uint8_t((R::read(0x14)&0x07)|0x08));
+    // BitSync off, threshold peak, 0.5 dB. Disable preamble and sync
+    // filtering; variable-length OOK pulses are not a packet modem.
+    R::write(0x14,0x08);
     R::write(0x15,v.floor);
+    R::write(0x16,uint8_t(R::read(0x16)&0x1f));
+    R::write(0x1f,uint8_t(R::read(0x1f)&0x7f));
+    R::write(0x27,uint8_t(R::read(0x27)&0xef));
     if(radio.receiveDirect()!=RADIOLIB_ERR_NONE||
        (R::read(0x31)&0x40)||(R::read(0x14)&0x20)||(R::read(0x40)&0x0c)){
         R::close();v.error=Error::RadioInit;return false;
     }
-    if(!initRmt()){releaseRmt();R::close();v.error=Error::RmtInit;return false;}
-    v.ready=true;R::diagnostics("OOK DIO2 GPIO32");
-    Serial.printf("OOK DIRECT CFG14=%02X 15=%02X 31=%02X 40=%02X\n",R::read(0x14),R::read(0x15),R::read(0x31),R::read(0x40));
+    if(!initCapture()){releaseCapture();R::close();v.error=Error::CaptureInit;return false;}
+    v.ready=true;R::diagnostics("OOK EDGE GPIO32");
+    Serial.println("OOK: 433.920 / 1.2k / BW250");
+    Serial.printf("OOK CFG: %02X %02X %02X %02X\n",R::read(0x14),R::read(0x15),R::read(0x31),R::read(0x40));
+    Serial.printf("OOK BR=%02X%02X BW=%02X\n",R::read(0x02),R::read(0x03),R::read(0x12));
     return true;
 }
 void stop(){
-    if(!v.ready&&!channel)return;
-    releaseRmt();R::close();pinMode(BoardPins::LORA_DIO2,INPUT);v.ready=false;
+    if(!v.ready&&!worker)return;
+    releaseCapture();R::close();pinMode(BoardPins::LORA_DIO2,INPUT);v.ready=false;
 }
 void adjustFloor(int delta){
     int n=int(v.floor)+delta;if(n<0)n=0;if(n>127)n=127;
@@ -164,15 +176,26 @@ void adjustFloor(int delta){
 }
 void update(){
     if(!v.ready)return;
-    if(captureFailed.load()){v.error=Error::RmtCapture;stop();return;}
     uint32_t now=millis();
-    if(uint32_t(now-lastRssiAt)>=100){lastRssiAt=now;v.rssi=-float(R::read(0x11))/2.0f;if(v.rssi>v.peak)v.peak=v.rssi;}
-    v.bursts=bursts.load();v.pulses=pulses.load();v.timeouts=timeouts.load();v.drops=drops.load();
+    if(uint32_t(now-lastRssiAt)>=20){
+        lastRssiAt=now;v.rssi=-float(R::read(0x11))/2.0f;if(v.rssi>v.peak)v.peak=v.rssi;
+    }
+    uint32_t lost=0;
+    portENTER_CRITICAL(&ringMux);v.edges=edgeCount;lost=lostCount;portEXIT_CRITICAL(&ringMux);
+    v.level=pinLevel();v.drops=lost+queueDrops.load();v.pulses=pairs.load();v.syncs=syncs.load();
+    v.frames=frames.load();v.matches=matches.load();v.glitches=glitches.load();
+    if(uint32_t(now-lastRateAt)>=1000){
+        v.edgesPerSecond=uint32_t(uint64_t(v.edges-lastEdges)*1000/uint32_t(now-lastRateAt));
+        lastEdges=v.edges;lastRateAt=now;
+    }
     Reading x;for(unsigned i=0;i<16&&xQueueReceive(readingQueue,&x,0)==pdTRUE;i++)remember(x,now);
     if(uint32_t(now-lastPrintAt)>=3000){
         lastPrintAt=now;
-        Serial.printf("OOK RMT bursts=%lu pulses=%lu recover=%lu ok=%lu drop=%lu RSSI=%.1f peak=%.1f floor=%u\n",
-            (unsigned long)v.bursts,(unsigned long)v.pulses,(unsigned long)v.timeouts,(unsigned long)v.accepted,(unsigned long)v.drops,v.rssi,v.peak,unsigned(v.floor));
+        // Short lines are easier to read on serial monitors with dropped text.
+        Serial.printf("E=%lu P=%lu S=%lu\n",(unsigned long)v.edges,(unsigned long)v.pulses,(unsigned long)v.syncs);
+        Serial.printf("F=%lu M=%lu OK=%lu\n",(unsigned long)v.frames,(unsigned long)v.matches,(unsigned long)v.accepted);
+        Serial.printf("GPIO=%u E/s=%lu LOST=%lu G=%lu\n",unsigned(v.level),(unsigned long)v.edgesPerSecond,(unsigned long)v.drops,(unsigned long)v.glitches);
+        Serial.printf("RSSI=%.1f PK=%.1f FLOOR=%u\n",v.rssi,v.peak,unsigned(v.floor));
     }
 }
 }

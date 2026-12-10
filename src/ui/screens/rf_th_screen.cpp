@@ -17,8 +17,7 @@ const char* protocol(RfTh::Protocol p){switch(p){case RfTh::Protocol::Nexus:retu
 const char* errorText(RfTh::Error e){switch(e){
 case RfTh::Error::RadioBusy:return tr("Radio zaneprazdneno","Radio busy");
 case RfTh::Error::RadioInit:return tr("Chyba inicializace RF","RF initialization failed");
-case RfTh::Error::RmtInit:return tr("Chyba inicializace RMT","RMT initialization failed");
-case RfTh::Error::RmtCapture:return tr("Chyba prijmu RMT","RMT capture failed");
+case RfTh::Error::CaptureInit:return tr("Chyba vstupu GPIO32","GPIO32 capture failed");
 default:return tr("Pripraveno","Ready");
 }}
 lv_obj_t* text(lv_obj_t* parent,int x,int y,int w,const char* value,const lv_font_t* font,uint32_t color){
@@ -70,7 +69,7 @@ void update(){
     const auto& s=RfTh::state();
     lv_label_set_text_fmt(status,"433.920 | %s",s.ready?"OOK RX":"APRS");
     lv_label_set_text(startLabel,s.ready?tr("ZASTAVIT","STOP"):tr("SPUSTIT","START"));
-    if(s.ready)lv_label_set_text_fmt(stats,"RSSI %.0f | RMT %lu | OK %lu",s.rssi,(unsigned long)s.bursts,(unsigned long)s.accepted);
+    if(s.ready)lv_label_set_text_fmt(stats,"RSSI %.0f | E %lu | OK %lu",s.rssi,(unsigned long)s.edges,(unsigned long)s.accepted);
     else lv_label_set_text(stats,errorText(s.error));
     lv_label_set_text_fmt(floorLabel,tr("Prahovy reg. %u","Slicer floor %u"),unsigned(s.floor));
     for(unsigned i=0;i<PerPage;i++){
@@ -85,6 +84,6 @@ void update(){
         const char* bat=v.battery<0?"BAT ?":v.battery?"BAT OK":"BAT LOW";
         lv_label_set_text_fmt(details[i],tr("%s | stari %lu s","%s | age %lu s"),bat,(unsigned long)((now-item.at)/1000));
     }
-    lv_label_set_text_fmt(footer,tr("%u senz. | impulzy %lu | R %lu","%u sensors | pulses %lu | R %lu"),unsigned(s.count),(unsigned long)s.pulses,(unsigned long)s.timeouts);
+    lv_label_set_text_fmt(footer,"S %lu | F %lu | D %lu",(unsigned long)s.syncs,(unsigned long)s.frames,(unsigned long)s.drops);
 }
 }

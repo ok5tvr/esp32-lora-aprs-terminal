@@ -8,4 +8,33 @@ int main(){using namespace RfTh;Reading r;uint64_t w=0x5c910ff38ULL;assert(decod
     for(int repeat=0;repeat<3;repeat++){for(int i=35;i>=0;i--)pair((0xa61008f4dULL>>i)&1?2000:1000);pair(4000);}
     assert(captured==1);
     stream.reset();for(int i=0;i<80;i++)pair(200);assert(captured==1);
+    // Real slicer may stretch high intervals; rising-to-rising period stays
+    // intact. Inject 30 us opposite-level glitches and test both polarities.
+    for(int inv=0;inv<2;inv++){
+        PulseFilter clean;PulseStream p;unsigned seen=0;
+        auto raw=[&](bool l,unsigned t){
+            clean.segment(l^bool(inv),t,[&](bool a,unsigned d){
+                p.segment(a^bool(inv),d,200,[&](Reading x){
+                    assert(x.id==166&&x.channel==2&&x.temp10==8&&x.humidity==77);++seen;
+                });
+            });
+        };
+        auto pulse=[&](unsigned period){
+            raw(true,420);raw(false,30);raw(true,450);
+            raw(false,period-900);
+        };
+        pulse(4500);
+        for(int rep=0;rep<4;rep++){
+            for(int bit=35;bit>=0;bit--)pulse((0xa61008f4dULL>>bit)&1?2500:1500);
+            pulse(4500);
+        }
+        pulse(1500);pulse(1500);
+        assert(seen==1&&clean.glitches>100&&p.stats().frames>=3);
+    }
+    // A partial frame must not be joined to another capture after a loss.
+    Decoder lost;lost.pulse(500,4000,0,r);
+    for(int bit=35;bit>=20;bit--)lost.pulse(500,1000,1,r);
+    lost.reset();
+    for(int bit=19;bit>=0;bit--)assert(!lost.pulse(500,1000,2,r));
+    assert(!lost.pulse(500,4000,3,r));
 }
