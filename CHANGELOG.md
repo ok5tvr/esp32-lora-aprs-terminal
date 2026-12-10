@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.13.2-dev
+
+- Fix classic ESP32 static DRAM linker overflow by allocating the 8192-byte OOK edge ring in internal ISR-accessible heap only while thermometer reception is active; release it after disarming capture and joining the worker. Allocation failure returns to APRS safely.
+- Add synthetic Nexus A6/CH2/6.0 C/100% RH/low-battery reference test based on the Quansheng display, not a captured RF bitstream.
+
 ## 2.13.1-dev
 
 - Replace RMT burst buffering on classic ESP32 with continuous GPIO32 edge timestamps and a bounded ring buffer; report raw edges, sync candidates, complete frames, repeated matches, accepted sensors and lost edges.

@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <atomic>
 #include <esp_timer.h>
+#include <esp_heap_caps.h>
 #include <soc/gpio_reg.h>
 #include <soc/soc.h>
 #include <freertos/FreeRTOS.h>
@@ -19,7 +20,8 @@ State v;
 constexpr uint32_t Capacity=2048,Mask=Capacity-1;
 static_assert((Capacity&Mask)==0,"power of two");
 static_assert(BoardPins::LORA_DIO2==32,"classic ESP32 GPIO32 input register");
-uint32_t ring[Capacity]{};
+// Allocated only for OOK, from internal DRAM (ISR-accessible, not PSRAM).
+uint32_t* ring=nullptr;
 portMUX_TYPE ringMux=portMUX_INITIALIZER_UNLOCKED;
 uint32_t wr=0,rd=0,edgeCount=0,lostCount=0,lastEdge=0;
 bool armed=false,lastLevel=false;
@@ -34,7 +36,7 @@ void IRAM_ATTR onEdge(){
     uint32_t now=uint32_t(esp_timer_get_time());
     bool level=pinLevel();
     portENTER_CRITICAL_ISR(&ringMux);
-    if(armed&&level!=lastLevel){
+    if(armed&&ring&&level!=lastLevel){
         uint32_t us=now-lastEdge;
         // Only durations up to 2s are needed. Long silence still resets sync.
         if(us>2000000u)us=2000000u;
@@ -93,8 +95,13 @@ void releaseCapture(){
     if(worker){xSemaphoreTake(workerDone,portMAX_DELAY);worker=nullptr;}
     if(readingQueue){vQueueDelete(readingQueue);readingQueue=nullptr;}
     if(workerDone){vSemaphoreDelete(workerDone);workerDone=nullptr;}
+    if(ring){heap_caps_free(ring);ring=nullptr;}
 }
 bool initCapture(){
+    ring=static_cast<uint32_t*>(heap_caps_malloc(Capacity*sizeof(uint32_t),MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT));
+    if(!ring){Serial.println("OOK: internal RAM allocation failed");return false;}
+    Serial.printf("OOK ring: %u B, free internal %u B\n",
+                  unsigned(Capacity*sizeof(uint32_t)),unsigned(heap_caps_get_free_size(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT)));
     readingQueue=xQueueCreate(16,sizeof(Reading));
     workerDone=xSemaphoreCreateBinary();
     if(!readingQueue||!workerDone)return false;
