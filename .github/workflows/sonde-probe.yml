@@ -27,6 +27,7 @@ jobs:
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude -Isrc tools/test_sonde_navigation.cpp src/services/geo_utils.cpp -o /tmp/test-sonde-nav && /tmp/test-sonde-nav
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_ui_list_selection.cpp -o /tmp/test-ui-selection && /tmp/test-ui-selection
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_compass_core.cpp -o /tmp/test-compass && /tmp/test-compass
+      - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_rf_th.cpp -o /tmp/test-rf-th && /tmp/test-rf-th
   firmware:
     runs-on: ubuntu-latest
     steps:
