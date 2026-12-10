@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.13.0-dev (hardware variant A)
+
+- **Wiring change:** RA-02 RESET moves from GPIO32 to TCA9554 E3; DIO2 connects to GPIO32. GPIO17 stays disconnected. Do not flash older GPIO32-reset firmware onto rewired hardware.
+- E3 reset uses read-modify-write preserving the other expander outputs, then releases the line to high impedance. All APRS, RS41 and OOK initializations use this reset. Fix Arduino `degrees` macro collision in QMC5883P code.
+- Restore experimental 433.92 MHz OOK sensor receiver using SX1278 continuous DATA on DIO2 and ESP32 RMT; Nexus/Rubicson/Prologue decoders, repeated-frame validation, 24 recent sensors, diagnostic counts and adjustable OOK slicer floor.
+- Dedicated RMT capture task, independent from LVGL, with bounded capture restart. Exclusive RF ownership and restoration of APRS when leaving sensor mode. Bilingual sensor screen and preserved optional QMC5883P compass.
+- Physical reset, compass, RMT and RF performance require testing on the rewired unit. POCSAG not implemented in this release.
+
 ## 2.12.3-dev
 
 - Optional QMC5883P magnetometer (I2C 0x2C, 3.3 V), automatic ID check and shared-bus driver.

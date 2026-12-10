@@ -166,7 +166,7 @@ void update(){
     if(!v.ready)return;
     if(captureFailed.load()){v.error=Error::RmtCapture;stop();return;}
     uint32_t now=millis();
-    if(uint32_t(now-lastRssiAt)>=100){lastRssiAt=now;v.rssi=-float(R::read(0x24))/2.0f;if(v.rssi>v.peak)v.peak=v.rssi;}
+    if(uint32_t(now-lastRssiAt)>=100){lastRssiAt=now;v.rssi=-float(R::read(0x11))/2.0f;if(v.rssi>v.peak)v.peak=v.rssi;}
     v.bursts=bursts.load();v.pulses=pulses.load();v.timeouts=timeouts.load();v.drops=drops.load();
     Reading x;for(unsigned i=0;i<16&&xQueueReceive(readingQueue,&x,0)==pdTRUE;i++)remember(x,now);
     if(uint32_t(now-lastPrintAt)>=3000){

@@ -1,5 +1,6 @@
 #include "ui/screens/sonde_screen.h"
 #include "ui/screens/compass_screen.h"
+#include "ui/screens/rf_th_screen.h"
 #include "ui/screen_manager.h"
 
 #include <Arduino.h>
@@ -224,6 +225,8 @@ void ScreenManager::update(
         SondeScreen::update(reference, mapState, gpsState);
     } else if(currentScreen_==App::ScreenId::Compass){
         CompassScreen::update();
+    } else if(currentScreen_==App::ScreenId::RfTh){
+        RfThScreen::update();
     } else if (currentScreen_ == App::ScreenId::LoRaStatus) {
         LoRaScreen::update(radioState);
     } else if (currentScreen_ == App::ScreenId::Diagnostics) {
@@ -345,6 +348,7 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
     }
 
     if(currentScreen_==App::ScreenId::Compass){CompassScreen::navigate(action);return;}
+    if(currentScreen_==App::ScreenId::RfTh){RfThScreen::navigate(action,commandHandler_,commandContext_);return;}
     if(currentScreen_==App::ScreenId::Radiosonde){
         SondeScreen::navigate(action,commandHandler_,commandContext_);
         return;
@@ -503,6 +507,8 @@ void ScreenManager::show(App::ScreenId screen) {
         SondeScreen::create(commandHandler_,commandContext_);
     } else if(screen==App::ScreenId::Compass){
         CompassScreen::create();
+    } else if(screen==App::ScreenId::RfTh){
+        RfThScreen::create();
     } else if (screen == App::ScreenId::LoRaStatus) {
         LoRaScreen::create();
     } else if (screen == App::ScreenId::Diagnostics) {

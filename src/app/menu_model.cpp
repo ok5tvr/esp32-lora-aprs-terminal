@@ -9,6 +9,7 @@ namespace {
 constexpr MenuItem ITEMS_CZECH[ITEM_COUNT] = {
     {"LoRa APRS", "Stav radia, TX fronty a automaticke obnovy.", ScreenId::LoRaStatus},
     {"Radiosondy", "RS41 FSK prijem a telemetrie.", ScreenId::Radiosonde},
+    {"RF teplomery", "433.92 MHz OOK, DIO2 a RMT.", ScreenId::RfTh},
     {"Prijate stanice", "Vyber, detail a navigace k poslednim APRS entitam.", ScreenId::Stations},
     {"Zpravy", "Prijem, odesilani a potvrzovani APRS zprav.", ScreenId::Messages},
     {"Meteostanice", "Poslednich 5 unikatnich APRS meteostanic.", ScreenId::Weather},
@@ -28,6 +29,7 @@ constexpr MenuItem ITEMS_CZECH[ITEM_COUNT] = {
 constexpr MenuItem ITEMS_ENGLISH[ITEM_COUNT] = {
     {"LoRa APRS", "Radio status, TX queue and automatic recovery.", ScreenId::LoRaStatus},
     {"Radiosondes", "RS41 FSK reception and telemetry.", ScreenId::Radiosonde},
+    {"RF thermometers", "433.92 MHz OOK, DIO2 and RMT.", ScreenId::RfTh},
     {"Received stations", "Select, inspect and navigate to recent APRS entities.", ScreenId::Stations},
     {"Messages", "Receive, send and acknowledge APRS messages.", ScreenId::Messages},
     {"Weather stations", "The last 5 unique APRS weather stations.", ScreenId::Weather},

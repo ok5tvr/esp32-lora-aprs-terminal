@@ -1,5 +1,7 @@
 # QMC5883P / Magneticky kompas
 
+Hardware variant A: [updated RA-02 wiring and OOK receiver](HARDWARE_VARIANT_A.md). The QMC5883P connections remain unchanged.
+
 [Module / modul](https://dratek.cz/arduino-platforma/230286-modul-kompasu-qmc5883p-3osy-magnetometr.html) · [QST datasheet Rev E](https://www.qstcorp.com/upload/pdf/202512/13-52-19%20QMC5883P%20Datasheet%20Rev.E.pdf)
 
 Optional extension for the classic Waveshare ESP32-Touch-LCD-3.5 (not S3). The QMC5883P differs from QMC5883L. Use 3.3 V only.

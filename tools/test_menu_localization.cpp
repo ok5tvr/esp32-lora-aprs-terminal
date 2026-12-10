@@ -17,6 +17,7 @@ void verifyMenu(
     const App::ScreenId expectedTargets[App::MenuModel::ITEM_COUNT] = {
         App::ScreenId::LoRaStatus,
         App::ScreenId::Radiosonde,
+        App::ScreenId::RfTh,
         App::ScreenId::Stations,
         App::ScreenId::Messages,
         App::ScreenId::Weather,
@@ -49,6 +50,7 @@ int main() {
     const char* const czechTitles[App::MenuModel::ITEM_COUNT] = {
         "LoRa APRS",
         "Radiosondy",
+        "RF teplomery",
         "Prijate stanice",
         "Zpravy",
         "Meteostanice",
@@ -68,6 +70,7 @@ int main() {
     const char* const englishTitles[App::MenuModel::ITEM_COUNT] = {
         "LoRa APRS",
         "Radiosondes",
+        "RF thermometers",
         "Received stations",
         "Messages",
         "Weather stations",
