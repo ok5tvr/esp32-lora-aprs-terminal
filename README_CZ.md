@@ -4,7 +4,7 @@
 
 Multifunkční radioamatérský terminál pro klasickou desku Waveshare ESP32-Touch-LCD-3.5 (ESP32-D0WDR2-V3, nikoliv ESP32-S3), modul Ai-Thinker RA-02/SX1278 a GPS+BDS ATGM336H.
 
-**Aktuální verze: 2.13.2 (varianta A).**
+**Vývojová verze: 2.13.3-dev (varianta A).** [Podporované protokoly RF čidel](docs/RF_TH_PROTOCOLS.md).
 
 > [!IMPORTANT]
 > **Od v2.13.2 je nutná varianta A.** Při vypnutém napájení přesuňte RESET RA-02 (pad 4) z GPIO32 na E3/EXIO3 (J6 podle schématu pin 15). Pro příjem OOK připojte DIO2 (pad 7) na GPIO32 (pin 13). RESET a DIO2 nikdy nespojujte. GPIO17 ponechte nezapojený. Po připojení DIO2 nesmí být spuštěn ani nahrán firmware před 2.13.0 s RESET na GPIO32. Při prvním USB upgradu nechte DIO2 odpojený, připojte jej až po nahrání nové verze a vypnutí napájení. Řiďte se označením signálů na desce; čísla J6 jsou podle schématu rev. 1.1.
@@ -14,7 +14,7 @@ Multifunkční radioamatérský terminál pro klasickou desku Waveshare ESP32-To
 - LoRa APRS příjem a vysílání, tracker SmartBeaconing, APRS zprávy, DIGI a jednosměrná RF → APRS-IS iGate.
 - Seznam přijatých stanic, APRS meteostanice, offline mapa, GPS navigace a záznam trasy.
 - Experimentální příjem RS41 podle rdzTTGOsonde, ruční ladění, spektrální skener 400–406 MHz s kurzorem a ověřením vybrané frekvence.
-- RF teploměry 433,920 MHz (Nexus, Rubicson, experimentálně Prologue) přes DIO2/GPIO32; až 24 čidel.
+- RF teploměry 433,920 MHz, 19 skupin protokolů přes DIO2/GPIO32, až 24 čidel.
 - Volitelný QMC5883P, kalibrace a navigace k APRS stanicím a sondám.
 - Seznam frekvencí RS41 a historie 10 detekcí.
 - Vertikální dotykové rozhraní 320 × 480 a česká i anglická lokalizace, diagnostika a Web OTA.

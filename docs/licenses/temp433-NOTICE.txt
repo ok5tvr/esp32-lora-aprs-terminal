@@ -1,0 +1,19 @@
+Temp 433
+Copyright 2026 Maciekbac (https://github.com/Maciekbac)
+
+This product is an overlay app for the F4HWN firmware for the Quansheng
+UV-K1 and UV-K5 V3 radios:
+
+  https://github.com/armel/uv-k1-k5v3-firmware-custom
+
+It is built against the overlay-app SDK of that firmware (app_api.h,
+app_overlay.h, app_assets.py, pack_app.py), Copyright 2026 Armel F4HWN,
+licensed under the Apache License, Version 2.0. The SDK files are not
+included in this repository; tools/fetch_sdk.py downloads them.
+
+build.sh and app.ld are based on the build script and linker script of the
+F4HWN overlay apps.
+
+The status line bitmaps of the speaker and of the scroll marks, and the way
+the scroll marks are drawn, come from the F4HWN apps FoxHunt and AIS RX,
+Copyright 2026 Armel F4HWN, licensed under the Apache License, Version 2.0.

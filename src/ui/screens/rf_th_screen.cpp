@@ -1,5 +1,6 @@
 #include "ui/screens/rf_th_screen.h"
 #include "services/rf_th_service.h"
+#include "rf_th_protocols.h"
 #include "ui/ui_components.h"
 #include "app/localization.h"
 #include <Arduino.h>
@@ -13,7 +14,6 @@ lv_obj_t* headings[PerPage]{},*values[PerPage]{},*details[PerPage]{};
 unsigned offset=0;uint32_t drawnAt=0;bool dirty=true;
 int floorDelta=0;
 const char* tr(const char* a,const char* b){return App::Localization::text(a,b);}
-const char* protocol(RfTh::Protocol p){switch(p){case RfTh::Protocol::Nexus:return "NEXUS";case RfTh::Protocol::Rubicson:return "RUBICSON";default:return "PROLOGUE";}}
 const char* errorText(RfTh::Error e){switch(e){
 case RfTh::Error::RadioBusy:return tr("Radio zaneprazdneno","Radio busy");
 case RfTh::Error::RadioInit:return tr("Chyba inicializace RF","RF initialization failed");
@@ -78,12 +78,17 @@ void update(){
             lv_label_set_text(values[i],"--");lv_label_set_text(details[i],"--");continue;
         }
         const auto& item=s.sensors[offset+i];const auto& v=item.value;
-        lv_label_set_text_fmt(headings[i],"%s ID %02X | CH%u",protocol(v.protocol),unsigned(v.id),unsigned(v.channel));
+        if (v.channel) {
+            lv_label_set_text_fmt(headings[i],"%s ID %02X | CH%u",RfTh::protocolName(v.protocol),unsigned(v.id),unsigned(v.channel));
+        } else {
+            lv_label_set_text_fmt(headings[i],"%s ID %02X",RfTh::protocolName(v.protocol),unsigned(v.id));
+        }
         char rh[12]="--";if(v.humidity>=0)snprintf(rh,sizeof(rh),"%d%%",v.humidity);
         lv_label_set_text_fmt(values[i],"%.1f C     RH %s",v.temp10/10.0,rh);
         const char* bat=v.battery<0?"BAT ?":v.battery?"BAT OK":"BAT LOW";
         lv_label_set_text_fmt(details[i],tr("%s | stari %lu s","%s | age %lu s"),bat,(unsigned long)((now-item.at)/1000));
     }
-    lv_label_set_text_fmt(footer,"S %lu | F %lu | D %lu",(unsigned long)s.syncs,(unsigned long)s.frames,(unsigned long)s.drops);
+    lv_label_set_text_fmt(footer,"S %lu | F %lu | D %lu | ? %lu",(unsigned long)s.syncs,
+                          (unsigned long)s.frames,(unsigned long)s.drops,(unsigned long)s.unknown);
 }
 }

@@ -1,4 +1,5 @@
 #include "services/rf_th_service.h"
+#include "rf_th_protocols.h"
 #include "drivers/shared_radio.h"
 #include "board_pins.h"
 #include <Arduino.h>
@@ -29,7 +30,7 @@ QueueHandle_t readingQueue=nullptr;
 SemaphoreHandle_t workerDone=nullptr;
 TaskHandle_t worker=nullptr;
 std::atomic<bool> stopRequested{false};
-std::atomic<uint32_t> pairs{0},syncs{0},frames{0},matches{0},glitches{0},queueDrops{0};
+std::atomic<uint32_t> pairs{0},syncs{0},frames{0},matches{0},glitches{0},unknownBursts{0},queueDrops{0};
 uint32_t lastRssiAt=0,lastPrintAt=0,lastRateAt=0,lastEdges=0;
 inline bool IRAM_ATTR pinLevel(){return (REG_READ(GPIO_IN1_REG)&1u)!=0;}
 void IRAM_ATTR onEdge(){
@@ -52,9 +53,37 @@ void IRAM_ATTR onEdge(){
 void captureTask(void*){
     PulseFilter cleaner;
     PulseStream normal,inverted;
+    SensorBurst burst;
+    Reading pendingPrologue;
+    bool hasPrologue = false;
+    bool legacyEmitted = false;
     uint32_t observedLoss=0;
     uint32_t batch[32];
     auto emit=[](Reading x){if(xQueueSend(readingQueue,&x,0)!=pdTRUE)++queueDrops;};
+    auto legacy = [&](Reading reading) {
+        if (reading.protocol == Protocol::Prologue) {
+            pendingPrologue = reading;
+            hasPrologue = true;
+        } else {
+            legacyEmitted = true;
+            emit(reading);
+        }
+    };
+    auto report = [&](SensorBurst::Result result, Reading reading) {
+        // Prologue has no checksum. Alecto and Twin Plus can resemble it,
+        // so prefer their validated frame when seen in the same burst.
+        if (!legacyEmitted) {
+            if (result == SensorBurst::Result::Decoded &&
+                (!hasPrologue || reading.protocol != Protocol::Prologue)) {
+                emit(reading);
+            } else if (hasPrologue) {
+                emit(pendingPrologue);
+            } else if (result == SensorBurst::Result::Unrecognized) {
+                ++unknownBursts;
+            }
+        }
+        hasPrologue = legacyEmitted = false;
+    };
     while(!stopRequested.load()){
         // Limit work per iteration to keep idle/watchdog and UI responsive
         // even on a noisy channel. ISR never accesses SPI or I2C.
@@ -67,16 +96,32 @@ void captureTask(void*){
             }
             while(n<32&&rd!=wr){batch[n++]=ring[rd&Mask];++rd;}
             portEXIT_CRITICAL(&ringMux);
-            if(lost){cleaner.reset();normal.reset();inverted.reset();}
+            if (lost) {
+                cleaner.reset();
+                normal.reset();
+                inverted.reset();
+                burst.reset();
+                hasPrologue = legacyEmitted = false;
+            }
             if(!n)break;
             uint32_t now=millis();
             for(unsigned k=0;k<n;k++){
                 cleaner.segment(bool(batch[k]&1),batch[k]>>1,[&](bool level,unsigned us){
-                    normal.segment(level,us,now,emit);
-                    inverted.segment(!level,us,now,emit);
+                    normal.segment(level,us,now,legacy);
+                    inverted.segment(!level,us,now,legacy);
                 });
+                burst.segment(bool(batch[k]&1),batch[k]>>1,report);
             }
             processed+=n;
+        }
+        portENTER_CRITICAL(&ringMux);
+        const bool idle = rd == wr && lostCount == observedLoss &&
+            uint32_t(esp_timer_get_time()) - lastEdge >= burst.idleUs();
+        portEXIT_CRITICAL(&ringMux);
+        if (idle) {
+            burst.finish(report);
+            if (hasPrologue && !legacyEmitted) emit(pendingPrologue);
+            hasPrologue = legacyEmitted = false;
         }
         const auto a=normal.stats(),b=inverted.stats();
         pairs.store(a.pairs+b.pairs);syncs.store(a.syncs+b.syncs);
@@ -133,7 +178,7 @@ void remember(Reading x,uint32_t now){
     }else{s.count=1;if(v.count<24)++v.count;else i=23;}
     for(size_t j=i;j>0;j--)v.sensors[j]=v.sensors[j-1];
     v.sensors[0]=s;++v.accepted;
-    Serial.printf("TH %u ID=%02X CH=%u T=%.1f RH=%d BAT=%d\n",unsigned(x.protocol),unsigned(x.id),unsigned(x.channel),x.temp10/10.0,x.humidity,x.battery);
+    Serial.printf("TH %s ID=%02X CH=%u T=%.1f RH=%d BAT=%d\n",protocolName(x.protocol),unsigned(x.id),unsigned(x.channel),x.temp10/10.0,x.humidity,x.battery);
 }
 }
 const State& state(){return v;}
@@ -141,9 +186,9 @@ void busy(){v.error=Error::RadioBusy;}
 bool begin(){
     if(v.ready)return true;
     v.error=Error::None;v.rssi=v.peak=-170;
-    v.edges=v.pulses=v.syncs=v.frames=v.matches=v.glitches=v.drops=v.edgesPerSecond=0;
+    v.edges=v.pulses=v.syncs=v.frames=v.matches=v.glitches=v.drops=v.edgesPerSecond=v.unknown=0;
     lastEdges=0;lastRssiAt=lastPrintAt=lastRateAt=millis();
-    pairs.store(0);syncs.store(0);frames.store(0);matches.store(0);glitches.store(0);queueDrops.store(0);
+    pairs.store(0);syncs.store(0);frames.store(0);matches.store(0);glitches.store(0);unknownBursts.store(0);queueDrops.store(0);
     if(!R::beginFsk(433.92f,true)){v.error=Error::RadioInit;return false;}
     auto& radio=R::chip();
     // Empirical SX127x OOK profile from rtl_433_ESP: 1.2 kb/s, 250 kHz
@@ -190,7 +235,7 @@ void update(){
     uint32_t lost=0;
     portENTER_CRITICAL(&ringMux);v.edges=edgeCount;lost=lostCount;portEXIT_CRITICAL(&ringMux);
     v.level=pinLevel();v.drops=lost+queueDrops.load();v.pulses=pairs.load();v.syncs=syncs.load();
-    v.frames=frames.load();v.matches=matches.load();v.glitches=glitches.load();
+    v.frames=frames.load();v.matches=matches.load();v.glitches=glitches.load();v.unknown=unknownBursts.load();
     if(uint32_t(now-lastRateAt)>=1000){
         v.edgesPerSecond=uint32_t(uint64_t(v.edges-lastEdges)*1000/uint32_t(now-lastRateAt));
         lastEdges=v.edges;lastRateAt=now;
@@ -200,7 +245,8 @@ void update(){
         lastPrintAt=now;
         // Short lines are easier to read on serial monitors with dropped text.
         Serial.printf("E=%lu P=%lu S=%lu\n",(unsigned long)v.edges,(unsigned long)v.pulses,(unsigned long)v.syncs);
-        Serial.printf("F=%lu M=%lu OK=%lu\n",(unsigned long)v.frames,(unsigned long)v.matches,(unsigned long)v.accepted);
+        Serial.printf("F=%lu M=%lu OK=%lu UNK=%lu\n",(unsigned long)v.frames,(unsigned long)v.matches,
+                      (unsigned long)v.accepted,(unsigned long)v.unknown);
         Serial.printf("GPIO=%u E/s=%lu LOST=%lu G=%lu\n",unsigned(v.level),(unsigned long)v.edgesPerSecond,(unsigned long)v.drops,(unsigned long)v.glitches);
         Serial.printf("RSSI=%.1f PK=%.1f FLOOR=%u\n",v.rssi,v.peak,unsigned(v.floor));
     }

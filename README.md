@@ -2,7 +2,7 @@
 
 **English** | [Česky](README_CZ.md)
 
-**Current main: v2.13.2 (hardware variant A).** Portrait LoRa APRS terminal, RS41 channel scanning/history/navigation, OOK thermometers at 433.920 MHz via DIO2/GPIO32 and optional QMC5883P. APRS, RS41 and OOK share one SX1278 and are mutually exclusive. Reception below the RA-02 specified 410 MHz lower limit is experimental.
+**Development build: v2.13.3-dev (hardware variant A).** [RF sensor protocols](docs/RF_TH_PROTOCOLS.md). Portrait LoRa APRS terminal, RS41 channel scanning/history/navigation, OOK thermometers at 433.920 MHz via DIO2/GPIO32 and optional QMC5883P. APRS, RS41 and OOK share one SX1278 and are mutually exclusive. Reception below the RA-02 specified 410 MHz lower limit is experimental.
 
 > [!IMPORTANT]
 > **Hardware variant A is required from v2.13.2.** With power off, move RA-02 RESET (pad 4) from GPIO32 to E3/EXIO3 (J6 schematic pin 15). DIO2 (pad 7) connects to GPIO32 (pin 13) for optional OOK reception. Never connect RESET and DIO2 together. Leave GPIO17 disconnected. Do not boot or flash pre-2.13.0 GPIO32-RESET firmware with DIO2 connected. For the first USB upgrade, leave DIO2 disconnected until the new firmware is flashed and power is off. Follow actual board signal labels; J6 numbers refer to the Rev 1.1 schematic.

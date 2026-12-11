@@ -8,7 +8,7 @@ struct State{
     bool ready=false;
     Error error=Error::None;
     uint32_t edges=0,pulses=0,syncs=0,frames=0,matches=0,glitches=0,accepted=0,drops=0;
-    uint32_t edgesPerSecond=0;
+    uint32_t edgesPerSecond=0,unknown=0;
     bool level=false;
     float rssi=-170,peak=-170;
     uint8_t floor=12;

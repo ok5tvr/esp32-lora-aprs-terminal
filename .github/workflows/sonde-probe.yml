@@ -28,6 +28,7 @@ jobs:
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_ui_list_selection.cpp -o /tmp/test-ui-selection && /tmp/test-ui-selection
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_compass_core.cpp -o /tmp/test-compass && /tmp/test-compass
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_rf_th.cpp -o /tmp/test-rf-th && /tmp/test-rf-th
+      - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_rf_th_protocols.cpp src/services/rf_th_protocols.cpp -o /tmp/test-rf-th-protocols && /tmp/test-rf-th-protocols
       - run: g++ -std=c++17 -Wall -Wextra -Itools/compass_service_test_stubs -Iinclude -Isrc tools/test_compass_service_optional.cpp src/services/compass_service.cpp -o /tmp/test-compass-optional && /tmp/test-compass-optional
   firmware:
     runs-on: ubuntu-latest

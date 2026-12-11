@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.13.3-dev
+
+- Extend the 433.920 MHz OOK receiver to all 19 protocol groups from Temp 433, including EMOS, Bresser, Auriol, Alecto and TX960.
+- Add model names and an unrecognized-burst counter to the screen and serial diagnostics.
+- Add synthetic pulse replay for all eight timing families, both polarities and checksum rejection. Physical RF validation is pending. See [RF sensor protocols](docs/RF_TH_PROTOCOLS.md).
+
 ## 2.13.2 (main)
 
 - Merge maintainer-tested 2.13.2-dev into main, preserving main-only documentation history.

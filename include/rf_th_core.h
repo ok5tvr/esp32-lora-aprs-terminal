@@ -1,7 +1,11 @@
 #pragma once
 #include <cstdint>
 namespace RfTh {
-enum class Protocol:uint8_t {Nexus,Rubicson,Prologue};
+enum class Protocol : uint8_t {
+    Nexus, Rubicson, Prologue, AuriolAhfl, Esperanza, InFactory, Vauno, Tx960,
+    BresserSt1005h, GtWt02, AlectoV1, TfaTwin, AuriolAfw2, Tx141Th, Bresser3ch,
+    AuriolHg02832, GtWt03, Emos, LaCrosseTx, Count
+};
 struct Reading {Protocol protocol=Protocol::Nexus;uint8_t id=0,channel=0;int16_t temp10=0;int humidity=-1,battery=-1;};
 inline uint8_t crc8(const uint8_t* b){uint8_t c=0x6c;for(int i=0;i<5;i++){c^=b[i];for(int j=0;j<8;j++)c=uint8_t((c<<1)^((c&128)?0x31:0));}return c;}
 inline int signed12(unsigned n){return (n&0x800)?int(n)-4096:int(n);}
