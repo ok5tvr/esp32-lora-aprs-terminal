@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.14.2-dev
+
+- Recover RS41 positions when a Reed–Solomon codeword fails but the status and standard GPS position blocks in the same frame pass CRC and the GPS fix is valid. These fixes show CRC beside the sonde ID and CRC-FIX in serial output.
+- Select the single-frequency RS41 receive bandwidth from the radiosonde settings screen while listening. The three existing profiles are 6.25, 12.5 and 25 kHz.
+
 ## 2.13.3-dev
 
 - Extend the 433.920 MHz OOK receiver to all 19 protocol groups from Temp 433, including EMOS, Bresser, Auriol, Alecto and TX960.

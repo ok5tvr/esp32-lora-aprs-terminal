@@ -72,6 +72,11 @@ QMC5883P je volitelný: terminál startuje i bez něj, APRS, RS41, OOK a ostatn�
 
 Otevřete RF teplomery a stiskněte SPUSTIT. Po zastavení nebo odchodu z obrazovky se obnoví APRS. Diagnostika E/P/S/F/M/OK/LOST, výchozí FLOOR 12. [Podrobný postup](docs/HARDWARE_VARIANT_A.md) · [Kalibrace kompasu](docs/COMPASS_QMC5883P.md).
 
+## POCSAG a DAPNET
+
+Vývojová verze 2.14.0-dev přidává příjem POCSAG na 439,9875 MHz a odesílání
+zpráv do DAPNETu přes Wi-Fi. [Zapojení a obsluha](docs/POCSAG_DAPNET.md).
+
 ## Instalace
 
 Otevřete složku s `platformio.ini` v PlatformIO a použijte:

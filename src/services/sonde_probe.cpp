@@ -321,7 +321,7 @@ void handleCommand(){
     if(state.scanning){Serial.println("SCAN active: s stop | c <kHz> cursor | v verify");return;}
     if(commandLen==1&&command[0]=='i'){autoPolarity=false;inverted=!inverted;reconfigure();return;}
     if(commandLen==1&&command[0]=='a'){autoPolarity=true;lastPolarityAt=millis();return;}
-    if(commandLen==1&&command[0]=='w'){bwProfile=(bwProfile+1)%3;reconfigure();return;}
+    if(commandLen==1&&command[0]=='w'){cycleReceiverBandwidth();return;}
     if(commandLen==1&&command[0]=='x'){extended=!extended;reconfigure();return;}
     if(commandLen==1&&command[0]=='l'){legacyBand=!legacyBand;reconfigure();return;}
     if(commandLen==1&&command[0]=='e'){legacyDecoder=!legacyDecoder;Serial.printf("Decoder %s\n",legacyDecoder?"T-DECK":"RDZ");return;}
@@ -348,7 +348,7 @@ void emit(const RawFrame& packet){
         // Navigation displays the fix's own identity, frequency and timestamp.
         Navigation::remember(state.navTarget,result.gpsValid,result.id,packet.frequency,result.lat,result.lon,result.alt,state.lastValidAt);
         if(state.channelActive){state.channelLocked=true;}
-        Serial.printf("RS41 OK %s #%u ECC %d/%d SV %u\n",result.id,unsigned(result.frameNb),result.ecc1,result.ecc2,unsigned(result.numSV));
+        Serial.printf("RS41 %s %s #%u ECC %d/%d SV %u\n",result.eccOk ? "OK" : "CRC-FIX",result.id,unsigned(result.frameNb),result.ecc1,result.ecc2,unsigned(result.numSV));
         rs41_calib_update(&calibration,&result);
         state.temperatureValid=rs41_temperature(&calibration,&result,&state.temperature);
         if(state.scanPhase==ScanPhase::Verify){state.scanning=false;state.scanLocked=true;state.scanFailed=false;state.scanPhase=ScanPhase::Locked;}
@@ -481,6 +481,11 @@ void verifyScanCursor(){
     verifySelected(false);
 }
 void togglePolarity(){if(!ready||state.scanning||state.channelActive)return;autoPolarity=false;inverted=!inverted;state.inverted=inverted;reconfigure();}
+void cycleReceiverBandwidth(){
+    if(!ready || state.scanning || state.channelActive) return;
+    bwProfile = (bwProfile + 1) % 3;
+    reconfigure();
+}
 void toggleLogging(){state.logging=!state.logging;}
 void updateProbe(){
     if(!ready)return;

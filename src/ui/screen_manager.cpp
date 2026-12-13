@@ -1,6 +1,7 @@
 #include "ui/screens/sonde_screen.h"
 #include "ui/screens/compass_screen.h"
 #include "ui/screens/rf_th_screen.h"
+#include "ui/screens/paging_screen.h"
 #include "ui/screen_manager.h"
 
 #include <Arduino.h>
@@ -227,6 +228,8 @@ void ScreenManager::update(
         CompassScreen::update();
     } else if(currentScreen_==App::ScreenId::RfTh){
         RfThScreen::update();
+    } else if (currentScreen_ == App::ScreenId::Paging) {
+        PagingScreen::update();
     } else if (currentScreen_ == App::ScreenId::LoRaStatus) {
         LoRaScreen::update(radioState);
     } else if (currentScreen_ == App::ScreenId::Diagnostics) {
@@ -335,6 +338,7 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
 
     if(currentScreen_==App::ScreenId::Radiosonde && action==App::NavigationAction::Back && SondeScreen::back())return;
     if (action == App::NavigationAction::Back) {
+        if (currentScreen_ == App::ScreenId::Paging && PagingScreen::back()) return;
         if (currentScreen_ == App::ScreenId::StationNavigation) {
             show(App::ScreenId::StationDetail);
         } else if (currentScreen_ == App::ScreenId::StationDetail) {
@@ -348,6 +352,10 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
     }
 
     if(currentScreen_==App::ScreenId::Compass){CompassScreen::navigate(action);return;}
+    if (currentScreen_ == App::ScreenId::Paging) {
+        PagingScreen::navigate(action, commandHandler_, commandContext_);
+        return;
+    }
     if(currentScreen_==App::ScreenId::RfTh){RfThScreen::navigate(action,commandHandler_,commandContext_);return;}
     if(currentScreen_==App::ScreenId::Radiosonde){
         SondeScreen::navigate(action,commandHandler_,commandContext_);
@@ -509,6 +517,8 @@ void ScreenManager::show(App::ScreenId screen) {
         CompassScreen::create();
     } else if(screen==App::ScreenId::RfTh){
         RfThScreen::create();
+    } else if (screen == App::ScreenId::Paging) {
+        PagingScreen::create();
     } else if (screen == App::ScreenId::LoRaStatus) {
         LoRaScreen::create();
     } else if (screen == App::ScreenId::Diagnostics) {

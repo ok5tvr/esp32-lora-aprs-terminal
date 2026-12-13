@@ -2,6 +2,8 @@
 #include "services/sonde_probe.h"
 #include "services/compass_service.h"
 #include "services/rf_th_service.h"
+#include "services/pocsag_service.h"
+#include "services/dapnet_service.h"
 #include "app/app_controller.h"
 
 #include <Arduino.h>
@@ -164,7 +166,13 @@ void AppController::update() {
     Sonde::setHistoryClock(time_.viewState().valid?time_.viewState().utcEpoch:0);
     Sonde::serviceHistory();
     if(radio_.sondeActive()){
-        if(RfTh::state().ready){
+        if (Pocsag::state().active) {
+            if (screens_.currentScreen() == ScreenId::Paging) Pocsag::update();
+            else {
+                Pocsag::stop();
+                radio_.resumeFromSonde();
+            }
+        } else if(RfTh::state().ready){
             if(screens_.currentScreen()!=ScreenId::RfTh){RfTh::stop();radio_.resumeFromSonde();}
             else{RfTh::update();if(!RfTh::state().ready)radio_.resumeFromSonde();}
         }else if(screens_.currentScreen()!=ScreenId::Radiosonde){Sonde::stopProbe();radio_.resumeFromSonde();}
@@ -176,6 +184,7 @@ void AppController::update() {
     // Run after DIGI/iGate networking so OTA can restore AP+STA mode if the
     // station service changed the shared ESP32 Wi-Fi mode in this iteration.
     ota_.update(now, settings_.viewState());
+    Dapnet::update(now, settings_.viewState(), time_.viewState().valid ? time_.viewState().utcEpoch : 0);
     power_.update(now);
 
     const bool wokeFromActivity = displayPower_.update(
@@ -666,6 +675,18 @@ bool AppController::sendMessage(
 }
 
 void AppController::handleCommand(Command command) {
+    if (command == Command::PocsagToggle) {
+        if (screens_.currentScreen() != ScreenId::Paging) return;
+        if (Pocsag::state().active) {
+            Pocsag::stop();
+            radio_.resumeFromSonde();
+        } else if (radio_.sondeActive() || !radio_.suspendForSonde()) {
+            Pocsag::busy();
+        } else if (!Pocsag::begin()) {
+            radio_.resumeFromSonde();
+        }
+        return;
+    }
     if(command==Command::RfThToggle){
         if(screens_.currentScreen()!=ScreenId::RfTh)return;
         if(RfTh::state().ready){RfTh::stop();radio_.resumeFromSonde();}
@@ -675,7 +696,7 @@ void AppController::handleCommand(Command command) {
         return;
     }
     if(command==Command::SondeToggle){
-        if(RfTh::state().ready)return;
+        if(RfTh::state().ready || Pocsag::state().active)return;
         if(radio_.sondeActive()){Sonde::stopProbe();radio_.resumeFromSonde();}
         else if(radio_.suspendForSonde()){Sonde::beginProbe();if(!Sonde::probeState().ready){Sonde::stopProbe();radio_.resumeFromSonde();}}
         return;

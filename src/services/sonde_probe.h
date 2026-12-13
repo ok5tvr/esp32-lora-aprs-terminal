@@ -26,7 +26,7 @@ bool setChannel(unsigned index,uint32_t khz,bool enabled,const char* name=nullpt
 bool startChannelScan();void stopChannelScan();void stepChannel(int direction);
 const History::View& historyState();void setHistoryClock(uint32_t utc);void serviceHistory();
 void beginProbe();void updateProbe();void stopProbe();bool setProbeFrequency(uint32_t khz);void tuneProbe(int delta);const ProbeState& probeState();
-void toggleScan();void startScan();void cancelScan();void setScanCursor(uint32_t khz);void moveScanCursor(int steps);void verifyScanCursor();void togglePolarity();void toggleLogging();
+void toggleScan();void startScan();void cancelScan();void setScanCursor(uint32_t khz);void moveScanCursor(int steps);void verifyScanCursor();void togglePolarity();void cycleReceiverBandwidth();void toggleLogging();
 #ifndef SONDE_PROBE
 void serviceLog();
 #endif

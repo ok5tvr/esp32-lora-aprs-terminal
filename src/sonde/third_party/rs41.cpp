@@ -239,13 +239,24 @@ static bool rs41_parse_oif411(const char *s, Rs41Result *res)
     return true;
 }
 
-static void parseBlocks(const uint8_t *w, int len, Rs41Result *res)
+static void parseBlocks(const uint8_t *w, int len, Rs41Result *res, bool positionOnly = false)
 {
     int pos = POS_BLK_FRAME;
     while (pos + 4 <= len) {
         uint8_t id = w[pos];
         int l = w[pos + 1];
         if (pos + 4 + l > len) break;
+        // Block CRC covers the payload, not the type or length. When ECC is
+        // incomplete require the canonical status block, then walk boundaries
+        // looking only for a standard GPS position. Never guess lost headers.
+        if (positionOnly) {
+            if (pos == POS_BLK_FRAME) {
+                if (id != 0x79 || l != 40) return;
+            } else if (id != 0x7B || l != 21) {
+                pos += l + 4;
+                continue;
+            }
+        }
         const uint8_t *d = w + pos + 2;
         bool crcOk = rs41_crc16(d, l) == (uint16_t)(d[l] | d[l + 1] << 8);
         if (id == 0x79 && l >= 11) {
@@ -284,6 +295,7 @@ static void parseBlocks(const uint8_t *w, int len, Rs41Result *res)
                 }
                 // Before the first fix the sonde sends wandering positions with 0 sats.
                 if (res->numSV < 4) res->gpsValid = false;
+                if (positionOnly) return;
             }
         } else if (id == 0x7E && l >= 2) {
             if (crcOk && !res->xdata) {
@@ -439,13 +451,13 @@ uint32_t rs41_gps_unix(uint16_t week, uint32_t towMs)
     return GPS_EPOCH_UNIX + (uint32_t)week * 604800u + towMs / 1000u - GPS_UTC_LEAP_S;
 }
 
-bool rs41_parse_corrected(const uint8_t *frame, int len, Rs41Result *res) {
+bool rs41_parse_blocks(const uint8_t *frame, int len, Rs41Result *res, bool positionOnly) {
     if(!frame || !res || (len!=RS41_STD_LEN && len!=RS41_EXT_LEN)) return false;
     memset(res,0,sizeof(*res));res->sondeType=1;memcpy(res->model,"RS41",5);
     res->calIdx=0xff;res->frameLen=len;res->ecc1=res->ecc2=-1;
-    parseBlocks(frame,len,res);
+    parseBlocks(frame,len,res,positionOnly);
     // Never use a serial containing control characters or an empty identifier.
     if(!res->frameCrcOk) return false;
     for(int i=0;i<8;i++)if(res->id[i]<0x21 || res->id[i]>0x7e) {res->frameCrcOk=false;return false;}
-    return true;
+    return !positionOnly || (res->gpsCrcOk && res->gpsValid);
 }

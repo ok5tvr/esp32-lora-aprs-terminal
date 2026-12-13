@@ -98,5 +98,5 @@ void rs41_frame_to_raw(const uint8_t *frame, int len, uint8_t *raw);
 bool rs41_decode(uint8_t *frame, int rxLen, Rs41Result *res, bool useKnownStd);
 
 
-// Parse a complete frame after independent Reed-Solomon verification.
-bool rs41_parse_corrected(const uint8_t *frame, int len, Rs41Result *res);
+// With incomplete ECC, require a CRC-valid status and GPS fix from the same frame.
+bool rs41_parse_blocks(const uint8_t *frame, int len, Rs41Result *res, bool positionOnly);

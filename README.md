@@ -30,6 +30,11 @@ This project is **not** for the ESP32-S3 version of the board.
 - Current Sun altitude is displayed in degrees, including negative values below the horizon.
 - Dynamic astronomy values refresh every five minutes, while date or significant position changes force an immediate recalculation.
 
+## POCSAG and DAPNET
+
+Firmware 2.14.0-dev adds POCSAG reception at 439.9875 MHz and DAPNET
+message submission via Wi-Fi. [Wiring and operation](docs/POCSAG_DAPNET.md).
+
 ## Main menu order in v2.13.2
 
 1. LoRa APRS

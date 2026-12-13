@@ -33,6 +33,7 @@ lv_obj_t* channelNames[Sonde::Channels::Capacity]{};
 unsigned channelSelection=0;int channelTogglePending=-1;uint32_t drawnChannels=0xffffffff;
 bool modeEnterPending=false,channelActionPending=false,channelError=false;
 lv_obj_t* homeList=nullptr;
+lv_obj_t* bandwidthButton=nullptr;
 lv_obj_t* heardRows[Sonde::History::Capacity]{};
 lv_obj_t* heardIds[Sonde::History::Capacity]{};
 lv_obj_t* heardFrequencies[Sonde::History::Capacity]{};
@@ -370,7 +371,7 @@ void updateHunt(const Services::PositionReference& ref,const Services::GpsServic
 void build(){
     if(freqEditor)closeFrequencyEditor();
     if(panel)lv_obj_del(panel);
-    rxFrequencyValue=nullptr;homeList=nullptr;channelScroll=channelFooter=nullptr;
+    rxFrequencyValue=nullptr;homeList=nullptr;bandwidthButton=nullptr;channelScroll=channelFooter=nullptr;
     huntDial=huntTarget=huntBearing=huntDistance=huntMode=huntMeta=huntHint=nullptr;
     panel=lv_obj_create(lv_scr_act());lv_obj_remove_style_all(panel);lv_obj_set_size(panel,320,362);lv_obj_set_pos(panel,0,50);lv_obj_clear_flag(panel,LV_OBJ_FLAG_SCROLLABLE);
     title=body=status=chart=canvas=marker=own=line=rxHero=rxId=rxAltitude=nullptr;series=nullptr;mapRev=0xffffffff;scanAxis=scanList=scanHint=cursorLine=scanButton=scanButtonText=nullptr;drawnSpectrum=drawnCursor=0xffffffff;
@@ -386,6 +387,13 @@ void build(){
     }else{
         title=label(panel,12,2,296,name(int(page)-1));lv_obj_set_style_text_font(title,&lv_font_montserrat_16,0);lv_obj_set_style_text_color(title,lv_color_hex(0x56c7ff),0);
         if(page==Map){canvas=lv_canvas_create(panel);lv_obj_set_pos(canvas,0,22);lv_obj_set_size(canvas,Services::MapService::VIEW_WIDTH,Services::MapService::VIEW_HEIGHT);line=lv_line_create(panel);lv_obj_set_pos(line,0,22);lv_obj_set_style_line_color(line,lv_color_hex(0xffa040),0);lv_obj_set_style_line_width(line,2,0);marker=label(panel,0,0,70,"RS41");own=label(panel,0,0,65,"GPS");lv_obj_set_style_text_color(marker,lv_color_hex(0xff4040),0);lv_obj_set_style_text_color(own,lv_color_hex(0x40aaff),0);lv_obj_add_flag(canvas,LV_OBJ_FLAG_HIDDEN);}
+        else if(page==Settings){
+            body=label(panel,12,36,296,"--");
+            lv_obj_set_style_text_font(body,&lv_font_montserrat_16,0);
+            lv_obj_set_style_text_line_space(body,5,0);
+            bandwidthButton=freqButton(panel,12,184,296,44,tr("Zmenit sirku RX","Change RX bandwidth"),
+                0x156B79,[](lv_event_t*){ Sonde::cycleReceiverBandwidth(); },nullptr);
+        }
         else if(page==Hunt)buildHunt();
         else if(page==ChannelsPage)buildChannels();
         else if(page==HeardHistory)buildHeardHistory();
@@ -480,7 +488,7 @@ void update(const Services::PositionReference& ref,const Services::MapService::V
     if(page==ChannelRx){
         const auto& c=Sonde::channelState().config;unsigned n=Sonde::Channels::count(c);
         lv_label_set_text_fmt(rxFrequencyValue,"%.3f MHz",s.frequency/1000.0);
-        lv_label_set_text_fmt(rxId,"RS41 %s",d.id[0]?d.id:"--");
+        lv_label_set_text_fmt(rxId,"RS41 %s%s",d.id[0]?d.id:"--",d.gpsValid && !d.eccOk ? " | CRC" : "");
         if(d.gpsValid)lv_label_set_text_fmt(rxAltitude,"%.0f m",d.alt);else lv_label_set_text(rxAltitude,"-- m");
         if(s.channelActive&&s.channelIndex<Sonde::Channels::Capacity){
             auto& e=c.entries[s.channelIndex];
@@ -492,7 +500,7 @@ void update(const Services::PositionReference& ref,const Services::MapService::V
         }else snprintf(b,sizeof(b),"%s\n%u %s\n%s",!n?tr("Zadne aktivni kanaly","No enabled channels"):channelError?tr("Prijem nelze spustit","Could not start RX"):tr("Seznam pripraven","Channel list ready"),n,tr("unikatnich frekvenci","unique frequencies"),tr("OK = spustit / zastavit","OK = start / stop"));
         lv_label_set_text(body,b);return;
     }
-    if(page==Rx){lv_label_set_text_fmt(rxFrequencyValue,"%.3f MHz",s.frequency/1000.0);lv_label_set_text_fmt(rxId,"RS41 %s",d.id[0]?d.id:"--");if(d.gpsValid)lv_label_set_text_fmt(rxAltitude,"%.0f m",d.alt);else lv_label_set_text(rxAltitude,"-- m");char pos[110]="GPS --";if(d.gpsValid)snprintf(pos,sizeof(pos),"GPS %.5f %.5f\nV %.1f m/s | H %.1f km/h",d.lat,d.lon,d.vV,d.vH*3.6);snprintf(b,sizeof(b),tr("%s\nRSSI %.1f dBm | Ramec %u\nECC %d/%d | Tepl. %s\n%s\nOK %lu | ERR %lu\nPRE %lu | SYNC %lu\nFIFO %lu | PAY %lu\nOVR %lu | AFC %ld Hz\n%s","%s\nRSSI %.1f dBm | Frame %u\nECC %d/%d | Temp %s\n%s\nOK %lu | ERR %lu\nPRE %lu | SYNC %lu\nFIFO %lu | PAY %lu\nOVR %lu | AFC %ld Hz\n%s"),s.ready?tr("PRIJEM RS41","RS41 RX"):"APRS",s.rssi,unsigned(d.frameNb),d.ecc1,d.ecc2,t,pos,(unsigned long)s.valid,(unsigned long)(s.invalid+s.drops),(unsigned long)s.preambles,(unsigned long)s.syncHits,(unsigned long)s.fifoBytes,(unsigned long)s.payloads,(unsigned long)s.overruns,(long)s.afcHz,s.ready?tr("OK = zastavit | sipky 10 kHz","OK = stop | arrows 10 kHz"):tr("OK = spustit | sipky 10 kHz","OK = start | arrows 10 kHz"));}
+    if(page==Rx){lv_label_set_text_fmt(rxFrequencyValue,"%.3f MHz",s.frequency/1000.0);lv_label_set_text_fmt(rxId,"RS41 %s%s",d.id[0]?d.id:"--",d.gpsValid && !d.eccOk ? " | CRC" : "");if(d.gpsValid)lv_label_set_text_fmt(rxAltitude,"%.0f m",d.alt);else lv_label_set_text(rxAltitude,"-- m");char pos[110]="GPS --";if(d.gpsValid)snprintf(pos,sizeof(pos),"GPS %.5f %.5f\nV %.1f m/s | H %.1f km/h",d.lat,d.lon,d.vV,d.vH*3.6);snprintf(b,sizeof(b),tr("%s\nRSSI %.1f dBm | Ramec %u\nECC %d/%d | Tepl. %s\n%s\nOK %lu | ERR %lu\nPRE %lu | SYNC %lu\nFIFO %lu | PAY %lu\nOVR %lu | AFC %ld Hz\n%s","%s\nRSSI %.1f dBm | Frame %u\nECC %d/%d | Temp %s\n%s\nOK %lu | ERR %lu\nPRE %lu | SYNC %lu\nFIFO %lu | PAY %lu\nOVR %lu | AFC %ld Hz\n%s"),s.ready?tr("PRIJEM RS41","RS41 RX"):"APRS",s.rssi,unsigned(d.frameNb),d.ecc1,d.ecc2,t,pos,(unsigned long)s.valid,(unsigned long)(s.invalid+s.drops),(unsigned long)s.preambles,(unsigned long)s.syncHits,(unsigned long)s.fifoBytes,(unsigned long)s.payloads,(unsigned long)s.overruns,(long)s.afcHz,s.ready?tr("OK = zastavit | sipky 10 kHz","OK = stop | arrows 10 kHz"):tr("OK = spustit | sipky 10 kHz","OK = start | arrows 10 kHz"));}
     else if(page==Scan){
         using P=Sonde::ScanPhase;
         if(s.scanPhase==P::Sweep)snprintf(b,sizeof(b),"%s %u/3 | %u%%\n%s: %lu",tr("Skenuji","Scanning"),s.scanPass,s.scanProgress,tr("Cyklus","Cycle"),(unsigned long)(s.scanCycles+1));
@@ -531,7 +539,11 @@ void update(const Services::PositionReference& ref,const Services::MapService::V
     }
     else if(page==Signal){float peak=-170;for(size_t i=0;i<s.signalCount;i++)if(s.signal[i]>peak)peak=s.signal[i];snprintf(b,sizeof(b),"RSSI %.1f dBm | MAX %.1f dBm\n%.3f MHz",s.rssi,peak,s.frequency/1000.0);if(series){for(size_t i=0;i<Sonde::SignalCapacity;i++)lv_chart_set_value_by_id(chart,series,i,i<s.signalCount?int(s.signal[i]):LV_CHART_POINT_NONE);lv_chart_refresh(chart);}}
     else if(page==History)snprintf(b,sizeof(b),"%s: %u / %u\nSD CSV: %s\n/SONDE/%s.csv\n%s",tr("Body trasy","Track points"),unsigned(s.trackCount),unsigned(Sonde::TrackCapacity),s.logError?"ERROR":s.logging?"ON":"OFF",d.id[0]?d.id:"--",tr("OK = zaznam zap/vyp","OK = toggle logging"));
-    else snprintf(b,sizeof(b),"%.3f MHz | %s\n%s: %s\nBW %s kHz | %u B\n%s",s.frequency/1000.0,s.legacyDecoder?"T-DECK":"RDZ",tr("Polarita","Polarity"),s.inverted?"INV":"NORMAL",s.bwProfile==0?"6.25":s.bwProfile==1?"12.5":"25",s.extended?510u:312u,tr("OK = polarita | sipky 10 kHz","OK = polarity | UP/DOWN 10 kHz"));
+    else {
+        if(s.ready && !s.scanning && !s.channelActive) lv_obj_clear_state(bandwidthButton,LV_STATE_DISABLED);
+        else lv_obj_add_state(bandwidthButton,LV_STATE_DISABLED);
+        snprintf(b,sizeof(b),"%.3f MHz | %s\n%s: %s\nBW %s kHz | %u B\n%s",s.frequency/1000.0,s.legacyDecoder?"T-DECK":"RDZ",tr("Polarita","Polarity"),s.inverted?"INV":"NORMAL",s.bwProfile==0?"6.25":s.bwProfile==1?"12.5":"25",s.extended?510u:312u,tr("OK = polarita | sipky 10 kHz","OK = polarity | UP/DOWN 10 kHz"));
+    }
     lv_label_set_text(body,b);
 }
 } }

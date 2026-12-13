@@ -4,6 +4,6 @@
 namespace Sonde::Rdz {
 bool init();
 // Raw bytes after the 8-byte sync, exactly 312 or 510 bytes.
-// Returns true only for two successful RS corrections and CRC-valid identity.
+// With full ECC, accepts CRC-valid identity. With incomplete ECC, also requires a CRC-valid GPS fix.
 bool decode(const uint8_t* raw,int count,bool inverted,Rs41Result& result);
 }

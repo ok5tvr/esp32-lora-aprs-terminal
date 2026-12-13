@@ -1,7 +1,7 @@
 name: Radiosonde probe CI
 on:
   push:
-    branches: [main, feature/radiosonde-v2.8.0, feature/rdz-rs41-v2.11.0]
+    branches: [main, feature/radiosonde-v2.8.0, feature/rdz-rs41-v2.11.0, feature/pocsag-dapnet]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,6 +30,7 @@ jobs:
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_rf_th.cpp -o /tmp/test-rf-th && /tmp/test-rf-th
       - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_rf_th_protocols.cpp src/services/rf_th_protocols.cpp -o /tmp/test-rf-th-protocols && /tmp/test-rf-th-protocols
       - run: g++ -std=c++17 -Wall -Wextra -Itools/compass_service_test_stubs -Iinclude -Isrc tools/test_compass_service_optional.cpp src/services/compass_service.cpp -o /tmp/test-compass-optional && /tmp/test-compass-optional
+      - run: g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tools/test_pocsag.cpp src/services/pocsag_decoder.cpp -o /tmp/test-pocsag && /tmp/test-pocsag
   firmware:
     runs-on: ubuntu-latest
     steps:
@@ -44,3 +45,8 @@ jobs:
         with:
           name: sonde-probe
           path: .pio/build/waveshare-esp32-sonde-probe/firmware.bin
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/feature/pocsag-dapnet'
+        with:
+          name: waveshare-esp32-pocsag-dapnet
+          path: .pio/build/waveshare-esp32-release/firmware.bin

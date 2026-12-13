@@ -277,6 +277,7 @@ Visual visual(App::ScreenId id) {
     switch(id){
     case S::LoRaStatus:return {I::Radio,0x64D8DA,"Radio, prijem a TX","Radio, RX and TX"};
     case S::Radiosonde:return {I::Balloon,0x8AB9FF,"RS41, FSK a telemetrie","RS41, FSK and telemetry"};
+    case S::Paging:return {I::Message,0x93D6FF,"POCSAG / Wi-Fi","POCSAG / Wi-Fi"};
     case S::RfTh:return {I::Weather,0xFFD18A,"OOK / GPIO, 433.92 MHz","OOK / GPIO, 433.92 MHz"};
     case S::Stations:return {I::Stations,0x8AB9FF,"Stanice a navigace","Stations and navigation"};
     case S::Messages:return {I::Message,0xB59AFF,"Prijem a odesilani","Receive and send"};
