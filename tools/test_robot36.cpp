@@ -8,6 +8,7 @@ struct Receiver {
     int pairs = 0;
     static void pair(int row, const uint16_t* p, void* context) {
         auto& self = *static_cast<Receiver*>(context);
+        if (!self.verifyPixels) return;
         assert(row == (self.pairs % 120) * 2);
         // Flat red rows and a blue patch on the right test chroma ordering,
         // timing, both rows, and the ESP32 display's RGB565 channel layout.
@@ -21,6 +22,7 @@ struct Receiver {
     Sstv::Robot36 decoder{pair, this};
     double elapsed = 0, phase = 0, clock = 1.0;
     int samples = 0;
+    bool verifyPixels = true;
     void tone(double hz, double ms) {
         elapsed += Sstv::Robot36::Rate * ms * clock / 1000;
         while (samples < std::lround(elapsed)) {
@@ -54,7 +56,10 @@ int main() {
     r.vis(12); r.tone(1200,9); assert(!r.decoder.receiving());
     r.vis(8,true); r.tone(1200,9); assert(!r.decoder.receiving());
     r.vis(8); r.tone(1200,9); assert(r.decoder.receiving());
-    r.decoder.loseSync();
+    r.verifyPixels = false;
+    r.tone(1900,1100);
+    assert(!r.decoder.receiving() && !r.decoder.frames());
+    r.verifyPixels = true;
     r.clock = 1.001;
     r.vis(8);
     for (int i = 0; i < 240; ++i) r.line(i);

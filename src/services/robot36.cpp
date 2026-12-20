@@ -61,6 +61,8 @@ void Robot36::tone(float hz) {
     const int slot = ticks_ / slotTicks, part = ticks_ % slotTicks;
     if (slot == 10) {
         state_ = Image;
+        unconfirmedLines_ = 0;
+        syncFound_ = false;
         row_ = nextY_ = nextC_ = syncVotes_ = correction_ = 0;
         ticks_ -= 10 * slotTicks;
         return;
@@ -78,11 +80,11 @@ void Robot36::tone(float hz) {
 void Robot36::scan(float hz) {
     // Use the trailing edge of the sync pulse to follow the sender's clock.
     // Only search around the predicted sync, never in the picture data.
-    if (ticks_ < 156) {
+    if (ticks_ < 156 && !syncFound_) {
         if (near(hz, 1200, 100)) ++syncVotes_;
         else if (hz > 1400 && syncVotes_ >= 22) {
             correction_ = std::max(-24, std::min(24, ticks_ - 113));
-            syncVotes_ = -1000;
+            syncFound_ = true;
         }
     }
     const int t = ticks_ - correction_;
@@ -93,6 +95,11 @@ void Robot36::scan(float hz) {
     if (nextC_ < Width / 2 && (t - 1325) * (Width / 2) >= nextC_ * 550 + 275)
         chroma_[row_ & 1][nextC_++] = intensity(hz);
     if (t < 1875) return;
+    // A brief fade can cost a few line pulses. On sustained loss, listen
+    // for a new VIS header instead of counting noise as a finished image.
+    if (syncFound_) unconfirmedLines_ = 0;
+    else if (++unconfirmedLines_ >= 5) { loseSync(); return; }
+    syncFound_ = false;
     if (row_ & 1) finishPair();
     ++row_;
     ticks_ = t - 1875;
