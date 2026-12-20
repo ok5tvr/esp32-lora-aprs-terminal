@@ -9,14 +9,29 @@ namespace Ui::SstvEditor {
 namespace {
 constexpr uint32_t colors[] = {0xffffff,0x000000,0xff3030,0xffe000,0x00ff60,0x00ffff,0x2860ff,0xff50ff};
 constexpr uint32_t backgrounds[] = {0,0x000000,0x163568,0xffffff};
-constexpr const char* sizes[] = {"14 px","18 px","22 px","28 px"};
+constexpr const char* sizes[] = {"14 px","18 px","22 px","28 px","30 px","36 px","42 px"};
 const lv_font_t* const fonts[] = {&lv_font_montserrat_14,&lv_font_montserrat_18,
-                                  &lv_font_montserrat_22,&lv_font_montserrat_28};
-lv_obj_t *panel, *picture, *input, *keyboard, *hint, *sizeLabel, *baseLabel;
+                                  &lv_font_montserrat_22,&lv_font_montserrat_28,
+                                  &lv_font_montserrat_30,&lv_font_montserrat_36,&lv_font_montserrat_42};
+constexpr int sizeCount = sizeof(fonts)/sizeof(fonts[0]);
+static_assert(sizeCount == sizeof(sizes)/sizeof(sizes[0]));
+enum Face { Standard, Bold, Italic };
+Face face;
+lv_obj_t *panel, *picture, *input, *keyboard, *hint, *sizeLabel, *faceLabel, *baseLabel;
 lv_obj_t *swatches[8], *applyButton, *saveButton;
 uint16_t* draft;
 int x, y, color, sizeIndex, background;
 const char* tr(const char* cz,const char* en) { return App::Localization::text(cz,en); }
+
+// Offset the background before drawing, then reverse the shift on the
+// composite. Only the lettering slants, without allocating a second bitmap.
+void slantRows(int top, int height, int lineHeight, bool reverse) {
+    for (int row = 0; row < height; ++row) {
+        const int offset = (lineHeight - 1 - row % lineHeight) / 5;
+        auto* scan = draft + (top + row)*320;
+        std::rotate(scan,scan + (reverse ? 320-offset : offset),scan + 320);
+    }
+}
 
 void redraw() {
     if (background == 0) memcpy(draft,Sstv::prepareImage(),320*240*sizeof(*draft));
@@ -26,12 +41,18 @@ void redraw() {
                       background == 1 ? tr("Cerna","Black") :
                       background == 2 ? tr("Modra","Blue") : tr("Bila","White"));
     lv_label_set_text(sizeLabel, sizes[sizeIndex]);
+    lv_label_set_text(faceLabel,face == Standard ? "Standard" :
+                      face == Bold ? tr("Tucne","Bold") : tr("Kurziva","Italic"));
     for (int i=0;i<8;++i)
         lv_obj_set_style_outline_width(swatches[i], i == color ? 2 : 0,0);
     const char* text = lv_textarea_get_text(input);
     lv_point_t bounds{};
-    lv_txt_get_size(&bounds,text,fonts[sizeIndex],0,0,316,LV_TEXT_FLAG_NONE);
-    const bool fits = bounds.y <= 236 && bounds.x <= 316;
+    const int lineHeight = fonts[sizeIndex]->line_height;
+    const int weight = face == Bold ? std::max(1,lineHeight/16) : 0;
+    const int slant = face == Italic ? (lineHeight-1)/5 : 0;
+    const int width = 316 - slant - weight;
+    lv_txt_get_size(&bounds,text,fonts[sizeIndex],weight,0,width,LV_TEXT_FLAG_NONE);
+    const bool fits = bounds.y <= 236 && bounds.x <= width;
     const bool valid = fits && *text;
     for (auto* b : {applyButton,saveButton}) {
         if (valid) lv_obj_clear_state(b,LV_STATE_DISABLED);
@@ -41,19 +62,24 @@ void redraw() {
                       !*text ? tr("Zadejte text","Enter text") :
                       tr("Klepnutim umistite text","Tap the picture to position text"));
     if (!valid) return;
-    const int left = std::clamp(x,1,319-int(bounds.x));
+    const int left = std::clamp(x,1,319-int(bounds.x)-slant-weight);
     const int top = std::clamp(y,1,239-int(bounds.y));
     lv_draw_label_dsc_t style;
     lv_draw_label_dsc_init(&style);
     style.font = fonts[sizeIndex];
+    style.letter_space = weight;
+    if (slant) slantRows(top,bounds.y,lineHeight,false);
     // Keep strokes visible over both bright and dark parts of the picture.
     style.color = color == 1 || color == 6 ? lv_color_white() : lv_color_black();
     for (int delta : {-1,1}) {
-        lv_canvas_draw_text(picture,left+delta,top,316,&style,text);
-        lv_canvas_draw_text(picture,left,top+delta,316,&style,text);
+        lv_canvas_draw_text(picture,left + (delta < 0 ? -1 : weight+1),top,width,&style,text);
+        for (int dx=0; dx<=weight; ++dx)
+            lv_canvas_draw_text(picture,left+dx,top+delta,width,&style,text);
     }
     style.color = lv_color_hex(colors[color]);
-    lv_canvas_draw_text(picture,left,top,316,&style,text);
+    for (int dx=0; dx<=weight; ++dx)
+        lv_canvas_draw_text(picture,left+dx,top,width,&style,text);
+    if (slant) slantRows(top,bounds.y,lineHeight,true);
 }
 
 void place(lv_event_t*) {
@@ -68,7 +94,8 @@ void place(lv_event_t*) {
 void change(lv_event_t* e) {
     const unsigned id = uintptr_t(lv_event_get_user_data(e));
     if (id < 8) color = id;
-    else if (id == 8) sizeIndex = (sizeIndex+1)%4;
+    else if (id == 8) sizeIndex = (sizeIndex+1)%sizeCount;
+    else if (id == 11) face = Face((face+1)%3);
     else if (id == 9) {
         background = (background+1)%4;
         if (!background && !Sstv::hasImage()) background = 1;
@@ -123,6 +150,7 @@ void open() {
     background = Sstv::hasImage() ? 0 : 2;
     color = 0;
     sizeIndex = 2;
+    face = Standard;
     panel = lv_obj_create(lv_scr_act());
     lv_obj_remove_style_all(panel);
     lv_obj_set_size(panel,320,412);
@@ -132,13 +160,14 @@ void open() {
     lv_obj_add_event_cb(panel,deleted,LV_EVENT_DELETE,nullptr);
     input = lv_textarea_create(panel);
     lv_textarea_set_one_line(input,true);
-    lv_obj_set_size(input,174,40);
+    lv_obj_set_size(input,112,40);
     lv_obj_set_pos(input,4,3);
     lv_obj_set_style_pad_all(input,6,0);
     lv_textarea_set_max_length(input,64);
     lv_textarea_set_placeholder_text(input,tr("Zadejte text","Enter text"));
-    sizeLabel = lv_obj_get_child(button(182,5,60,"",change,8),0);
-    baseLabel = lv_obj_get_child(button(246,5,70,"",change,9),0);
+    sizeLabel = lv_obj_get_child(button(120,5,55,"",change,8),0);
+    faceLabel = lv_obj_get_child(button(179,5,74,"",change,11),0);
+    baseLabel = lv_obj_get_child(button(257,5,59,"",change,9),0);
     for (int i=0;i<8;++i) {
         auto* b = swatches[i] = button(6+39*i,49,32,nullptr,change,i);
         lv_obj_set_size(b,32,31);

@@ -83,6 +83,22 @@ int main() {
     tap(findButton("22 px"));
     assert(whitePixels() > normal);
     auto* panel = lv_obj_get_child(lv_scr_act(),-1);
+    auto* input = lv_obj_get_child(panel,0);
+    lv_textarea_set_text(input,"CQ 73");
+    static uint16_t standard[320*240];
+    for (auto size : {"28 px","30 px","36 px","42 px","14 px","18 px","22 px"}) {
+        const auto regular = whitePixels();
+        assert(regular > 0);
+        memcpy(standard,Sstv::scratch,sizeof(standard));
+        tap(findButton("Standard"));
+        assert(whitePixels() > regular);
+        tap(findButton("Bold"));
+        assert(whitePixels() == regular);
+        assert(memcmp(standard,Sstv::scratch,sizeof(standard)) != 0);
+        tap(findButton("Italic"));
+        assert(!memcmp(standard,Sstv::scratch,sizeof(standard)));
+        tap(findButton(size));
+    }
     const auto yellow = lv_color_hex(0xffe000).full;
     for (unsigned i=0; i<lv_obj_get_child_cnt(panel); ++i) {
         auto* b = lv_obj_get_child(panel,i);
