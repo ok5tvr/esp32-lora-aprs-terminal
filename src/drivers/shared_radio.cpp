@@ -25,6 +25,17 @@ SX1278& chip(){return radio;}
 void open(){if(opened)return;pinMode(BoardPins::LORA_DIO2,INPUT);pinMode(BoardPins::LORA_CS,OUTPUT);digitalWrite(BoardPins::LORA_CS,HIGH);spi.begin(BoardPins::LORA_SCLK,BoardPins::LORA_MISO,BoardPins::LORA_MOSI,BoardPins::LORA_CS);opened=true;}
 void close(){if(!opened)return;radio.clearPacketReceivedAction();radio.standby();spi.end();opened=false;}
 uint8_t read(uint8_t r){spi.beginTransaction(settings);digitalWrite(BoardPins::LORA_CS,LOW);spi.transfer(r&127);uint8_t v=spi.transfer(0);digitalWrite(BoardPins::LORA_CS,HIGH);spi.endTransaction();return v;}
+int16_t readFei() {
+    // RegFeiMsb/Lsb auto-increment in a single CS assertion, MSB first.
+    spi.beginTransaction(settings);
+    digitalWrite(BoardPins::LORA_CS, LOW);
+    spi.transfer(0x1D);
+    const uint16_t msb = spi.transfer(0);
+    const uint16_t lsb = spi.transfer(0);
+    digitalWrite(BoardPins::LORA_CS, HIGH);
+    spi.endTransaction();
+    return static_cast<int16_t>((msb << 8) | lsb);
+}
 void write(uint8_t r,uint8_t v){spi.beginTransaction(settings);digitalWrite(BoardPins::LORA_CS,LOW);spi.transfer(r|128);spi.transfer(v);digitalWrite(BoardPins::LORA_CS,HIGH);spi.endTransaction();}
 bool reset(){
     // Semtech requires a low pulse >=100 us, then a high-impedance release.

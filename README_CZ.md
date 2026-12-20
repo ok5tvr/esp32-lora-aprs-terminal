@@ -4,7 +4,7 @@
 
 Multifunkční radioamatérský terminál pro klasickou desku Waveshare ESP32-Touch-LCD-3.5 (ESP32-D0WDR2-V3, nikoliv ESP32-S3), modul Ai-Thinker RA-02/SX1278 a GPS+BDS ATGM336H.
 
-**Vývojová verze: 2.13.3-dev (varianta A).** [Podporované protokoly RF čidel](docs/RF_TH_PROTOCOLS.md).
+**Vývojová verze: 2.15.0-dev (varianta A).** [Podporované protokoly RF čidel](docs/RF_TH_PROTOCOLS.md).
 
 > [!IMPORTANT]
 > **Od v2.13.2 je nutná varianta A.** Při vypnutém napájení přesuňte RESET RA-02 (pad 4) z GPIO32 na E3/EXIO3 (J6 podle schématu pin 15). Pro příjem OOK připojte DIO2 (pad 7) na GPIO32 (pin 13). RESET a DIO2 nikdy nespojujte. GPIO17 ponechte nezapojený. Po připojení DIO2 nesmí být spuštěn ani nahrán firmware před 2.13.0 s RESET na GPIO32. Při prvním USB upgradu nechte DIO2 odpojený, připojte jej až po nahrání nové verze a vypnutí napájení. Řiďte se označením signálů na desce; čísla J6 jsou podle schématu rev. 1.1.
@@ -20,6 +20,22 @@ Multifunkční radioamatérský terminál pro klasickou desku Waveshare ESP32-To
 - Vertikální dotykové rozhraní 320 × 480 a česká i anglická lokalizace, diagnostika a Web OTA.
 
 Příjem radiosond je ve vývoji; RA-02 má deklarovaný rozsah 410–525 MHz a skutečnou citlivost pod 410 MHz nelze zaručit. LoRa APRS, příjem sond a teploměrů sdílejí jeden rádiový čip a nelze je provozovat současně. Podrobnosti viz [RDZ RS41](docs/RDZ_RS41.md).
+
+## SSTV Robot36 a aktualizace přes VS Code
+
+Ve VS Code s rozšířením PlatformIO IDE otevřete složku s `platformio.ini`. Pro první přechod na vývojovou větev spusťte v terminálu projektu:
+
+```powershell
+git fetch origin
+git switch feature/sstv-robot36-rs41
+git pull --ff-only
+```
+
+Připojte Waveshare datovým USB kabelem. V panelu PlatformIO vyberte **Project Tasks → waveshare-esp32-release → General → Upload**. Po dokončení otevřete **Monitor** (115200 baudů).
+
+V menu vyberte **SSTV Robot36**, nastavte frekvenci a stiskněte **START**. Výchozí ladění je 433,400 MHz, krok je 12,5 kHz. Pro zkoušku nastavte UV-K1 na stejnou simplexní frekvenci v analogové FM. Zaklíčujte před spuštěním zvuku Robot36 a držte PTT až do konce. Přijímač potřebuje úvodní identifikaci VIS. Na displeji uvidíte postup po řádcích, počet hotových obrázků (RX) a vynechaných vzorků (ztr.). Při STOP nebo odchodu z obrazovky se obnoví LoRa APRS.
+
+RA-02 dodává vzorky demodulované FM přes SPI. Obrázek 320 × 240 se ukládá do PSRAM a po opuštění obrazovky se uvolní. Metodu vzorkování FEI popisuje [experiment FLN1021](https://github.com/jgromes/RadioLib/discussions/1445). Opravu synchronizace RS41 popisuje [diagnostika RS41](docs/RDZ_RS41.md).
 
 ## Hardware a zapojení
 

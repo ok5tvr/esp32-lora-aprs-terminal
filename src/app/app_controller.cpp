@@ -3,6 +3,7 @@
 #include "services/compass_service.h"
 #include "services/rf_th_service.h"
 #include "services/pocsag_service.h"
+#include "services/sstv_service.h"
 #include "services/dapnet_service.h"
 #include "app/app_controller.h"
 
@@ -166,7 +167,13 @@ void AppController::update() {
     Sonde::setHistoryClock(time_.viewState().valid?time_.viewState().utcEpoch:0);
     Sonde::serviceHistory();
     if(radio_.sondeActive()){
-        if (Pocsag::state().active) {
+        if (Sstv::status().active) {
+            if (screens_.currentScreen() == ScreenId::Sstv) Sstv::update();
+            else {
+                Sstv::stop();
+                radio_.resumeFromSonde();
+            }
+        } else if (Pocsag::state().active) {
             if (screens_.currentScreen() == ScreenId::Paging) Pocsag::update();
             else {
                 Pocsag::stop();
@@ -675,6 +682,18 @@ bool AppController::sendMessage(
 }
 
 void AppController::handleCommand(Command command) {
+    if (command == Command::SstvToggle) {
+        if (screens_.currentScreen() != ScreenId::Sstv) return;
+        if (Sstv::status().active) {
+            Sstv::stop();
+            radio_.resumeFromSonde();
+        } else if (radio_.sondeActive() || !radio_.suspendForSonde()) {
+            Sstv::busy();
+        } else if (!Sstv::begin()) {
+            radio_.resumeFromSonde();
+        }
+        return;
+    }
     if (command == Command::PocsagToggle) {
         if (screens_.currentScreen() != ScreenId::Paging) return;
         if (Pocsag::state().active) {
@@ -696,7 +715,7 @@ void AppController::handleCommand(Command command) {
         return;
     }
     if(command==Command::SondeToggle){
-        if(RfTh::state().ready || Pocsag::state().active)return;
+        if(RfTh::state().ready || Pocsag::state().active || Sstv::status().active)return;
         if(radio_.sondeActive()){Sonde::stopProbe();radio_.resumeFromSonde();}
         else if(radio_.suspendForSonde()){Sonde::beginProbe();if(!Sonde::probeState().ready){Sonde::stopProbe();radio_.resumeFromSonde();}}
         return;

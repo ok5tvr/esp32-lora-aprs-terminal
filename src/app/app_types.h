@@ -28,7 +28,8 @@ enum class ScreenId : std::uint8_t {
     Radiosonde,
     Compass,
     RfTh,
-    Paging
+    Paging,
+    Sstv
 };
 
 enum class NavigationAction : std::uint8_t {
@@ -49,7 +50,8 @@ enum class Command : std::uint8_t {
     SondeUp,
     SondeDown,
     RfThToggle,
-    PocsagToggle
+    PocsagToggle,
+    SstvToggle
 };
 
 enum class TrackerPositionSource : std::uint8_t {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.0-dev
+
+- Receive Robot36 SSTV over FM with the RA-02. Select a 70 cm frequency and watch the 320 × 240 image appear on the touchscreen.
+- Acquire RS41 frames with up to two bit errors in the last four sync bytes. Accepted frames report `SYNCERR` in the serial monitor.
+
 ## 2.14.2-dev
 
 - Recover RS41 positions when a Reed–Solomon codeword fails but the status and standard GPS position blocks in the same frame pass CRC and the GPS fix is valid. These fixes show CRC beside the sonde ID and CRC-FIX in serial output.
