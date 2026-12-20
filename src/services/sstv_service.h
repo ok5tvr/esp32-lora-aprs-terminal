@@ -14,6 +14,10 @@ struct Status {
 };
 const Status& status();
 void tune(int direction);
+void loadSettings();
+bool setFrequency(uint32_t hz);
+uint32_t tuningStep();
+bool setTuningStep(uint32_t hz);
 void busy();
 bool begin();
 void stop();
