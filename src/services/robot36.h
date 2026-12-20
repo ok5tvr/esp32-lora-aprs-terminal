@@ -49,6 +49,7 @@ public:
     Mode mode() const { return mode_; }
     void sample(int16_t input);
     void loseSync();
+    void resumeAfterGap(unsigned missing, int16_t previous, int16_t current);
     bool receiving() const { return state_ == Image; }
     int rows() const { return row_; }
     unsigned frames() const { return frames_; }
@@ -70,13 +71,15 @@ private:
     int row_ = 0, nextY_ = 0, nextC_ = 0, syncVotes_ = 0, correction_ = 0;
     unsigned unconfirmedLines_ = 0;
     bool syncFound_ = false;
+    bool tracking36_ = false;
+    int edgeVotes_ = 0;
     unsigned frames_ = 0;
     uint8_t y_[2][Width]{}, chroma_[2][Width / 2]{};
     uint16_t rgb_[2 * 800]{};
 
     float frequency(int16_t input);
     void tone(float hz);
-    void scan(float hz);
+    void scan(float hz, bool valid = true);
     void finishPair();
 };
 

@@ -37,6 +37,8 @@ V menu vyberte **SSTV → Příjem**. Klepnutím na frekvenci otevřete číseln
 
 RA-02 dodává vzorky demodulované FM přes SPI. Tlačítko **A+ / A-** přepíná automatické ukládání, **SD** uloží hotový obrázek. Po zastavení příjmu můžete přejít přímo na **Vysílání** nebo otevřít **Průzkumník** se složkami SD / RX a SD / TX. V části **Testy** najdete i bez karty barevné pruhy, stupně šedi a mřížku s kruhem. Klepnutím zobrazíte náhled. Tlačítko **Do TX** připraví obrázek bez spuštění vysílání. Soubory BMP v `/SSTV/RX` mají původní rozlišení podle tabulky. Náhled se vejde do 320 × 240 při zachování poměru stran. Po opuštění obrazovky se obraz v PSRAM uvolní. Metodu vzorkování FEI popisuje [experiment FLN1021](https://github.com/jgromes/RadioLib/discussions/1445). Opravu synchronizace RS41 popisuje [diagnostika RS41](docs/RDZ_RS41.md).
 
+**Výpadky Robot36.** Po ustálení synchronizace přijímač překlene až 11 chybějících řádkových impulzů. Při mezeře ve vzorkování do jedné sekundy může chybějící pixely převzít z předchozího řádku stejné parity. V obrazu se tak může krátce opakovat část scény. Při ztrátě synchronizace hledejte v sériovém monitoru (115200 baudů) záznam `SSTV R36 lost`. Pole `row` uvádí počet dokončených řádků, `reason=samples` dlouhý výpadek vzorkování a `reason=sync` ztrátu řádkové synchronizace. Hodnoty `gap` a `total_missing` jsou počty vzorků při 6250 Hz.
+
 | Režim příjmu | VIS | BMP |
 | --- | --- | --- |
 | Robot36 / Robot72 | 8 / 12 | 320 × 240 |

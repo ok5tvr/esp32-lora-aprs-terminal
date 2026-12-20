@@ -426,13 +426,16 @@ void update() {
         const Sample s = ring[read++ % Capacity];
         const uint32_t skipped = s.tick - lastReadTick - 1;
         view.missing += skipped;
-        // Interpolate isolated late samples without shortening the scan line.
-        // On a long outage reacquire VIS instead of drawing a shifted frame.
         const unsigned before = decoder->frames();
-        if (skipped > 125) decoder->loseSync();
-        else for (unsigned k = 1; k <= skipped; ++k)
-            decoder->sample(lastValue + (int(s.value) - lastValue) * int(k) / int(skipped + 1));
+        const int row = decoder->rows();
+        const bool robot36 = decoder->receiving() && decoder->mode() == Mode::R36;
+        if (skipped) decoder->resumeAfterGap(skipped, lastValue, s.value);
         decoder->sample(s.value);
+        if (robot36 && !decoder->receiving() && decoder->frames() == before) {
+            Serial.printf("SSTV R36 lost row=%d reason=%s gap=%lu total_missing=%lu\n",
+                          row, skipped > Decoder::Rate ? "samples" : "sync",
+                          (unsigned long)skipped, (unsigned long)view.missing);
+        }
         if (view.error == Error::Memory) { stop(); return; }
         if (decoder->frames() != before) {
             completeImage = true;

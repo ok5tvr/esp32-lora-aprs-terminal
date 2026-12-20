@@ -42,6 +42,24 @@ void Decoder::loseSync() {
 
 void Decoder::sample(int16_t input) { tone(frequency(input)); }
 
+void Decoder::resumeAfterGap(unsigned missing, int16_t previous, int16_t current) {
+    // A long linear ramp contains no useful FM. Keep the line clock running
+    // and leave missing pixels at the previous same-parity row's values.
+    if (receiving() && mode_ == Mode::R36 && missing > 8 && missing <= Rate) {
+        edgeVotes_ = 0;
+        syncVotes_ = 0;
+        for (unsigned i = 0; i < missing && receiving(); ++i) {
+            ticks_ += 2;
+            scan(0.f, false);
+        }
+    } else if (missing > 125) {
+        loseSync();
+    } else {
+        for (unsigned k = 1; k <= missing; ++k)
+            sample(previous + (int(current) - previous) * int(k) / int(missing + 1));
+    }
+}
+
 void Decoder::tone(float hz) {
     if (state_ == Search) {
         // Forced reception can also lock onto a line without a VIS header.
@@ -102,6 +120,12 @@ void Decoder::tone(float hz) {
 void Decoder::start(Mode mode, int offsetUs) {
     state_ = Image;
     mode_ = mode;
+    if (mode == Mode::R36) {
+        tracking36_ = false;
+        edgeVotes_ = 0;
+        for (auto& line : y_) std::fill_n(line, Width, 0);
+        for (auto& line : chroma_) std::fill_n(line, Width / 2, 128);
+    }
     ticks_ = offsetUs / 80;
     // Scottie has an extra initial sync before the first green channel.
     elapsedUs_ = offsetUs - (mode >= Mode::S1 && mode <= Mode::S2 ? 9000 : 0);
@@ -163,29 +187,44 @@ void Decoder::scanColor(float hz) {
     }
 }
 
-void Decoder::scan(float hz) {
+void Decoder::scan(float hz, bool valid) {
     // Use the trailing edge of the sync pulse to follow the sender's clock.
     // Only search around the predicted sync, never in the picture data.
-    if (ticks_ < 156 && !syncFound_) {
+    if (ticks_ < 164 && !syncFound_) {
+        // Require a stable transition into the porch. An isolated spike
+        // inside the sync pulse must not advance the entire line.
         if (near(hz, 1200, 100)) ++syncVotes_;
-        else if (hz > 1400 && syncVotes_ >= 22) {
-            correction_ = std::max(-24, std::min(24, ticks_ - 113));
-            syncFound_ = true;
-        }
+        if (hz > 1400 && syncVotes_ >= 22 && ticks_ >= 89) {
+            if (++edgeVotes_ == 3) {
+                correction_ = std::max(-24, std::min(24, ticks_ - 4 - 113));
+                syncFound_ = true;
+            }
+        } else edgeVotes_ = 0;
     }
     const int t = ticks_ - correction_;
     // Y starts at 12 ms and spans 88 ms. After the separator and porch,
     // alternate 44 ms Cr and Cb scans, each at half horizontal resolution.
-    if (nextY_ < Width && (t - 150) * Width >= nextY_ * 1100 + 550)
-        y_[row_ & 1][nextY_++] = intensity(hz);
-    if (nextC_ < Width / 2 && (t - 1325) * (Width / 2) >= nextC_ * 550 + 275)
-        chroma_[row_ & 1][nextC_++] = intensity(hz);
+    if (nextY_ < Width && (t - 150) * Width >= nextY_ * 1100 + 550) {
+        if (valid) y_[row_ & 1][nextY_] = intensity(hz);
+        ++nextY_;
+    }
+    if (nextC_ < Width / 2 && (t - 1325) * (Width / 2) >= nextC_ * 550 + 275) {
+        if (valid) chroma_[row_ & 1][nextC_] = intensity(hz);
+        ++nextC_;
+    }
     if (t < 1875) return;
-    // A brief fade can cost a few line pulses. On sustained loss, listen
-    // for a new VIS header instead of counting noise as a finished image.
-    if (syncFound_) unconfirmedLines_ = 0;
-    else if (++unconfirmedLines_ >= 5) { loseSync(); return; }
+    // Keep acquisition strict. Once locked, bridge up to 11 missing
+    // syncs at the nominal 150 ms period without restarting at row zero.
+    if (syncFound_) {
+        if (row_ > 0 && unconfirmedLines_ == 0) tracking36_ = true;
+        unconfirmedLines_ = 0;
+    } else if (++unconfirmedLines_ >= (tracking36_ ? 12u : 5u) ||
+               (row_ == Height - 1 && unconfirmedLines_ >= 5)) {
+        loseSync();
+        return;
+    }
     syncFound_ = false;
+    edgeVotes_ = 0;
     if (row_ & 1) finishPair();
     ++row_;
     ticks_ = t - 1875;

@@ -8,6 +8,8 @@ Open **SSTV → Receive** and tap the frequency to enter MHz and select the tuni
 
 **A+ / A-** toggles automatic saving, **SD** saves the completed picture. After STOP, switch to **Transmit** to reuse it or **Pictures** to browse the SD / RX and SD / TX folders. **Tests** offers colour bars, grayscale and a grid with a circle even without a card. Select a picture to preview it. **Open in TX** only loads the preview. The display fits each image inside 320 × 240 without stretching. BMP files in `/SSTV/RX` retain native resolution. **STOP** or Back returns the radio to APRS. Default tuning is 433.400 MHz with 12.5 kHz steps. See the [VS Code upload and test procedure (Czech)](README_CZ.md#sstv-robot36-a-aktualizace-přes-vs-code).
 
+**Robot36 dropouts.** After lock, the receiver can bridge up to 11 missing line syncs. For sampling gaps up to one second it may repeat missing pixels from the previous row of the same parity. If reception restarts, look for `SSTV R36 lost` on the 115200 baud serial monitor. The log shows completed rows and distinguishes a long sampling gap (`reason=samples`) from line sync loss (`reason=sync`). Both `gap` and `total_missing` count samples at 6250 Hz.
+
 | RX mode | VIS | BMP |
 | --- | --- | --- |
 | Robot36 / Robot72 | 8 / 12 | 320 × 240 |

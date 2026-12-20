@@ -31,13 +31,24 @@ struct Receiver {
     Sstv::Robot36 decoder{pair, this};
     double elapsed = 0, phase = 0, clock = 1.0;
     int samples = 0;
+    int skip = 0, pending = 0;
+    int16_t previous = 0;
     bool verifyPixels = true, checkGreen = false;
     void tone(double hz, double ms) {
         elapsed += Sstv::Robot36::Rate * ms * clock / 1000;
         while (samples < std::lround(elapsed)) {
             phase = std::fmod(phase + 2 * 3.141592653589793 * hz / Sstv::Robot36::Rate,
                               2 * 3.141592653589793);
-            decoder.sample(int16_t(210 + 60 * std::sin(phase)));
+            const int16_t value = int16_t(210 + 60 * std::sin(phase));
+            if (skip) {
+                --skip;
+                ++pending;
+            } else {
+                if (pending) decoder.resumeAfterGap(pending,previous,value);
+                pending = 0;
+                decoder.sample(value);
+                previous = value;
+            }
             ++samples;
         }
     }
@@ -51,9 +62,9 @@ struct Receiver {
         }
         tone(parity ? 1100 : 1300,30); tone(1200,30);
     }
-    void line(int row) {
+    void line(int row, bool omitSync = false) {
         auto channel = [](int v) { return 1500 + v * (800.0/255); };
-        tone(1200,9); tone(1500,3);
+        tone(omitSync ? 1500 : 1200,9); tone(1500,3);
         tone(channel(76),44); tone(channel(29),44);
         tone(row & 1 ? 2300 : 1500,4.5); tone(1900,1.5);
         tone(channel(row & 1 ? 85 : 255),22); tone(channel(row & 1 ? 255 : 107),22);
@@ -186,7 +197,63 @@ void checkPatterns() {
     }
 }
 
+void checkFadedSync(double clock) {
+    Receiver r;
+    r.clock = clock;
+    r.vis(8);
+    for (int i=0; i<240; ++i) {
+        r.line(i, i >= 60 && i < 68);
+        if (i == 68) assert(r.decoder.receiving() && r.decoder.rows() >= 68);
+    }
+    r.tone(1500,5);
+    assert(r.pairs == 120 && r.decoder.frames() == 1);
+}
+
+void checkSampleGaps(bool manual) {
+    Receiver r;
+    if (manual) r.decoder = Sstv::Decoder(Receiver::pair,&r,Sstv::Mode::R36);
+    else r.vis(8);
+    for (int i=0; i<240; ++i) {
+        if (i == 32) r.skip = 250;     // 40 ms, longer than the old reset threshold
+        if (i == 85) r.skip = 3125;    // 500 ms, crosses several row pairs
+        if (i == 150) r.skip = 6250;   // one second
+        r.line(i);
+        if (i > 3 && i < 239) assert(r.decoder.receiving());
+    }
+    r.tone(1500,5);
+    assert(r.pairs == 120 && r.decoder.frames() == 1);
+
+    Receiver tail;
+    tail.verifyPixels = false;
+    tail.vis(8);
+    for (int i=0; i<234; ++i) tail.line(i);
+    tail.tone(1900,950);
+    assert(!tail.decoder.receiving() && !tail.decoder.frames());
+
+    Receiver lost;
+    lost.vis(8);
+    for (int i=0; i<10; ++i) lost.line(i);
+    lost.decoder.resumeAfterGap(6251,0,0);
+    assert(!lost.decoder.receiving() && !lost.decoder.frames());
+
+    Receiver fade;
+    fade.verifyPixels = false;
+    fade.vis(8);
+    for (int i=0; i<10; ++i) fade.line(i);
+    fade.tone(1900,2000);
+    assert(!fade.decoder.receiving() && !fade.decoder.frames());
+    fade.vis(8);
+    fade.tone(1200,9);
+    assert(fade.decoder.receiving());
+}
+
 int main() {
+    checkFadedSync(1.0);
+    checkFadedSync(.999);
+    checkFadedSync(1.001);
+    checkSampleGaps(true);
+    checkSampleGaps(false);
+    puts("Robot36 sync fades, sample gaps and sustained loss passed");
     checkPatterns();
     puts("Built-in test pictures passed");
     checkTx();
