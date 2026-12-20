@@ -23,9 +23,10 @@
 namespace Sonde {
 namespace {
 namespace R = Drivers::SharedRadio;
-struct RawFrame {uint8_t bytes[510];uint16_t used=0;bool inverted=false;uint32_t frequency=0;float rssi=-170;int32_t afc=0;};
+struct RawFrame {uint8_t bytes[510];uint16_t used=0;uint8_t syncErrors=0;bool inverted=false;uint32_t frequency=0;float rssi=-170;int32_t afc=0;};
 struct RxStats {uint32_t bytes=0,sync=0,overruns=0,drops=0,preambles=0,payloads=0,timeouts=0,wrongLength=0;float rssi=-170,peak=-170;int32_t afc=0;uint8_t irq1=0,irq2=0,op=0;};
 RawFrame capture;
+Rdz::SyncTail syncTail;
 RxStats rxStats;
 QueueHandle_t rxQueue=nullptr;
 SemaphoreHandle_t radioLock=nullptr;
@@ -141,14 +142,15 @@ void arm(){
     writeReg(0x01,standbyMode());
     writeReg(0x3e,0xff);writeReg(0x3f,0xff);
     capture.used=0;wanted=Rdz::payloadLength(extended);active=false;
+    syncTail={};capture.syncErrors=0;
     preambleSeen=syncSeen=payloadSeen=false;
     capture.inverted=inverted;capture.frequency=frequency;capture.rssi=-170;capture.afc=0;
     writeReg(0x01,rxMode());
 }
 void configure(){
     if(!R::beginFsk(frequency/1000.0f,false)){ready=state.ready=false;return;}
-    // Preserve the shared RadioLib initialization/reset, then use the exact
-    // rdzTTGOsonde SX1278 FSK register profile (not its board or UI).
+    // Apply the rdzTTGOsonde FSK profile after the shared RadioLib reset.
+    // Capture the second half of sync in the FIFO for weak-signal recovery.
     writeReg(0x01,0x00);writeReg(0x01,0x00);writeReg(0x01,standbyMode());
     delay(5);
     writeReg(0x02,0x1a);writeReg(0x03,0x0a);writeReg(0x5d,0x0b); // 4800 bps
@@ -157,15 +159,16 @@ void configure(){
     const uint8_t afcBw[]={0x0d,0x0c,0x0b};
     writeReg(0x0d,0x1e);
     writeReg(0x12,rxBw[bwProfile]);writeReg(0x13,afcBw[bwProfile]);
-    writeReg(0x1f,0xa8);writeReg(0x27,0x57);
-    for(size_t i=0;i<8;i++)writeReg(0x28+i,inverted?uint8_t(~RS41_SYNC_MSB[i]):RS41_SYNC_MSB[i]);
+    constexpr uint8_t syncConfig = 0x50 | (Rdz::HardwareSyncBytes - 1);
+    writeReg(0x1f,0xa8);writeReg(0x27,syncConfig);
+    for(size_t i=0;i<Rdz::HardwareSyncBytes;i++)writeReg(0x28+i,inverted?uint8_t(~RS41_SYNC_MSB[i]):RS41_SYNC_MSB[i]);
     writeReg(0x30,0x08);
-    wanted=Rdz::payloadLength(extended);
-    writeReg(0x31,uint8_t(0x40|(wanted>>8)));writeReg(0x32,uint8_t(wanted));
+    const uint16_t fifoLength=Rdz::fifoLength(extended);
+    writeReg(0x31,uint8_t(0x40|(fifoLength>>8)));writeReg(0x32,uint8_t(fifoLength));
     writeReg(0x0e,0x03);writeReg(0x35,15);writeReg(0x44,0x00); // no fast hop
     if(readReg(0x42)!=0x12||readReg(0x01)!=standbyMode()||
-       readReg(0x27)!=0x57||readReg(0x31)!=uint8_t(0x40|(wanted>>8))||
-       readReg(0x32)!=uint8_t(wanted)||readReg(0x12)!=rxBw[bwProfile]){
+       readReg(0x27)!=syncConfig||readReg(0x31)!=uint8_t(0x40|(fifoLength>>8))||
+       readReg(0x32)!=uint8_t(fifoLength)||readReg(0x12)!=rxBw[bwProfile]){
         Serial.println("RDZ CONFIG readback failed");R::close();ready=state.ready=false;return;
     }
     if(rxQueue)xQueueReset(rxQueue);
@@ -209,6 +212,30 @@ void sweepSlice(){
         }
     }
 }
+Rdz::Decision drainPacket(uint8_t flags){
+    for(unsigned n=0;n<64 && !(flags&0x40) && !(flags&0x10);++n){
+        if(capture.used>=wanted)break;
+        const uint8_t byte=readReg(0);
+        active=true;lastByteAt=millis();
+        if(syncTail.used<Rdz::TailBytes){
+            if(!syncTail.accept(byte,RS41_SYNC_MSB,capture.inverted))return Rdz::Decision::BadSync;
+            if(syncTail.used==Rdz::TailBytes){
+                capture.syncErrors=uint8_t(syncTail.errors);
+                ++rxStats.sync;
+            }
+        }else{
+            capture.bytes[capture.used++]=byte;
+            ++rxStats.bytes;
+            if(capture.used==1||capture.used==290){
+                capture.rssi=-0.5f*readReg(0x11);capture.afc=readAfc();rxStats.afc=capture.afc;
+            }
+        }
+        flags=readReg(0x3f);
+        if((flags&4)&&!payloadSeen){payloadSeen=true;++rxStats.payloads;}
+    }
+    return Rdz::decide(capture.used,wanted,payloadSeen,(flags&0x40)!=0,(flags&0x10)!=0,
+                       active,uint32_t(millis()-lastByteAt));
+}
 // Dedicated RX worker: single owner of SPI while enabled. Main task takes
 // radioLock before reconfiguration or shutdown. No UI/SD/Serial in worker.
 void receiveWorker(void*){
@@ -222,24 +249,9 @@ void receiveWorker(void*){
                 rxStats.rssi=-0.5f*readReg(0x11);
                 if(rxStats.rssi>rxStats.peak)rxStats.peak=rxStats.rssi;
                 if((rxStats.irq1&2)&&!preambleSeen){preambleSeen=true;++rxStats.preambles;active=true;lastByteAt=now;}
-                if((rxStats.irq1&1)&&!syncSeen){syncSeen=true;++rxStats.sync;active=true;lastByteAt=now;}
+                if((rxStats.irq1&1)&&!syncSeen){syncSeen=true;active=true;lastByteAt=now;}
                 if((flags&4)&&!payloadSeen){payloadSeen=true;++rxStats.payloads;active=true;lastByteAt=now;}
-                if(!(flags&0x10)){
-                    for(unsigned n=0;n<64&&!(flags&0x40)&&!(flags&0x10);++n){
-                        if(capture.used>=wanted)break;
-                        capture.bytes[capture.used++]=readReg(0);
-                        ++rxStats.bytes;active=true;lastByteAt=millis();
-                        if(capture.used==1||capture.used==290){
-                            capture.rssi=-0.5f*readReg(0x11);capture.afc=readAfc();rxStats.afc=capture.afc;
-                        }
-                        flags=readReg(0x3f);
-                        if((flags&4)&&!payloadSeen){payloadSeen=true;++rxStats.payloads;}
-                    }
-                }
-                // Same completion rule as rdzTTGOsonde: PayloadReady must
-                // have occurred AND FIFO must be empty, with exact byte count.
-                const auto decision=Rdz::decide(capture.used,wanted,payloadSeen,(flags&0x40)!=0,(flags&0x10)!=0,active,uint32_t(millis()-lastByteAt));
-                switch(decision){
+                switch(drainPacket(flags)){
                 case Rdz::Decision::Complete:
                     if(xQueueSend(rxQueue,&capture,0)!=pdTRUE)++rxStats.drops;
                     arm();break;
@@ -249,6 +261,8 @@ void receiveWorker(void*){
                     ++rxStats.wrongLength;++rxStats.drops;arm();break;
                 case Rdz::Decision::Timeout:
                     ++rxStats.timeouts;++rxStats.drops;arm();break;
+                case Rdz::Decision::BadSync:
+                    arm();break;
                 default:break;
                 }
             }
@@ -348,7 +362,7 @@ void emit(const RawFrame& packet){
         // Navigation displays the fix's own identity, frequency and timestamp.
         Navigation::remember(state.navTarget,result.gpsValid,result.id,packet.frequency,result.lat,result.lon,result.alt,state.lastValidAt);
         if(state.channelActive){state.channelLocked=true;}
-        Serial.printf("RS41 %s %s #%u ECC %d/%d SV %u\n",result.eccOk ? "OK" : "CRC-FIX",result.id,unsigned(result.frameNb),result.ecc1,result.ecc2,unsigned(result.numSV));
+        Serial.printf("RS41 %s %s #%u ECC %d/%d SV %u SYNCERR=%u\n",result.eccOk ? "OK" : "CRC-FIX",result.id,unsigned(result.frameNb),result.ecc1,result.ecc2,unsigned(result.numSV),unsigned(packet.syncErrors));
         rs41_calib_update(&calibration,&result);
         state.temperatureValid=rs41_temperature(&calibration,&result,&state.temperature);
         if(state.scanPhase==ScanPhase::Verify){state.scanning=false;state.scanLocked=true;state.scanFailed=false;state.scanPhase=ScanPhase::Locked;}

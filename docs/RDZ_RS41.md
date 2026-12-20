@@ -6,7 +6,9 @@ Tests synthesize valid short and extended frames with separate existing encoder,
 
 ## Hardware RX
 
-The default matches the upstream standard RS41 path: 4800 bit/s, fractional divisor 0x1A0A + 11/16, ~2.4 kHz deviation, 8-byte sync, preamble detector A8, RxConfig 1E, 312 byte payload, packet config 08/41/38, FSK OP 01/05. Upstream config.txt uses 6300/12500 Hz RX/AFC bandwidth, represented by 6.25/12.5 kHz. RadioLib is still used for shared chip setup/reset and LoRa mode restore. Polling does not use a new GPIO. IRQ must indicate PayloadReady and FIFO must be empty; timeout 1000 ms after start/last byte. Extended mode is our optional adaptation, not upstream default. Default normal polarity, no automatic switching until requested. No hardware verification yet.
+The default RS41 profile uses 4800 bit/s, fractional divisor 0x1A0A + 11/16, ~2.4 kHz deviation, preamble detector A8, RxConfig 1E and FSK OP 01/05. Default RX/AFC bandwidths are 6.25/12.5 kHz. The SX1278 matches the first four sync bytes. Software checks the remaining four and accepts up to two bit errors across those 32 bits. A rejected match immediately rearms the receiver. The FIFO packet length is 316 bytes in standard mode and 514 in extended mode, including the four sync bytes consumed before decoding. Completion requires PayloadReady, an empty FIFO and the exact payload byte count. The idle timeout is 1000 ms.
+
+On a validated frame, the serial log shows `SYNCERR=0`, `1` or `2`. Values above zero identify a frame with bit errors in the second half of the sync word. Read this on a fixed frequency to assess the feature on air.
 
 Serial while RS41 active: f 401100 (example, actual sonde frequency), w cycle 6.25/12.5/25 kHz RX, i invert, a enable auto polarity, x switch 312/510 bytes, l toggle old LF op bit, e switch old/new ECC, d raw dump. Counters PRE/SYNC/FIFO/PAY/TO/LENERR are cumulative until mode entry. Probe firmware prints raw packets regardless of d. No changes to RF thermometer or APRS features.
 
