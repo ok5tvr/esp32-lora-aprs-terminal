@@ -15,6 +15,12 @@ struct Status {
 const Status& status();
 void tune(int direction);
 void loadSettings();
+bool saveImage();
+bool loadImage(const char* path);
+bool hasImage();
+bool autoSave();
+void setAutoSave(bool enabled);
+const char* storageMessage();
 bool setFrequency(uint32_t hz);
 uint32_t tuningStep();
 bool setTuningStep(uint32_t hz);
