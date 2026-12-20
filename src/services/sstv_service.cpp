@@ -2,6 +2,7 @@
 #include "services/robot36.h"
 #include "drivers/shared_radio.h"
 #include <atomic>
+#include <Preferences.h>
 #include <cstring>
 #include <new>
 #include <esp_heap_caps.h>
@@ -24,6 +25,16 @@ int64_t startUs = 0;
 uint32_t lastTick = 0, lastReadTick = 0;
 int16_t lastValue = 0;
 Status view;
+uint32_t stepHz = 12500;
+bool settingsLoaded = false;
+void persist() {
+    Preferences p;
+    if (p.begin("sstv", false)) {
+        p.putUInt("freq", view.frequencyHz);
+        p.putUInt("step", stepHz);
+        p.end();
+    }
+}
 Robot36* decoder = nullptr;
 uint16_t* pixels = nullptr;
 int firstDirty = Robot36::Height, lastDirty = -1;
@@ -56,10 +67,34 @@ void capture(void*) {
 }
 
 const Status& status() { return view; }
+void loadSettings() {
+    if (settingsLoaded) return;
+    settingsLoaded = true;
+    Preferences p;
+    if (!p.begin("sstv", true)) return;
+    uint32_t f = p.getUInt("freq", 433400000);
+    uint32_t s = p.getUInt("step", 12500);
+    p.end();
+    if (f >= 430000000 && f <= 440000000) view.frequencyHz = f;
+    if (s == 1000 || s == 5000 || s == 12500 || s == 25000) stepHz = s;
+}
+uint32_t tuningStep() { loadSettings(); return stepHz; }
+bool setFrequency(uint32_t hz) {
+    loadSettings();
+    if (view.active || hz < 430000000 || hz > 440000000) return false;
+    if (view.frequencyHz != hz) { view.frequencyHz = hz; persist(); }
+    return true;
+}
+bool setTuningStep(uint32_t hz) {
+    loadSettings();
+    if (view.active || (hz != 1000 && hz != 5000 && hz != 12500 && hz != 25000)) return false;
+    if (stepHz != hz) { stepHz = hz; persist(); }
+    return true;
+}
 void tune(int direction) {
-    if (view.active) return;
-    const int32_t next = int32_t(view.frequencyHz) + direction * 12500;
-    if (next >= 430000000 && next <= 440000000) view.frequencyHz = next;
+    loadSettings();
+    const int64_t next = int64_t(view.frequencyHz) + int64_t(direction) * stepHz;
+    if (next >= 430000000 && next <= 440000000) setFrequency(uint32_t(next));
 }
 void busy() { view.error = Error::Busy; }
 uint16_t* prepareImage() {
@@ -83,6 +118,7 @@ bool takeDirtyRows(int& first, int& last) {
 }
 
 bool begin() {
+    loadSettings();
     if (view.active) return true;
     const uint32_t frequency = view.frequencyHz;
     view = Status{};
