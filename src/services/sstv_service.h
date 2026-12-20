@@ -23,6 +23,7 @@ void loadSettings();
 bool saveImage();
 bool loadImage(const char* path);
 bool hasImage();
+bool loadPattern(unsigned index);
 bool autoSave();
 void setAutoSave(bool enabled);
 const char* storageMessage();

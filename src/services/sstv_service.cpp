@@ -1,3 +1,4 @@
+#include "services/sstv_patterns.h"
 #include "services/robot36_tx.h"
 #include "board_pins.h"
 #include <Arduino.h>
@@ -180,6 +181,25 @@ void tune(int direction) {
     if (next >= 430000000 && next <= 440000000) setFrequency(uint32_t(next));
 }
 bool hasImage() { return completeImage && pixels; }
+bool loadPattern(unsigned index) {
+    if (index >= Patterns::Count || view.active || !prepareImage()) return false;
+    auto* buffer = static_cast<uint16_t*>(heap_caps_realloc(original, 320*240*2,
+                                          MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (!buffer) { view.error = Error::Memory; return false; }
+    original = buffer;
+    imageWidth = 320;
+    imageHeight = 240;
+    imageMode = Mode::Auto;
+    imageFrequency = view.frequencyHz;
+    for (int y=0; y<240; ++y)
+        for (int x=0; x<320; ++x)
+            original[y*320+x] = Patterns::pixel(Patterns::Id(index), x, y);
+    preview(0,240);
+    completeImage = true;
+    view.error = Error::None;
+    storageState = "Test 320x240";
+    return true;
+}
 bool autoSave() { loadSettings(); return automaticSave; }
 void setAutoSave(bool enabled) { loadSettings(); automaticSave = enabled; persist(); }
 const char* storageMessage() { return storageState; }
@@ -395,7 +415,8 @@ void update() {
         const auto us = esp_timer_get_time() - startUs;
         if (us >= Tx::EndUs) {
             stop();
-            storageState = text("TX dokonceno", "TX complete");
+            view.rows = 240;
+            storageState = text("TX hotovo 100%", "TX done 100%");
         } else if (us >= Tx::HeaderUs) view.rows = (us - Tx::HeaderUs) / 150000;
         return;
     }

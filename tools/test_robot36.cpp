@@ -1,3 +1,4 @@
+#include "services/sstv_patterns.h"
 #include "services/robot36_tx.h"
 #include "services/robot36.h"
 #include <cassert>
@@ -168,7 +169,26 @@ void checkTx() {
     assert(r.pairs == 120 && r.decoder.frames() == 1);
 }
 
+void checkPatterns() {
+    using namespace Sstv::Patterns;
+    assert(pixel(Bars,0,0) == 0xffff && pixel(Bars,319,0) == 0);
+    assert(pixel(Bars,80,230) == 0xf800 && pixel(Bars,240,230) == 0x001f);
+    assert(pixel(Gray,0,0) == 0 && pixel(Gray,319,0) == 0xffff);
+    assert(pixel(Grid,160,20) == 0xffe0 && pixel(Grid,260,120) == 0xffe0);
+    for (unsigned id=0; id<Count; ++id) {
+        std::vector<uint16_t> image(320*240), copy(image.size());
+        for (int y=0; y<240; ++y)
+            for (int x=0; x<320; ++x) image[y*320+x] = pixel(Id(id),x,y);
+        MemoryFile file;
+        assert(Sstv::Bmp::write(file,image.data(),240));
+        assert(Sstv::Bmp::readHeight(file) == 240);
+        assert(Sstv::Bmp::readPixels(file,copy.data(),240) && image == copy);
+    }
+}
+
 int main() {
+    checkPatterns();
+    puts("Built-in test pictures passed");
     checkTx();
     puts("Robot36 TX to RX passed");
     checkBmp(616,800);

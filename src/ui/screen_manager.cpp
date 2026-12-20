@@ -341,6 +341,7 @@ void ScreenManager::handleNavigation(App::NavigationAction action) {
 
     if(currentScreen_==App::ScreenId::Radiosonde && action==App::NavigationAction::Back && SondeScreen::back())return;
     if (action == App::NavigationAction::Back) {
+        if (currentScreen_ == App::ScreenId::Sstv && SstvScreen::back()) return;
         if (currentScreen_ == App::ScreenId::Paging && PagingScreen::back()) return;
         if (currentScreen_ == App::ScreenId::StationNavigation) {
             show(App::ScreenId::StationDetail);
