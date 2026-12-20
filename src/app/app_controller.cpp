@@ -1,3 +1,4 @@
+#include "services/sstv_station.h"
 #include "ui/screens/sonde_screen.h"
 #include "services/sonde_probe.h"
 #include "services/compass_service.h"
@@ -164,6 +165,13 @@ void AppController::update() {
         gps_.update(now);
     }
     time_.update(now, gps_.viewState());
+    if (screens_.currentScreen() == ScreenId::Sstv) {
+        const auto& gps = gps_.viewState();
+        const auto& clock = time_.viewState();
+        Sstv::station.update(settings_.viewState().callsign,
+                             gps.hasFix && gps.locatorValid ? gps.locator : "",
+                             clock.valid ? clock.utcEpoch : 0);
+    }
     Sonde::setHistoryClock(time_.viewState().valid?time_.viewState().utcEpoch:0);
     Sonde::serviceHistory();
     if(radio_.sondeActive()){

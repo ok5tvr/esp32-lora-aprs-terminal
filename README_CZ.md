@@ -35,7 +35,7 @@ Připojte Waveshare datovým USB kabelem. V panelu PlatformIO vyberte **Project 
 
 V menu vyberte **SSTV → Příjem**. Klepnutím na frekvenci otevřete číselnou klávesnici s volbou kroku. Tlačítkem vedle frekvence před příjmem přepínejte mezi Auto, Robot36, Robot72, Martin M1/M2, Scottie S1/S2 a režimy PD. Volba zůstane uložená i po restartu. Stiskněte **START**. Výchozí ladění je 433,400 MHz, krok je 12,5 kHz. Pro zkoušku nastavte UV-K1 na stejnou simplexní frekvenci v analogové FM. Zaklíčujte před spuštěním zvuku Robot36 a držte PTT až do konce. Režim Auto vyžaduje platnou hlavičku VIS. Při ruční volbě stačí řádková synchronizace. Na displeji uvidíte postup po řádcích, počet hotových obrázků (RX) a vynechaných vzorků (ztr.). Při STOP nebo odchodu z obrazovky se obnoví LoRa APRS.
 
-RA-02 dodává vzorky demodulované FM přes SPI. Tlačítko **A+ / A-** přepíná automatické ukládání, **SD** uloží hotový obrázek. Po zastavení příjmu můžete přejít přímo na **Vysílání** nebo otevřít **Průzkumník** se složkami SD / RX a SD / TX. V části **Testy** najdete i bez karty barevné pruhy, stupně šedi a mřížku s kruhem. Klepnutím zobrazíte náhled. Tlačítko **Do TX** připraví obrázek bez spuštění vysílání. Soubory BMP v `/SSTV/RX` mají původní rozlišení podle tabulky. Náhled se vejde do 320 × 240 při zachování poměru stran. Po opuštění obrazovky se obraz v PSRAM uvolní. Metodu vzorkování FEI popisuje [experiment FLN1021](https://github.com/jgromes/RadioLib/discussions/1445). Opravu synchronizace RS41 popisuje [diagnostika RS41](docs/RDZ_RS41.md).
+RA-02 dodává vzorky demodulované FM přes SPI. Tlačítko **A+ / A-** přepíná automatické ukládání, **SD** uloží hotový obrázek. Po zastavení příjmu můžete přejít přímo na **Vysílání** nebo otevřít **Průzkumník** s historií příjmu a složkou SD / TX. V části **Testy** najdete i bez karty barevné pruhy, stupně šedi a mřížku s kruhem. Klepnutím zobrazíte náhled. Tlačítko **Do TX** připraví obrázek bez spuštění vysílání. Soubory BMP v `/SSTV/RX` mají původní rozlišení podle tabulky. Náhled se vejde do 320 × 240 při zachování poměru stran. Po opuštění obrazovky se obraz v PSRAM uvolní. Metodu vzorkování FEI popisuje [experiment FLN1021](https://github.com/jgromes/RadioLib/discussions/1445). Opravu synchronizace RS41 popisuje [diagnostika RS41](docs/RDZ_RS41.md).
 
 **Výpadky Robot36.** Po ustálení synchronizace přijímač překlene až 11 chybějících řádkových impulzů. Při mezeře ve vzorkování do jedné sekundy může chybějící pixely převzít z předchozího řádku stejné parity. V obrazu se tak může krátce opakovat část scény. Při ztrátě synchronizace hledejte v sériovém monitoru (115200 baudů) záznam `SSTV R36 lost`. Pole `row` uvádí počet dokončených řádků, `reason=samples` dlouhý výpadek vzorkování a `reason=sync` ztrátu řádkové synchronizace. Hodnoty `gap` a `total_missing` jsou počty vzorků při 6250 Hz.
 
@@ -48,6 +48,10 @@ RA-02 dodává vzorky demodulované FM přes SPI. Tlačítko **A+ / A-** přepí
 | PD120 / PD180 / PD240 | 95 / 96 / 97 | 640 × 496 |
 | PD160 | 98 | 512 × 400 |
 | PD290 | 94 | 800 × 616 |
+
+**Průzkumník → Historie** zobrazuje uložené BMP z `/SSTV/RX` po třech náhledech. Listujte tlačítky **Novější** a **Starší**. Snímky s časem UTC jsou seřazené od nejnovějšího. Soubory bez platného času následují podle doby od zapnutí, která se při restartu vynuluje. Pokud je automatické ukládání vypnuté, přijatý snímek uložte tlačítkem **SD**.
+
+**CQ, QSL a 73** v editoru nahradí rozepsaný text upravitelnou šablonou. Doplní volací znak z nastavení bez APRS přípony, šestimístný lokátor Maidenhead z platné GPS polohy a čas UTC. Nedostupná poloha nebo čas se vynechá. **CALL**, **GPS** a **UTC** vloží jednotlivé údaje na pozici kurzoru. Hodnoty odpovídají okamžiku vložení. Před vysíláním zkontrolujte, zda chcete sdílet polohu.
 
 ### Textový editor SSTV
 

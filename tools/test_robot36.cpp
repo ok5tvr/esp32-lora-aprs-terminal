@@ -1,3 +1,4 @@
+#include "services/sstv_history.h"
 #include "services/sstv_patterns.h"
 #include "services/robot36_tx.h"
 #include "services/robot36.h"
@@ -115,6 +116,11 @@ struct MemoryFile {
         bytes.insert(bytes.end(), src, src + count);
         return count;
     }
+    bool seek(size_t offset) {
+        if (offset > size()) return false;
+        cursor = offset;
+        return true;
+    }
     size_t read(uint8_t* dst, size_t count) {
         if (cursor + count > size()) return 0;
         memcpy(dst, bytes.data() + cursor, count);
@@ -134,6 +140,17 @@ void checkBmp(int height, int width=320) {
     int w = 0;
     assert(Sstv::Bmp::readHeight(file, &w) == height && w == width);
     assert(Sstv::Bmp::readPixels(file, copy.data(), height, width) && image == copy);
+    file.cursor = 0;
+    namespace H = Sstv::History;
+    uint16_t thumb[H::Width*H::Height];
+    uint8_t line[2400];
+    assert(H::thumbnail(file,thumb,line));
+    const int scaled = width*H::Height/height;
+    for (int y=0;y<H::Height;++y) {
+        int row = height-1-((2*(H::Height-y)-1)*height/(2*H::Height));
+        for (int x=0;x<scaled;++x)
+            assert(thumb[y*H::Width+(H::Width-scaled)/2+x] == image[row*width+(2*x+1)*width/(2*scaled)]);
+    }
     file.cursor = 0;
     file.bytes[30] = 1;
     assert(!Sstv::Bmp::readHeight(file, &w));
@@ -247,7 +264,31 @@ void checkSampleGaps(bool manual) {
     assert(fade.decoder.receiving());
 }
 
+void checkHistory() {
+    using namespace Sstv::History;
+    auto scan = [](Entry boundary, bool backwards) {
+        Page page;
+        for (auto name : {"boot_9_a.bmp","20260815_140000_b.bmp","boot_20_a.bmp",
+                          "20260815_140000_a.bmp","20260101_120000_a.bmp",
+                          "20260815_150000_c.bmp","boot_1_a.bmp"})
+            page.consider(name,boundary,backwards);
+        return page;
+    };
+    auto a = scan({},false);
+    assert(a.count==3 && !a.newer && a.older && a.rows[0].key==20260815150000ULL);
+    auto b = scan(a.rows[2],false);
+    assert(b.count==3 && b.newer && b.older && b.rows[1].key==20 && b.rows[2].key==9);
+    auto c = scan(b.rows[2],false);
+    assert(c.count==1 && c.newer && !c.older && c.rows[0].key==1);
+    auto back = scan(c.rows[0],true);
+    for (int i=0;i<3;++i) assert(!strcmp(back.rows[i].name,b.rows[i].name));
+    back = scan(b.rows[0],true);
+    assert(!back.newer && back.older);
+    for (int i=0;i<3;++i) assert(!strcmp(back.rows[i].name,a.rows[i].name));
+}
+
 int main() {
+    checkHistory();
     checkFadedSync(1.0);
     checkFadedSync(.999);
     checkFadedSync(1.001);

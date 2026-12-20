@@ -1,3 +1,4 @@
+#include "services/sstv_station.h"
 // Exercise the real LVGL editor with a memory-backed TX preview.
 #include "ui/screens/sstv_editor.h"
 #include "services/sstv_service.h"
@@ -65,6 +66,34 @@ int main() {
     lv_disp_drv_register(&driver);
     App::Localization::setLanguage(App::UiLanguage::English);
     auto tap = [](lv_obj_t* b) { lv_event_send(b,LV_EVENT_SHORT_CLICKED,nullptr); };
+    Sstv::station.update("OK5TVR-15","JN79aa",1704112440);
+    for (auto key : {"CQ","QSL","73"}) {
+        Editor::open();
+        auto* field = lv_obj_get_child(lv_obj_get_child(lv_scr_act(),-1),0);
+        tap(findButton(key));
+        const auto* caption = lv_textarea_get_text(field);
+        assert(!strncmp(caption,key,strlen(key)));
+        assert(strstr(caption,"DE OK5TVR JN79aa 12:34 UTC"));
+        tap(findButton("Cancel"));
+    }
+    Editor::open();
+    auto* field = lv_obj_get_child(lv_obj_get_child(lv_scr_act(),-1),0);
+    for (auto key : {"CALL","GPS","UTC"}) tap(findButton(key));
+    assert(!strcmp(lv_textarea_get_text(field),"OK5TVR JN79aa 12:34 UTC"));
+    assert(Editor::back() && Editor::back());
+    Sstv::station.update("OK5TVR-15","",0);
+    Editor::open();
+    field = lv_obj_get_child(lv_obj_get_child(lv_scr_act(),-1),0);
+    assert(lv_obj_has_state(findButton("GPS"),LV_STATE_DISABLED));
+    assert(lv_obj_has_state(findButton("UTC"),LV_STATE_DISABLED));
+    Sstv::station.update("OK5TVR-15","JN79aa",1704112440);
+    Editor::refreshShortcuts();
+    assert(!lv_obj_has_state(findButton("GPS"),LV_STATE_DISABLED));
+    Sstv::station.update("OK5TVR-15","",0);
+    Editor::refreshShortcuts();
+    tap(findButton("CQ"));
+    assert(!strcmp(lv_textarea_get_text(field),"CQ SSTV DE OK5TVR"));
+    tap(findButton("Cancel"));
     auto start = [] {
         Editor::open();
         assert(Editor::active() && lv_obj_has_state(findButton("Apply"),LV_STATE_DISABLED));

@@ -1,3 +1,4 @@
+#include "services/sstv_history.h"
 #include "ui/screens/sstv_editor.h"
 #include "ui/screens/sstv_screen.h"
 #include "app/localization.h"
@@ -18,6 +19,9 @@ namespace {
 enum Page { Rx, Tx, Explorer };
 enum Source { Tests, Received, Outgoing };
 Page page;
+namespace History = Sstv::History;
+History::Page history;
+lv_obj_t *newer, *older;
 Source source;
 bool attached, previewing;
 constexpr int ImageY = 125;
@@ -146,7 +150,9 @@ void openDialog(lv_event_t*) {
 void pick(lv_event_t* e) {
     if (page != Explorer || Sstv::status().active) return;
     auto* item = lv_event_get_target(e);
-    const char* name = lv_label_get_text(lv_obj_get_child(item,0));
+    const unsigned index = uintptr_t(lv_event_get_user_data(e));
+    const char* name = source == Received ? history.rows[index].name :
+                       lv_label_get_text(lv_obj_get_child(item,0));
     bool ok;
     if (source == Tests) {
         ok = Sstv::loadPattern(uintptr_t(lv_event_get_user_data(e)));
@@ -175,7 +181,51 @@ void addItem(const char* name, unsigned index) {
     lv_obj_add_event_cb(b,pick,LV_EVENT_SHORT_CLICKED,reinterpret_cast<void*>(uintptr_t(index)));
 }
 
-void listImages() {
+void historyRow(int index, uint8_t* line) {
+    const char* name = history.rows[index].name;
+    auto* b = lv_btn_create(gallery);
+    lv_obj_set_size(b,lv_pct(100),68);
+    lv_obj_set_style_pad_all(b,5,0);
+    lv_obj_set_style_bg_color(b,lv_color_hex(0x163553),0);
+    lv_obj_add_event_cb(b,pick,LV_EVENT_SHORT_CLICKED,reinterpret_cast<void*>(uintptr_t(index)));
+    char path[128];
+    snprintf(path,sizeof(path),"/SSTV/RX/%s",name);
+    File f = SD.open(path,FILE_READ);
+    auto* pixels = static_cast<uint16_t*>(lv_mem_alloc(History::Width*History::Height*2));
+    if (pixels && line && f && History::thumbnail(f,pixels,line)) {
+        auto* img = lv_canvas_create(b);
+        lv_canvas_set_buffer(img,pixels,History::Width,History::Height,LV_IMG_CF_TRUE_COLOR);
+        lv_obj_clear_flag(img,LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_align(img,LV_ALIGN_LEFT_MID,0,0);
+        lv_obj_add_event_cb(img,[](lv_event_t* e){lv_mem_free(lv_event_get_user_data(e));},
+                            LV_EVENT_DELETE,pixels);
+    } else {
+        if (pixels) lv_mem_free(pixels);
+        auto* icon = lv_label_create(b);
+        lv_label_set_text(icon,"BMP");
+        lv_obj_align(icon,LV_ALIGN_LEFT_MID,10,0);
+    }
+    auto* l = lv_label_create(b);
+    lv_obj_set_style_text_font(l,&lv_font_montserrat_14,0);
+    lv_obj_set_width(l,202);
+    lv_label_set_long_mode(l,LV_LABEL_LONG_SCROLL_CIRCULAR);
+    unsigned long hz;
+    int offset = 0;
+    if (sscanf(name,"%*[^_]_%*[^_]_%lu_%n",&hz,&offset)==1 && offset && history.rows[index].key>=20000101000000ULL) {
+        const auto* tag = name+offset;
+        lv_label_set_text_fmt(l,"%.4s-%.2s-%.2s  %.2s:%.2s:%.2s UTC\n%.*s  %lu.%04lu MHz",
+            name,name+4,name+6,name+9,name+11,name+13,int(strcspn(tag,"_")),tag,hz/1000000,hz%1000000/100);
+    } else lv_label_set_text(l,name);
+    lv_obj_align(l,LV_ALIGN_LEFT_MID,80,0);
+}
+
+void listImages(int direction=0) {
+    History::Entry boundary;
+    if (direction && history.count) boundary = history.rows[direction<0 ? 0 : history.count-1];
+    history = {};
+    lv_obj_set_height(gallery,source == Received ? 240 : 282);
+    lv_obj_set_style_pad_row(gallery,7,0);
+
     previewing = false;
     selectKey(sources,source);
     lv_obj_clean(gallery);
@@ -191,15 +241,24 @@ void listImages() {
         File dir = SD.open(source == Received ? "/SSTV/RX" : "/SSTV/TX");
         unsigned count = 0;
         if (dir && dir.isDirectory()) {
-            for (File f = dir.openNextFile(); f && count < 100; f = dir.openNextFile()) {
+            for (File f = dir.openNextFile(); f && (source == Received || count < 100); f = dir.openNextFile()) {
                 const char* name = f.name();
                 const char* slash = strrchr(name,'/');
                 if (slash) name = slash+1;
                 size_t len = strlen(name);
-                if (!f.isDirectory() && len > 4 && len < 100 && !strcasecmp(name+len-4,".bmp"))
-                    addItem(name,count++);
+                if (!f.isDirectory() && len > 4 && len < 100 && !strcasecmp(name+len-4,".bmp")) {
+                    if (source == Received) history.consider(name,boundary,direction<0);
+                    else addItem(name,count++);
+                }
                 f.close();
             }
+        }
+        if (source == Received) {
+            count = history.count;
+            auto* line = static_cast<uint8_t*>(lv_mem_alloc(800*3));
+            for (int i=0;i<history.count;++i) historyRow(i,line);
+            if (line) lv_mem_free(line);
+            lv_label_set_text(details,tr("Historie prijmu","Reception history"));
         }
         if (!count) lv_label_set_text(details,tr("Prazdna slozka","Empty folder"));
     }
@@ -295,13 +354,15 @@ void create() {
     lv_obj_set_style_bg_color(txButton,lv_color_hex(0x9E381F),0);
 
     sources[Tests] = key(3,91,102,tr("Testy","Tests"),changeSource,Tests);
-    sources[Received] = key(109,91,102,"SD / RX",changeSource,Received);
+    sources[Received] = key(109,91,102,tr("Historie","History"),changeSource,Received);
     sources[Outgoing] = key(215,91,102,"SD / TX",changeSource,Outgoing);
     gallery = lv_obj_create(lv_scr_act());
     lv_obj_set_pos(gallery,0,ImageY);
     lv_obj_set_size(gallery,320,282);
     lv_obj_set_style_pad_all(gallery,8,0);
     lv_obj_set_flex_flow(gallery,LV_FLEX_FLOW_COLUMN);
+    newer = key(3,370,155,tr("Novejsi","Newer"),[](lv_event_t*){listImages(-1);});
+    older = key(162,370,155,tr("Starsi","Older"),[](lv_event_t*){listImages(1);});
     fileTitle = label(8,97,&lv_font_montserrat_16);
     lv_obj_set_width(fileTitle,304);
     lv_label_set_long_mode(fileTitle,LV_LABEL_LONG_SCROLL_CIRCULAR);
@@ -312,7 +373,14 @@ void create() {
 }
 
 void navigate(App::NavigationAction action, App::CommandHandler handler, void* context) {
-    if (dialog || SstvEditor::active() || page == Explorer) return;
+    if (dialog || SstvEditor::active()) return;
+    if (page == Explorer) {
+        if (!previewing && source == Received) {
+            if (action == App::NavigationAction::Up && history.newer) listImages(-1);
+            if (action == App::NavigationAction::Down && history.older) listImages(1);
+        }
+        return;
+    }
     using N = App::NavigationAction;
     const bool active = Sstv::status().active;
     if (action == N::Confirm && handler && (page == Rx || active))
@@ -325,7 +393,8 @@ void navigate(App::NavigationAction action, App::CommandHandler handler, void* c
 }
 
 void update() {
-    if (!canvas || SstvEditor::active()) return;
+    if (!canvas) return;
+    if (SstvEditor::active()) { SstvEditor::refreshShortcuts(); return; }
     const auto& s = Sstv::status();
     const bool browsing = page == Explorer && !previewing;
     const bool preview = page == Explorer && previewing;
@@ -336,6 +405,10 @@ void update() {
         show(b,page != Explorer);
         enable(b,!s.active);
     }
+    show(newer,browsing && source == Received);
+    show(older,browsing && source == Received);
+    enable(newer,history.newer);
+    enable(older,history.older);
     show(gallery,browsing);
     show(canvas,!browsing);
     show(marker,s.transmitting && s.rows > 0);

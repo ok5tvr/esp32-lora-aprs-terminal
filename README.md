@@ -6,7 +6,7 @@
 
 Open **SSTV → Receive** and tap the frequency to enter MHz and select the tuning step. Before pressing **START**, tap the mode button beside the frequency to cycle through Auto, Robot36, Robot72, Martin M1/M2, Scottie S1/S2 and the PD modes below. Auto requires a valid VIS header. Manual selection also accepts line sync without VIS. The selection survives a restart.
 
-**A+ / A-** toggles automatic saving, **SD** saves the completed picture. After STOP, switch to **Transmit** to reuse it or **Pictures** to browse the SD / RX and SD / TX folders. **Tests** offers colour bars, grayscale and a grid with a circle even without a card. Select a picture to preview it. **Open in TX** only loads the preview. The display fits each image inside 320 × 240 without stretching. BMP files in `/SSTV/RX` retain native resolution. **STOP** or Back returns the radio to APRS. Default tuning is 433.400 MHz with 12.5 kHz steps. See the [VS Code upload and test procedure (Czech)](README_CZ.md#sstv-robot36-a-aktualizace-přes-vs-code).
+**A+ / A-** toggles automatic saving, **SD** saves the completed picture. After STOP, switch to **Transmit** to reuse it or **Pictures** to browse the History and SD / TX folders. **Tests** offers colour bars, grayscale and a grid with a circle even without a card. Select a picture to preview it. **Open in TX** only loads the preview. The display fits each image inside 320 × 240 without stretching. BMP files in `/SSTV/RX` retain native resolution. **STOP** or Back returns the radio to APRS. Default tuning is 433.400 MHz with 12.5 kHz steps. See the [VS Code upload and test procedure (Czech)](README_CZ.md#sstv-robot36-a-aktualizace-přes-vs-code).
 
 **Robot36 dropouts.** After lock, the receiver can bridge up to 11 missing line syncs. For sampling gaps up to one second it may repeat missing pixels from the previous row of the same parity. If reception restarts, look for `SSTV R36 lost` on the 115200 baud serial monitor. The log shows completed rows and distinguishes a long sampling gap (`reason=samples`) from line sync loss (`reason=sync`). Both `gap` and `total_missing` count samples at 6250 Hz.
 
@@ -19,6 +19,10 @@ Open **SSTV → Receive** and tap the frequency to enter MHz and select the tuni
 | PD120 / PD180 / PD240 | 95 / 96 / 97 | 640 × 496 |
 | PD160 | 98 | 512 × 400 |
 | PD290 | 94 | 800 × 616 |
+
+**Pictures → History** shows saved BMPs from `/SSTV/RX`, three previews per page. Use Newer and Older to browse. Timestamped files come first, newest first. Files without a valid clock are sorted separately by uptime, which resets at restart. With automatic saving off, press **SD** to keep a received picture.
+
+**CQ, QSL and 73** replace the editor text with an editable caption using the configured callsign without the APRS SSID, the six-character Maidenhead locator from a valid GPS fix and the current UTC time. Missing location or time is omitted. **CALL**, **GPS** and **UTC** insert individual values at the cursor. Values are captured when inserted. Review your location before transmitting.
 
 **Text editor** — Open **Transmit → Text**, enter up to 64 characters and tap ✓. Tap the picture to position the top left of the text. Tap the size button to cycle through 14, 18, 22, 28, 30, 36 and 42 px. The adjacent button cycles through Standard, Bold and Italic. Pick one of eight colours below. Use a loaded picture or a black, blue or white background. **Apply** updates the TX preview without transmitting. **SD** also saves a new 320 × 240 BMP in `/SSTV/TX`. Reopen the editor to add another caption. **Cancel** discards the current change and **Original** removes all edits. The source file stays intact. Unsaved edits are lost when you replace the image or leave SSTV.
 

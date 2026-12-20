@@ -1,3 +1,4 @@
+#include "services/sstv_station.h"
 #include "services/sstv_patterns.h"
 #include "services/robot36_tx.h"
 #include "board_pins.h"
@@ -242,7 +243,7 @@ bool saveImage() {
     }
     SD.mkdir("/SSTV"); SD.mkdir("/SSTV/RX"); SD.mkdir("/SSTV/TX");
     char path[96], stamp[32];
-    time_t now = time(nullptr);
+    time_t now = station.epoch ? time_t(station.epoch) : time(nullptr);
     struct tm tm{};
     if (now > 1700000000 && gmtime_r(&now, &tm))
         strftime(stamp, sizeof(stamp), "%Y%m%d_%H%M%S", &tm);

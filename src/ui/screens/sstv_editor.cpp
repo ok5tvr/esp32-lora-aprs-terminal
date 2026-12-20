@@ -1,3 +1,4 @@
+#include "services/sstv_station.h"
 #include "ui/screens/sstv_editor.h"
 #include "services/sstv_service.h"
 #include "app/localization.h"
@@ -18,6 +19,7 @@ static_assert(sizeCount == sizeof(sizes)/sizeof(sizes[0]));
 enum Face { Standard, Bold, Italic };
 Face face;
 lv_obj_t *panel, *picture, *input, *keyboard, *hint, *sizeLabel, *faceLabel, *baseLabel;
+lv_obj_t *shortcuts[6];
 lv_obj_t *swatches[8], *applyButton, *saveButton;
 uint16_t* draft;
 int x, y, color, sizeIndex, background;
@@ -102,8 +104,43 @@ void change(lv_event_t* e) {
     }
     redraw();
 }
-void type(lv_event_t*) { lv_obj_clear_flag(keyboard,LV_OBJ_FLAG_HIDDEN); }
-void hideKeys(lv_event_t*) { lv_obj_add_flag(keyboard,LV_OBJ_FLAG_HIDDEN); }
+void updateAvailability() {
+    const auto& data = Sstv::station;
+    for (int i=0; i<6; ++i) {
+        const bool available = i < 4 ? *data.call : i == 4 ? *data.locator : *data.utc;
+        if (available) lv_obj_clear_state(shortcuts[i],LV_STATE_DISABLED);
+        else lv_obj_add_state(shortcuts[i],LV_STATE_DISABLED);
+    }
+}
+void type(lv_event_t*) {
+    updateAvailability();
+    for (auto* b : shortcuts) lv_obj_clear_flag(b,LV_OBJ_FLAG_HIDDEN);
+    lv_obj_clear_flag(keyboard,LV_OBJ_FLAG_HIDDEN);
+}
+void hideKeys(lv_event_t*) {
+    for (auto* b : shortcuts) lv_obj_add_flag(b,LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(keyboard,LV_OBJ_FLAG_HIDDEN);
+}
+void insert(lv_event_t* e) {
+    const auto id = uintptr_t(lv_event_get_user_data(e));
+    const auto& data = Sstv::station;
+    if (id < 3) {
+        if (!*data.call) return;
+        char text[65];
+        data.caption(text,id);
+        lv_textarea_set_text(input,text);
+        hideKeys(nullptr);
+        return;
+    }
+    const char* value = id == 3 ? data.call : id == 4 ? data.locator : data.utc;
+    if (!*value) return;
+    const auto* old = lv_textarea_get_text(input);
+    const auto pos = _lv_txt_encoded_get_byte_id(old,lv_textarea_get_cursor_pos(input));
+    char token[20];
+    snprintf(token,sizeof(token),"%s%s%s",pos && old[pos-1]!=' ' ? " " : "",
+             value,old[pos] && old[pos]!=' ' ? " " : "");
+    if (strlen(old)+strlen(token) <= 64) lv_textarea_add_text(input,token);
+}
 void deleted(lv_event_t*) {
     panel = nullptr;
     if (draft) Sstv::endEdit(false);
@@ -134,6 +171,9 @@ lv_obj_t* button(int left,int top,int width,const char* title,lv_event_cb_t cb,u
 }
 }
 
+void refreshShortcuts() {
+    if (panel && !lv_obj_has_flag(keyboard,LV_OBJ_FLAG_HIDDEN)) updateAvailability();
+}
 bool active() { return panel != nullptr; }
 bool back() {
     if (!panel) return false;
@@ -164,7 +204,7 @@ void open() {
     lv_obj_set_pos(input,4,3);
     lv_obj_set_style_pad_all(input,6,0);
     lv_textarea_set_max_length(input,64);
-    lv_textarea_set_placeholder_text(input,tr("Zadejte text","Enter text"));
+    lv_textarea_set_placeholder_text(input,"Text");
     sizeLabel = lv_obj_get_child(button(120,5,55,"",change,8),0);
     faceLabel = lv_obj_get_child(button(179,5,74,"",change,11),0);
     baseLabel = lv_obj_get_child(button(257,5,59,"",change,9),0);
@@ -188,6 +228,11 @@ void open() {
     if (!Sstv::hasEdits()) lv_obj_add_state(restore,LV_STATE_DISABLED);
     saveButton = button(172,369,66,"SD",finish,2);
     applyButton = button(242,369,74,tr("Pouzit","Apply"),finish,1);
+    const char* names[] = {"CQ","QSL","73","CALL","GPS","UTC"};
+    for (int i=0; i<6; ++i) {
+        shortcuts[i] = button(3+i*53,92,49,names[i],insert,i);
+        lv_obj_set_style_bg_color(shortcuts[i],lv_color_hex(i < 3 ? 0x156B79 : 0x33589B),0);
+    }
     keyboard = lv_keyboard_create(panel);
     lv_obj_set_size(keyboard,320,275);
     lv_obj_align(keyboard,LV_ALIGN_BOTTOM_MID,0,0);
@@ -198,6 +243,7 @@ void open() {
     lv_obj_add_event_cb(input,hideKeys,LV_EVENT_READY,nullptr);
     lv_obj_add_event_cb(input,type,LV_EVENT_CLICKED,nullptr);
     lv_obj_add_event_cb(input,change,LV_EVENT_VALUE_CHANGED,reinterpret_cast<void*>(10));
+    type(nullptr);
     redraw();
 }
 }
