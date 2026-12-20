@@ -46,11 +46,13 @@ void Decoder::tone(float hz) {
     if (state_ == Search) {
         // Forced reception can also lock onto a line without a VIS header.
         if (selected_ != Mode::Auto) {
-            if (near(hz, 1200, 90)) pulse_ = std::min(pulse_ + 1, 76);
+            if (near(hz, 1200, 90)) pulse_ = std::min(pulse_ + 1, 150);
             else if (hz > 1400) {
                 const bool martin = selected_ == Mode::M1 || selected_ == Mode::M2;
-                if (pulse_ >= (martin ? 20 : 40) && pulse_ <= (martin ? 40 : 75)) {
-                    start(selected_, martin ? 4862 : 9000);
+                const bool pdMode = selected_ >= Mode::PD50;
+                if (pulse_ >= (pdMode ? 100 : martin ? 20 : 40) &&
+                    pulse_ <= (pdMode ? 145 : martin ? 40 : 75)) {
+                    start(selected_, pdMode ? 20000 : martin ? 4862 : 9000);
                     return;
                 }
                 pulse_ = 0;
@@ -76,7 +78,7 @@ void Decoder::tone(float hz) {
     if (slot == 10) {
         Mode found = selected_;
         if (found == Mode::Auto && !__builtin_parity(vis_)) {
-            for (unsigned i = 1; i <= unsigned(Mode::S2); ++i)
+            for (unsigned i = 1; i <= unsigned(LastMode); ++i)
                 if (format(Mode(i)).vis == int(vis_ & 127)) found = Mode(i);
         }
         if (found == Mode::Auto) { loseSync(); return; }
@@ -102,11 +104,11 @@ void Decoder::start(Mode mode, int offsetUs) {
     mode_ = mode;
     ticks_ = offsetUs / 80;
     // Scottie has an extra initial sync before the first green channel.
-    elapsedUs_ = offsetUs - (mode >= Mode::S1 ? 9000 : 0);
+    elapsedUs_ = offsetUs - (mode >= Mode::S1 && mode <= Mode::S2 ? 9000 : 0);
     unconfirmedLines_ = 0;
-    syncFound_ = offsetUs >= 4000 && mode < Mode::S1;
+    syncFound_ = offsetUs >= 4000 && elapsedUs_ > 0;
     row_ = nextY_ = nextC_ = syncVotes_ = correction_ = pulse_ = 0;
-    std::fill_n(column_, 3, 0);
+    std::fill_n(column_, 4, 0);
 }
 
 void Decoder::scanColor(float hz) {
@@ -121,32 +123,40 @@ void Decoder::scanColor(float hz) {
             syncFound_ = true;
         }
     }
-    // Y, Cr, Cb for Robot72. Green, blue, red for Martin and Scottie.
-    for (int c = 0; c < 3; ++c) {
+    // PD sends Y0, Cr, Cb, Y1 after a 20 ms sync and 2.08 ms porch.
+    // Other modes send Y/Cr/Cb (Robot72) or green/blue/red.
+    const bool paired = spec.pixelUs != 0;
+    const int w = spec.width;
+    for (int c = 0; c < (paired ? 4 : 3); ++c) {
         int& x = column_[c];
-        const int duration = spec.durationUs[c];
-        if (x < Width && (elapsedUs_ - spec.startUs[c]) * Width >= (2*x + 1) * duration / 2)
+        const int duration = paired ? spec.pixelUs * w : spec.durationUs[c];
+        const int start = paired ? 22080 + c * duration : spec.startUs[c];
+        if (x < w && (elapsedUs_ - start) * w >= (2*x + 1) * duration / 2)
             channels_[c][x++] = intensity(hz);
     }
     if (elapsedUs_ < spec.lineUs) return;
     if (syncFound_) unconfirmedLines_ = 0;
     else if (++unconfirmedLines_ >= 5) { loseSync(); return; }
-    for (int x = 0; x < Width; ++x) {
-        int g = channels_[0][x], b = channels_[1][x], r = channels_[2][x];
-        if (mode_ == Mode::R72) {
-            const int y = g, cr = b - 128, cb = r - 128;
-            r = clampByte(y + 359 * cr / 256);
-            g = clampByte(y - (88 * cb + 183 * cr) / 256);
-            b = clampByte(y + 454 * cb / 256);
+    for (int line = 0; line < (paired ? 2 : 1); ++line) {
+        for (int x = 0; x < w; ++x) {
+            int g = channels_[0][x], b = channels_[1][x], r = channels_[2][x];
+            if (paired || mode_ == Mode::R72) {
+                const int y = line ? channels_[3][x] : g;
+                const int cr = b - 128, cb = r - 128;
+                r = clampByte(y + 359 * cr / 256);
+                g = clampByte(y - (88 * cb + 183 * cr) / 256);
+                b = clampByte(y + 454 * cb / 256);
+            }
+            rgb_[(row_ & 1) * w + x] = ((r & 248) << 8) | ((g & 252) << 3) | (b >> 3);
         }
-        rgb_[(row_ & 1) * Width + x] = ((r & 248) << 8) | ((g & 252) << 3) | (b >> 3);
+        if ((row_ & 1) && sink_) sink_(row_ - 1, rgb_, context_);
+        ++row_;
     }
-    if ((row_ & 1) && sink_) sink_(row_ - 1, rgb_, context_);
     elapsedUs_ -= spec.lineUs;
     syncFound_ = false;
     syncVotes_ = 0;
-    std::fill_n(column_, 3, 0);
-    if (++row_ == spec.height) {
+    std::fill_n(column_, 4, 0);
+    if (row_ == spec.height) {
         ++frames_;
         state_ = Search;
         leader_ = misses_ = 0;

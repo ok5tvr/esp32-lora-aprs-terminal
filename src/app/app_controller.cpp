@@ -168,7 +168,10 @@ void AppController::update() {
     Sonde::serviceHistory();
     if(radio_.sondeActive()){
         if (Sstv::status().active) {
-            if (screens_.currentScreen() == ScreenId::Sstv) Sstv::update();
+            if (screens_.currentScreen() == ScreenId::Sstv) {
+                Sstv::update();
+                if (!Sstv::status().active) radio_.resumeFromSonde();
+            }
             else {
                 Sstv::stop();
                 radio_.resumeFromSonde();
@@ -682,14 +685,16 @@ bool AppController::sendMessage(
 }
 
 void AppController::handleCommand(Command command) {
-    if (command == Command::SstvToggle) {
+    if (command == Command::SstvToggle || command == Command::SstvTransmit) {
+        const bool tx = command == Command::SstvTransmit;
+        if (tx && (Sstv::status().active || !Sstv::hasImage())) return;
         if (screens_.currentScreen() != ScreenId::Sstv) return;
         if (Sstv::status().active) {
             Sstv::stop();
             radio_.resumeFromSonde();
         } else if (radio_.sondeActive() || !radio_.suspendForSonde()) {
             Sstv::busy();
-        } else if (!Sstv::begin()) {
+        } else if (!(tx ? Sstv::transmit() : Sstv::begin())) {
             radio_.resumeFromSonde();
         }
         return;

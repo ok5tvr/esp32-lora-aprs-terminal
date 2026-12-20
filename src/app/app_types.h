@@ -36,7 +36,8 @@ enum class NavigationAction : std::uint8_t {
     Up,
     Down,
     Confirm,
-    Back
+    Back,
+    SstvTransmit
 };
 
 enum class Command : std::uint8_t {
@@ -51,7 +52,8 @@ enum class Command : std::uint8_t {
     SondeDown,
     RfThToggle,
     PocsagToggle,
-    SstvToggle
+    SstvToggle,
+    SstvTransmit
 };
 
 enum class TrackerPositionSource : std::uint8_t {

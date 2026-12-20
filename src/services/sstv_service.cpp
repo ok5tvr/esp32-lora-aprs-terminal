@@ -1,3 +1,7 @@
+#include "services/robot36_tx.h"
+#include "board_pins.h"
+#include <Arduino.h>
+#include <algorithm>
 #include "services/sstv_bmp.h"
 #include "app/localization.h"
 #include "services/sstv_service.h"
@@ -33,7 +37,9 @@ int16_t lastValue = 0;
 Status view;
 Mode selected = Mode::Auto;
 Mode imageMode = Mode::Auto;
-int imageHeight = 240;
+int imageWidth = 320, imageHeight = 240;
+char imageInfo[24];
+uint16_t* original = nullptr;
 using App::Localization::text;
 uint32_t stepHz = 12500;
 bool settingsLoaded = false;
@@ -55,19 +61,19 @@ Decoder* decoder = nullptr;
 uint16_t* pixels = nullptr;
 int firstDirty = Decoder::Height, lastDirty = -1;
 
-// Native rows follow the fixed 320x240 LVGL canvas in PSRAM.
-uint16_t* native() { return pixels + 320 * 240; }
 void preview(int first, int end) {
-    const int width = 320 * 240 / imageHeight;
-    for (int y = 0; y < 240; ++y) {
-        const int source = (2 * y + 1) * imageHeight / 480;
+    const int width = std::min(320, imageWidth * 240 / imageHeight);
+    const int height = std::min(240, imageHeight * 320 / imageWidth);
+    for (int y = 0; y < height; ++y) {
+        const int source = (2*y+1) * imageHeight / (2*height);
         if (source < first || source >= end) continue;
-        auto* dst = pixels + y * 320 + (320 - width) / 2;
-        auto* src = native() + source * 320;
-        if (width == 320) memcpy(dst, src, width * sizeof(*dst));
-        else for (int x = 0; x < width; ++x) dst[x] = src[(2 * x + 1) * 160 / width];
-        if (y < firstDirty) firstDirty = y;
-        if (y > lastDirty) lastDirty = y;
+        const int target = y + (240-height)/2;
+        auto* dst = pixels + target*320 + (320-width)/2;
+        auto* src = original + source*imageWidth;
+        if (width == imageWidth) memcpy(dst, src, width * sizeof(*dst));
+        else for (int x = 0; x < width; ++x) dst[x] = src[(2*x+1)*imageWidth/(2*width)];
+        if (target < firstDirty) firstDirty = target;
+        if (target > lastDirty) lastDirty = target;
     }
 }
 
@@ -77,13 +83,44 @@ void render(int row, const uint16_t* pair, void*) {
         completeImage = false;
         imageFrequency = view.frequencyHz;
         imageMode = decoder->mode();
+        imageWidth = format(imageMode).width;
         imageHeight = format(imageMode).height;
+        heap_caps_free(original);
+        original = static_cast<uint16_t*>(heap_caps_malloc(imageWidth*imageHeight*2,
+                                          MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        if (!original) { view.error = Error::Memory; return; }
         storageState = "";
-        memset(pixels, 0, Decoder::Width * Decoder::Height * sizeof(*pixels));
-        lastDirty = Decoder::Height - 1;
+        memset(pixels, 0, 320*240*2);
+        firstDirty = 0;
+        lastDirty = 239;
     }
-    memcpy(native() + row * Decoder::Width, pair, 2 * Decoder::Width * sizeof(*pixels));
+    if (!original) return;
+    memcpy(original + row*imageWidth, pair, 2*imageWidth*sizeof(*pixels));
     preview(row, row + 2);
+}
+
+uint16_t* snapshot = nullptr;
+unsigned phase = 0, previousUs = 0;
+
+// Continuous FSK samples the DIO2 data pin. A square wave switches between
+// the two deviations. Use elapsed time to avoid accumulating timer jitter.
+void modulate(void*) {
+    if (xSemaphoreTake(gate, 0) != pdTRUE) return;
+    if (sampling && snapshot) {
+        const auto us = esp_timer_get_time() - startUs;
+        if (us >= Tx::EndUs) {
+            sampling = false;
+            digitalWrite(BoardPins::LORA_DIO2, LOW);
+            // End the RF carrier even if the UI task is late. The gate
+            // excludes stop()/SPI teardown until this transaction finishes.
+            R::write(0x01, (R::read(0x01) & 0xF8) | 0x01); // RegOpMode standby
+        } else {
+            phase = (phase + Tx::tone(snapshot, us) * (unsigned(us)-previousUs)) % 1000000;
+            previousUs = us;
+            digitalWrite(BoardPins::LORA_DIO2, phase >= 500000);
+        }
+    }
+    xSemaphoreGive(gate);
 }
 
 void capture(void*) {
@@ -111,7 +148,7 @@ void loadSettings() {
     uint32_t f = p.getUInt("freq", 433400000);
     uint32_t s = p.getUInt("step", 12500);
     unsigned mode = p.getUChar("mode", 0);
-    if (mode <= unsigned(Mode::S2)) selected = Mode(mode);
+    if (mode <= unsigned(LastMode)) selected = Mode(mode);
     automaticSave = p.getBool("autosave", true);
     p.end();
     if (f >= 430000000 && f <= 440000000) view.frequencyHz = f;
@@ -120,7 +157,7 @@ void loadSettings() {
 Mode selection() { loadSettings(); return selected; }
 void selectMode(Mode mode) {
     loadSettings();
-    if (view.active || mode > Mode::S2 || mode == selected) return;
+    if (view.active || mode > LastMode || mode == selected) return;
     selected = mode;
     persist();
 }
@@ -165,7 +202,7 @@ bool saveImage() {
     if (SD.exists(path)) { storageState = text("Shoda nazvu SD","SD name collision"); return false; }
     File f = SD.open(path, FILE_WRITE);
     if (!f) { storageState = text("Chyba otevreni SD","SD open failed"); return false; }
-    bool ok = Bmp::write(f, native(), imageHeight);
+    bool ok = Bmp::write(f, original, imageHeight, imageWidth);
     f.close();
     if (!ok) SD.remove(path);
     storageState=ok?"SD OK":text("Chyba zapisu SD","SD write failed");
@@ -174,14 +211,27 @@ bool saveImage() {
 bool loadImage(const char* path) {
     if (view.active || !Drivers::SdCard::status().mounted || !prepareImage()) return false;
     File f=SD.open(path, FILE_READ);
-    constexpr int W=320;
-    const int H = Bmp::readHeight(f);
+    int W = 0;
+    const int H = Bmp::readHeight(f, &W);
     if (!H) return false;
     auto* temp=static_cast<uint16_t*>(heap_caps_malloc(W*H*2,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
+    if (!temp && original) {
+        // Two PD290 frames plus the canvas exceed the board's 2 MiB.
+        // Reuse the old buffer after validating the new file header.
+        temp = static_cast<uint16_t*>(heap_caps_realloc(original, W*H*2,
+                                      MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+        if (temp) {
+            original = nullptr;
+            completeImage = false;
+        }
+    }
     if (!temp) return false;
-    bool ok = Bmp::readPixels(f, temp, H);
+    bool ok = Bmp::readPixels(f, temp, H, W);
     if (ok) {
-        memcpy(native(),temp,W*H*2);
+        heap_caps_free(original);
+        original = temp;
+        temp = nullptr;
+        imageWidth = W;
         imageHeight = H;
         imageMode = Mode::Auto;
         imageFrequency = view.frequencyHz;
@@ -192,7 +242,7 @@ bool loadImage(const char* path) {
             if (hz >= 430000000 && hz <= 440000000) imageFrequency = hz;
             const char* tag = base+1+offset;
             if (!strncmp(tag,"R36_",4)) imageMode = Mode::R36;
-            for (unsigned i=1; i<=unsigned(Mode::S2); ++i) {
+            for (unsigned i=1; i<=unsigned(LastMode); ++i) {
                 const auto& spec = format(Mode(i));
                 if (spec.height == H && !strncmp(tag,spec.name,strlen(spec.name))) imageMode = Mode(i);
             }
@@ -200,14 +250,18 @@ bool loadImage(const char* path) {
         memset(pixels,0,320*240*2);
         preview(0,H);
         completeImage=true;
-        storageState = H == 240 ? "BMP 320x240" : "BMP 320x256";
+        view.error = Error::None;
+        snprintf(imageInfo,sizeof(imageInfo),"BMP %dx%d",W,H);
+        storageState = imageInfo;
+        firstDirty = 0;
+        lastDirty = 239;
     }
     heap_caps_free(temp);
     return ok;
 }
 void busy() { view.error = Error::Busy; }
 uint16_t* prepareImage() {
-    if (!pixels) pixels = static_cast<uint16_t*>(heap_caps_calloc(320 * (240 + 256),
+    if (!pixels) pixels = static_cast<uint16_t*>(heap_caps_calloc(320 * 240,
                                         sizeof(*pixels), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
     if (!pixels) view.error = Error::Memory;
     return pixels;
@@ -215,6 +269,8 @@ uint16_t* prepareImage() {
 void releaseImage() {
     completeImage = false;
     storageState = "";
+    heap_caps_free(original);
+    original = nullptr;
     heap_caps_free(pixels);
     pixels = nullptr;
     firstDirty = Decoder::Height;
@@ -226,6 +282,48 @@ bool takeDirtyRows(int& first, int& last) {
     firstDirty = Decoder::Height;
     lastDirty = -1;
     return first <= last;
+}
+
+bool transmit() {
+    if (view.active || !hasImage()) return false;
+    if (!gate) gate = xSemaphoreCreateMutex();
+    snapshot = static_cast<uint16_t*>(heap_caps_malloc(320*240*2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (!gate || !snapshot) { view.error = Error::Memory; stop(); return false; }
+    memcpy(snapshot, pixels, 320*240*2);
+    storageState = "";
+    view.error = Error::Radio;
+    if (!R::beginFsk(float(view.frequencyHz)/1e6f, false) ||
+        R::chip().setOutputPower(2) != RADIOLIB_ERR_NONE ||
+        R::chip().setBitRate(50.f) != RADIOLIB_ERR_NONE) {
+        stop();
+        return false;
+    }
+    esp_timer_create_args_t args{};
+    args.callback = modulate;
+    args.name = "sstv-tx";
+    args.skip_unhandled_events = true;
+    if (esp_timer_create(&args, &timer) != ESP_OK) {
+        view.error = Error::Timer;
+        stop();
+        return false;
+    }
+    if (R::chip().transmitDirect() != RADIOLIB_ERR_NONE) { stop(); return false; }
+    pinMode(BoardPins::LORA_DIO2, OUTPUT);
+    phase = previousUs = 0;
+    startUs = esp_timer_get_time();
+    xSemaphoreTake(gate, portMAX_DELAY);
+    sampling = true;
+    xSemaphoreGive(gate);
+    if (esp_timer_start_periodic(timer, 80) != ESP_OK) {
+        view.error = Error::Timer;
+        stop();
+        return false;
+    }
+    view.active = view.transmitting = true;
+    view.mode = Mode::R36;
+    view.rows = 0;
+    view.error = Error::None;
+    return true;
 }
 
 bool begin() {
@@ -278,16 +376,29 @@ void stop() {
         esp_timer_delete(timer);
         timer = nullptr;
     }
+    if (snapshot) {
+        pinMode(BoardPins::LORA_DIO2, INPUT);
+        heap_caps_free(snapshot);
+        snapshot = nullptr;
+    }
     R::close();
     delete decoder;
     decoder = nullptr;
     heap_caps_free(ring);
     ring = nullptr;
-    view.active = view.receiving = false;
+    view.active = view.receiving = view.transmitting = false;
 }
 
 void update() {
     if (!view.active) return;
+    if (view.transmitting) {
+        const auto us = esp_timer_get_time() - startUs;
+        if (us >= Tx::EndUs) {
+            stop();
+            storageState = text("TX dokonceno", "TX complete");
+        } else if (us >= Tx::HeaderUs) view.rows = (us - Tx::HeaderUs) / 150000;
+        return;
+    }
     unsigned read = tail.load(std::memory_order_relaxed);
     const unsigned end = head.load(std::memory_order_acquire);
     while (read != end) {
@@ -301,6 +412,7 @@ void update() {
         else for (unsigned k = 1; k <= skipped; ++k)
             decoder->sample(lastValue + (int(s.value) - lastValue) * int(k) / int(skipped + 1));
         decoder->sample(s.value);
+        if (view.error == Error::Memory) { stop(); return; }
         if (decoder->frames() != before) {
             completeImage = true;
             if (automaticSave) saveImage();

@@ -15,6 +15,7 @@ namespace Ui::SstvScreen {
 namespace {
 lv_obj_t *canvas, *frequency, *progress, *details, *toggleLabel;
 bool attached;
+lv_obj_t* txButton;
 lv_obj_t *modeButton, *modeLabel, *galleryTitle;
 lv_obj_t* gallery = nullptr;
 lv_obj_t* autoLabel = nullptr;
@@ -36,6 +37,8 @@ lv_obj_t* button(int x, int width, const char* name, App::NavigationAction actio
     auto* b = lv_btn_create(lv_scr_act());
     lv_obj_set_pos(b, x, 360);
     lv_obj_set_size(b, width, 39);
+    lv_obj_set_style_pad_all(b, 0, 0);
+    lv_obj_set_style_text_font(b, &lv_font_montserrat_16, 0);
     lv_obj_set_style_bg_color(b, lv_color_hex(0x156B79), 0);
     lv_obj_add_event_cb(b, clicked, LV_EVENT_SHORT_CLICKED, reinterpret_cast<void*>(uintptr_t(action)));
     auto* l = lv_label_create(b);
@@ -127,13 +130,13 @@ void galleryClose(lv_event_t*) {
 void galleryPick(lv_event_t* e) {
     auto* b=lv_event_get_target(e);
     const char* name=lv_label_get_text(lv_obj_get_child(b,0));
-    char path[128];snprintf(path,sizeof(path),"/SSTV/RX/%s",name);
+    char path[128];snprintf(path,sizeof(path),"/SSTV/%s",name);
     if(Sstv::loadImage(path)){galleryClose(nullptr);update();}
     else lv_label_set_text(galleryTitle,tr("Chyba BMP - zavrit","BMP error - close"));
 }
 void storageAction(lv_event_t* e) {
     unsigned action=uintptr_t(lv_event_get_user_data(e));
-    if (gallery || dialog) return;
+    if (gallery || dialog || Sstv::status().transmitting) return;
     if(action==0){Sstv::saveImage();update();return;}
     if(action==2){Sstv::setAutoSave(!Sstv::autoSave());update();return;}
     if(Sstv::status().active)return;
@@ -151,16 +154,25 @@ void storageAction(lv_event_t* e) {
         return;
     }
     unsigned count=0;
-    File dir=SD.open("/SSTV/RX");
-    if(dir && dir.isDirectory()){
-        for(File f=dir.openNextFile();f && count<100;f=dir.openNextFile()){
-            const char* name=f.name();const char* slash=strrchr(name,'/');if(slash)name=slash+1;
-            size_t len=strlen(name);
-            if(!f.isDirectory() && len>4 && len<100 && strcasecmp(name+len-4,".bmp")==0){
-                auto* b=lv_btn_create(list);lv_obj_set_width(b,lv_pct(100));
-                auto* l=lv_label_create(b);lv_label_set_text(l,name);lv_obj_set_width(l,lv_pct(100));
-                lv_label_set_long_mode(l,LV_LABEL_LONG_SCROLL_CIRCULAR);
-                lv_obj_add_event_cb(b,galleryPick,LV_EVENT_SHORT_CLICKED,nullptr);++count;
+    for (const char* folder : {"TX", "RX"}) {
+        char directory[16];
+        snprintf(directory, sizeof(directory), "/SSTV/%s", folder);
+        File dir = SD.open(directory);
+        if (!dir || !dir.isDirectory()) continue;
+        for (File f = dir.openNextFile(); f && count < 100; f = dir.openNextFile()) {
+            const char* name = f.name();
+            const char* slash = strrchr(name, '/');
+            if (slash) name = slash+1;
+            const size_t len = strlen(name);
+            if (!f.isDirectory() && len > 4 && len < 100 && !strcasecmp(name+len-4, ".bmp")) {
+                auto* b = lv_btn_create(list);
+                lv_obj_set_width(b, lv_pct(100));
+                auto* l = lv_label_create(b);
+                lv_label_set_text_fmt(l, "%s/%s", folder, name);
+                lv_obj_set_width(l, lv_pct(100));
+                lv_label_set_long_mode(l, LV_LABEL_LONG_SCROLL_CIRCULAR);
+                lv_obj_add_event_cb(b, galleryPick, LV_EVENT_SHORT_CLICKED, nullptr);
+                ++count;
             }
             f.close();
         }
@@ -169,8 +181,12 @@ void storageAction(lv_event_t* e) {
 }
 void nextMode(lv_event_t*) {
     if (dialog || gallery || Sstv::status().active) return;
-    Sstv::selectMode(Sstv::Mode((unsigned(Sstv::selection()) + 1) % (unsigned(Sstv::Mode::S2) + 1)));
+    Sstv::selectMode(Sstv::Mode((unsigned(Sstv::selection()) + 1) % (unsigned(Sstv::LastMode) + 1)));
     update();
+}
+void sendPicture(lv_event_t*) {
+    if (gallery || dialog || Sstv::status().active || !Sstv::hasImage()) return;
+    requestNavigation(App::NavigationAction::SstvTransmit);
 }
 void removed(lv_event_t*) {
     Sstv::releaseImage();
@@ -202,9 +218,18 @@ void create() {
     lv_obj_set_width(progress, 165);
     lv_label_set_long_mode(progress, LV_LABEL_LONG_DOT);
     details = label(177, 331, &lv_font_montserrat_14);
-    minusLabel = button(8, 84, "-12.5 k", App::NavigationAction::Down);
-    toggleLabel = button(100, 120, "START", App::NavigationAction::Confirm);
-    plusLabel = button(228, 84, "+12.5 k", App::NavigationAction::Up);
+    txButton = lv_btn_create(lv_scr_act());
+    lv_obj_set_pos(txButton, 245, 360);
+    lv_obj_set_size(txButton, 71, 39);
+    lv_obj_set_style_pad_all(txButton, 0, 0);
+    lv_obj_set_style_bg_color(txButton, lv_color_hex(0x9E381F), 0);
+    auto* tx = lv_label_create(txButton);
+    lv_label_set_text(tx, "TX 36");
+    lv_obj_center(tx);
+    lv_obj_add_event_cb(txButton, sendPicture, LV_EVENT_LONG_PRESSED, nullptr);
+    minusLabel = button(4, 76, "-12.5 k", App::NavigationAction::Down);
+    toggleLabel = button(84, 78, "START", App::NavigationAction::Confirm);
+    plusLabel = button(166, 75, "+12.5 k", App::NavigationAction::Up);
     for(unsigned i=0;i<3;++i){
         auto* b=lv_btn_create(lv_scr_act());
         lv_obj_set_pos(b,190+i*43,55);lv_obj_set_size(b,41,26);
@@ -220,6 +245,7 @@ void create() {
 void navigate(App::NavigationAction action, App::CommandHandler handler, void* context) {
     if (dialog || gallery) return;
     if (action == App::NavigationAction::Confirm && handler) handler(App::Command::SstvToggle, context);
+    if (action == App::NavigationAction::SstvTransmit && handler) handler(App::Command::SstvTransmit, context);
     if (action == App::NavigationAction::Up) Sstv::tune(1);
     if (action == App::NavigationAction::Down) Sstv::tune(-1);
     update();
@@ -236,7 +262,9 @@ void update() {
     const auto& s = Sstv::status();
     if (s.active) lv_obj_add_state(modeButton, LV_STATE_DISABLED);
     else lv_obj_clear_state(modeButton, LV_STATE_DISABLED);
-    auto mode = s.receiving ? s.mode : Sstv::selection();
+    if (s.active || !Sstv::hasImage()) lv_obj_add_state(txButton, LV_STATE_DISABLED);
+    else lv_obj_clear_state(txButton, LV_STATE_DISABLED);
+    auto mode = (s.receiving || s.transmitting) ? s.mode : Sstv::selection();
     lv_label_set_text(modeLabel, mode == Sstv::Mode::Auto ? tr("Rezim: Auto","Mode: Auto") : Sstv::format(mode).name);
     char text[64];
     snprintf(text, sizeof(text), "%u.%06u MHz", unsigned(s.frequencyHz / 1000000),
@@ -249,15 +277,18 @@ void update() {
     lv_label_set_text(toggleLabel, s.active ? "STOP" : "START");
     lv_label_set_text(autoLabel,Sstv::autoSave()?"A+":"A-");
     const char* state = s.active ? tr("Cekam na VIS", "Waiting for VIS") : tr("Pripraveno", "Ready");
-    if (s.receiving) {
+    if (s.transmitting) {
+        snprintf(text, sizeof(text), "TX Robot36 %d/240", s.rows);
+        state = text;
+    } else if (s.receiving) {
         snprintf(text, sizeof(text), "%s %d/%d", Sstv::format(s.mode).name, s.rows, Sstv::format(s.mode).height);
         state = text;
     } else if (s.error == Sstv::Error::Memory) state = tr("Chybi pamet", "Out of memory");
     else if (s.error == Sstv::Error::Busy) state = tr("Radio obsazeno", "Radio busy");
     else if (s.error == Sstv::Error::Radio) state = tr("Chyba radia", "Radio error");
     else if (s.error == Sstv::Error::Timer) state = tr("Chyba casovace", "Timer error");
-    if (s.active && !s.receiving && mode != Sstv::Mode::Auto) state = tr("Cekam na sync","Waiting for sync");
-    if (!s.receiving && s.error == Sstv::Error::None && *Sstv::storageMessage()) state=Sstv::storageMessage();
+    if (s.active && !s.receiving && !s.transmitting && mode != Sstv::Mode::Auto) state = tr("Cekam na sync","Waiting for sync");
+    if (!s.receiving && !s.transmitting && s.error == Sstv::Error::None && *Sstv::storageMessage()) state=Sstv::storageMessage();
     lv_label_set_text(progress, state);
     snprintf(text, sizeof(text), "RX %u | %s %lu", s.frames, tr("ztr.", "lost"), (unsigned long)s.missing);
     lv_label_set_text(details, text);

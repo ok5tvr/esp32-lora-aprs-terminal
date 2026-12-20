@@ -1,3 +1,4 @@
+#include "services/robot36_tx.h"
 #include "services/robot36.h"
 #include <cassert>
 #include <cmath>
@@ -110,38 +111,88 @@ struct MemoryFile {
     }
 };
 
-void checkBmp(int height) {
+void checkBmp(int height, int width=320) {
     MemoryFile file;
-    std::vector<uint16_t> image(320 * height), copy(image.size());
+    std::vector<uint16_t> image(width * height), copy(image.size());
     for (size_t i = 0; i < image.size(); ++i) image[i] = uint16_t(i);
-    image[320 * (height-1)] = 0xf800;
-    assert(Sstv::Bmp::write(file, image.data(), height));
+    image[width * (height-1)] = 0xf800;
+    assert(Sstv::Bmp::write(file, image.data(), height, width));
     assert(file.size() == image.size()*3 + 54);
     assert(file.bytes[54] == 0 && file.bytes[55] == 0 && file.bytes[56] == 255);
-    assert(Sstv::Bmp::readHeight(file) == height);
-    assert(Sstv::Bmp::readPixels(file, copy.data(), height) && image == copy);
+    int w = 0;
+    assert(Sstv::Bmp::readHeight(file, &w) == height && w == width);
+    assert(Sstv::Bmp::readPixels(file, copy.data(), height, width) && image == copy);
     file.cursor = 0;
     file.bytes[30] = 1;
-    assert(!Sstv::Bmp::readHeight(file));
+    assert(!Sstv::Bmp::readHeight(file, &w));
     file.cursor = 0;
     file.bytes[30] = 0;
     file.bytes.pop_back();
-    assert(!Sstv::Bmp::readHeight(file));
+    assert(!Sstv::Bmp::readHeight(file, &w));
+}
+
+void checkPd(Sstv::Mode mode, int code, int w, int h, double pixel, bool manual) {
+    struct Result { int width, rows; } result{w,0};
+    Receiver r;
+    r.decoder = Sstv::Decoder([](int row, const uint16_t* p, void* context) {
+        auto& out = *static_cast<Result*>(context);
+        assert(row == out.rows);
+        // Shared red chroma with two distinct luminance levels.
+        for (int x : {out.width/4, out.width*3/4}) {
+            assert((p[x] >> 11) >= 29 && (p[x] & 0x7ff) < 128);
+            const auto v = p[out.width+x];
+            assert((v >> 11) >= 29 && (v & 31) > 10 && ((v>>5)&63) > 20);
+        }
+        out.rows += 2;
+    }, &result, manual ? mode : Sstv::Mode::Auto);
+    if (!manual) r.vis(code);
+    r.clock = manual ? .9998 : 1.0002;
+    const double ms = pixel*w/1000;
+    for (int y=0; y<h; y+=2) {
+        r.tone(1200,20); r.tone(1500,2.08);
+        r.tone(1738,ms); r.tone(2300,ms); r.tone(1767,ms); r.tone(2100,ms);
+    }
+    r.tone(1500,5);
+    assert(result.rows == h && r.decoder.frames() == 1 && r.decoder.mode() == mode);
+    assert(Sstv::format(mode).width == w);
+}
+
+void checkTx() {
+    Receiver r;
+    std::vector<uint16_t> image(320*240);
+    for (unsigned i=0; i<image.size(); ++i) image[i] = i%320 < 160 ? 0xf800 : 0x001f;
+    for (unsigned us=0; us<36910000; us+=80)
+        r.tone(Sstv::Tx::tone(image.data(),us), .08);
+    r.tone(1500,5);
+    assert(!Sstv::Tx::tone(image.data(),36910000));
+    assert(r.pairs == 120 && r.decoder.frames() == 1);
 }
 
 int main() {
+    checkTx();
+    puts("Robot36 TX to RX passed");
+    checkBmp(616,800);
+    checkBmp(496,640);
+    checkBmp(400,512);
     checkBmp(240);
     checkBmp(256);
     puts("BMP round trips and malformed file checks passed");
     using Sstv::Mode;
     for (int manual = 0; manual <= 1; ++manual) {
+        checkPd(Mode::PD50,93,320,256,286,manual);
+        checkPd(Mode::PD90,99,320,256,532,manual);
+        checkPd(Mode::PD120,95,640,496,190,manual);
+        checkPd(Mode::PD160,98,512,400,382,manual);
+        checkPd(Mode::PD180,96,640,496,286,manual);
+        checkPd(Mode::PD240,97,640,496,382,manual);
+        checkPd(Mode::PD290,94,800,616,286,manual);
         checkMode(Mode::R72,12,138,manual);
         checkMode(Mode::M1,44,146.432,manual);
         checkMode(Mode::M2,40,73.216,manual);
         checkMode(Mode::S1,60,138.240,manual);
         checkMode(Mode::S2,56,88.064,manual);
     }
-    puts("Robot72, Martin and Scottie automatic and manual reception passed");
+    puts("PD, Robot72, Martin and Scottie automatic and manual reception passed");
     Receiver overrideVis;
     overrideVis.decoder = Sstv::Decoder(Receiver::pair, &overrideVis, Mode::M2);
     overrideVis.vis(8, true);
@@ -155,7 +206,7 @@ int main() {
     assert(forced.pairs == 120 && forced.decoder.frames() == 1);
 
     Receiver r;
-    r.vis(99); r.tone(1200,9); assert(!r.decoder.receiving());
+    r.vis(127); r.tone(1200,9); assert(!r.decoder.receiving());
     r.vis(8,true); r.tone(1200,9); assert(!r.decoder.receiving());
     r.vis(8); r.tone(1200,9); assert(r.decoder.receiving());
     r.verifyPixels = false;

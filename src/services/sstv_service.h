@@ -7,6 +7,7 @@ enum class Error { None, Busy, Memory, Radio, Timer };
 struct Status {
     Mode mode = Mode::Auto;
     bool active = false;
+    bool transmitting = false;
     bool receiving = false;
     int rows = 0;
     unsigned frames = 0;
@@ -30,6 +31,7 @@ uint32_t tuningStep();
 bool setTuningStep(uint32_t hz);
 void busy();
 bool begin();
+bool transmit();
 void stop();
 void update();
 

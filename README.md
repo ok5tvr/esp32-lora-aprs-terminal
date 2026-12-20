@@ -4,9 +4,21 @@
 
 **Development build: v2.15.0-dev (hardware variant A).** [RF sensor protocols](docs/RF_TH_PROTOCOLS.md). Portrait LoRa APRS terminal, RS41 channel scanning/history/navigation, OOK thermometers at 433.920 MHz via DIO2/GPIO32 and optional QMC5883P. APRS, RS41, OOK, POCSAG and SSTV share one SX1278. Reception below the RA-02 specified 410 MHz lower limit is experimental.
 
-Open **SSTV** and tap the frequency to enter MHz and select the tuning step. Before pressing **START**, tap the mode button in the header to cycle through Auto, Robot36, Robot72, Martin M1/M2 and Scottie S1/S2. Auto requires a valid VIS header. Manual selection also accepts line sync without VIS. The selection survives a restart.
+Open **SSTV** and tap the frequency to enter MHz and select the tuning step. Before pressing **START**, tap the mode button in the header to cycle through Auto, Robot36, Robot72, Martin M1/M2, Scottie S1/S2 and the PD modes below. Auto requires a valid VIS header. Manual selection also accepts line sync without VIS. The selection survives a restart.
 
-**A+ / A-** toggles automatic saving, **SD** saves the completed picture and **Pic** opens the gallery when stopped. BMP files in `/SSTV/RX` retain the original 320 × 240 (Robot) or 320 × 256 (Martin and Scottie) resolution. The latter appear as centred 300 × 240 previews. **STOP** or Back returns the radio to APRS. Default tuning is 433.400 MHz with 12.5 kHz steps. See the [VS Code upload and test procedure (Czech)](README_CZ.md#sstv-robot36-a-aktualizace-přes-vs-code).
+**A+ / A-** toggles automatic saving, **SD** saves the completed picture and **Pic** opens the gallery when stopped. The display fits each image inside 320 × 240 without stretching. BMP files in `/SSTV/RX` retain native resolution. **STOP** or Back returns the radio to APRS. Default tuning is 433.400 MHz with 12.5 kHz steps. See the [VS Code upload and test procedure (Czech)](README_CZ.md#sstv-robot36-a-aktualizace-přes-vs-code).
+
+| RX mode | VIS | BMP |
+| --- | --- | --- |
+| Robot36 / Robot72 | 8 / 12 | 320 × 240 |
+| Martin M1 / M2 | 44 / 40 | 320 × 256 |
+| Scottie S1 / S2 | 60 / 56 | 320 × 256 |
+| PD50 / PD90 | 93 / 99 | 320 × 256 |
+| PD120 / PD180 / PD240 | 95 / 96 / 97 | 640 × 496 |
+| PD160 | 98 | 512 × 400 |
+| PD290 | 94 | 800 × 616 |
+
+**Experimental Robot36 TX** requires variant A with SX1278 DIO2 connected to GPIO32 and RESET on E3. Stop reception and use a complete picture or open **Pic**. You can put 24-bit uncompressed, bottom-up BMPs with a 54-byte header and a size listed above in `/SSTV/TX`. Check the displayed frequency, then hold **TX 36** to send the 320 × 240 preview once (36.91 s including VIS). STOP or Back aborts transmission. The radio returns to APRS. TX uses direct FSK with a square-wave input and a nominal +2 dBm setting. The encoder has been tested in software. Verify modulation and occupied bandwidth on a dummy load before on-air use. Only transmit where authorized.
 
 > [!IMPORTANT]
 > **Hardware variant A is required from v2.13.2.** With power off, move RA-02 RESET (pad 4) from GPIO32 to E3/EXIO3 (J6 schematic pin 15). DIO2 (pad 7) connects to GPIO32 (pin 13) for optional OOK reception. Never connect RESET and DIO2 together. Leave GPIO17 disconnected. Do not boot or flash pre-2.13.0 GPIO32-RESET firmware with DIO2 connected. For the first USB upgrade, leave DIO2 disconnected until the new firmware is flashed and power is off. Follow actual board signal labels; J6 numbers refer to the Rev 1.1 schematic.

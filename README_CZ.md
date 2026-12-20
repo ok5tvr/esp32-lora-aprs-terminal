@@ -33,9 +33,25 @@ git pull --ff-only
 
 Připojte Waveshare datovým USB kabelem. V panelu PlatformIO vyberte **Project Tasks → waveshare-esp32-release → General → Upload**. Po dokončení otevřete **Monitor** (115200 baudů).
 
-V menu vyberte **SSTV**. Klepnutím na frekvenci otevřete číselnou klávesnici s volbou kroku. Tlačítkem v záhlaví před příjmem přepínejte mezi Auto, Robot36, Robot72, Martin M1/M2 a Scottie S1/S2. Volba zůstane uložená i po restartu. Stiskněte **START**. Výchozí ladění je 433,400 MHz, krok je 12,5 kHz. Pro zkoušku nastavte UV-K1 na stejnou simplexní frekvenci v analogové FM. Zaklíčujte před spuštěním zvuku Robot36 a držte PTT až do konce. Režim Auto vyžaduje platnou hlavičku VIS. Při ruční volbě stačí řádková synchronizace. Na displeji uvidíte postup po řádcích, počet hotových obrázků (RX) a vynechaných vzorků (ztr.). Při STOP nebo odchodu z obrazovky se obnoví LoRa APRS.
+V menu vyberte **SSTV**. Klepnutím na frekvenci otevřete číselnou klávesnici s volbou kroku. Tlačítkem v záhlaví před příjmem přepínejte mezi Auto, Robot36, Robot72, Martin M1/M2, Scottie S1/S2 a režimy PD. Volba zůstane uložená i po restartu. Stiskněte **START**. Výchozí ladění je 433,400 MHz, krok je 12,5 kHz. Pro zkoušku nastavte UV-K1 na stejnou simplexní frekvenci v analogové FM. Zaklíčujte před spuštěním zvuku Robot36 a držte PTT až do konce. Režim Auto vyžaduje platnou hlavičku VIS. Při ruční volbě stačí řádková synchronizace. Na displeji uvidíte postup po řádcích, počet hotových obrázků (RX) a vynechaných vzorků (ztr.). Při STOP nebo odchodu z obrazovky se obnoví LoRa APRS.
 
-RA-02 dodává vzorky demodulované FM přes SPI. Tlačítko **A+ / A-** přepíná automatické ukládání, **SD** uloží hotový obrázek a **Obr** po zastavení příjmu otevře galerii. Soubory BMP v `/SSTV/RX` mají původní rozlišení 320 × 240 (Robot) nebo 320 × 256 (Martin a Scottie). Vyšší obrázky se na displeji zobrazí jako vycentrovaný náhled 300 × 240. Po opuštění obrazovky se obraz v PSRAM uvolní. Metodu vzorkování FEI popisuje [experiment FLN1021](https://github.com/jgromes/RadioLib/discussions/1445). Opravu synchronizace RS41 popisuje [diagnostika RS41](docs/RDZ_RS41.md).
+RA-02 dodává vzorky demodulované FM přes SPI. Tlačítko **A+ / A-** přepíná automatické ukládání, **SD** uloží hotový obrázek a **Obr** po zastavení příjmu otevře galerii. Soubory BMP v `/SSTV/RX` mají původní rozlišení podle tabulky. Náhled se vejde do 320 × 240 při zachování poměru stran. Po opuštění obrazovky se obraz v PSRAM uvolní. Metodu vzorkování FEI popisuje [experiment FLN1021](https://github.com/jgromes/RadioLib/discussions/1445). Opravu synchronizace RS41 popisuje [diagnostika RS41](docs/RDZ_RS41.md).
+
+| Režim příjmu | VIS | BMP |
+| --- | --- | --- |
+| Robot36 / Robot72 | 8 / 12 | 320 × 240 |
+| Martin M1 / M2 | 44 / 40 | 320 × 256 |
+| Scottie S1 / S2 | 60 / 56 | 320 × 256 |
+| PD50 / PD90 | 93 / 99 | 320 × 256 |
+| PD120 / PD180 / PD240 | 95 / 96 / 97 | 640 × 496 |
+| PD160 | 98 | 512 × 400 |
+| PD290 | 94 | 800 × 616 |
+
+### Experimentální vysílání Robot36
+
+Vyžaduje zapojení A s DIO2 na GPIO32 a RESET na E3. Po zastavení příjmu použijte hotový snímek nebo přes **Obr** otevřete galerii. Do `/SSTV/TX` můžete nahrát vlastní nekomprimované 24bitové BMP s hlavičkou 54 bajtů, řádky odspodu a rozlišením z tabulky. Zkontrolujte zobrazenou frekvenci a podržte **TX 36**. Terminál jednou odvysílá náhled 320 × 240 včetně VIS za 36,91 s. Tlačítka STOP a Zpět vysílání přeruší. Poté se obnoví APRS.
+
+SX1278 pracuje v přímém režimu FSK s obdélníkovým signálem na DIO2 a nastaveným výkonem +2 dBm. Kodér je ověřený softwarově. Před vysíláním do antény ověřte modulaci a šířku pásma na umělé zátěži. Vysílejte pouze na povolené frekvenci v rámci svého oprávnění.
 
 ## Hardware a zapojení
 
