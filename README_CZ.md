@@ -49,6 +49,12 @@ RA-02 dodává vzorky demodulované FM přes SPI. Tlačítko **A+ / A-** přepí
 | PD160 | 98 | 512 × 400 |
 | PD290 | 94 | 800 × 616 |
 
+### Textový editor SSTV
+
+Na záložce **Vysílání** stiskněte **Text**. Napište až 64 znaků a potvrďte klávesu ✓. Klepněte na obrázek v místě, kde má text začínat. V horním řádku můžete přepínat velikost písma (14, 18, 22 nebo 28 px) a podklad (obrázek, černá, modrá nebo bílá). Pod ním vyberte jednu z osmi barev. Bez načteného obrázku se nabídne jednobarevný podklad.
+
+**Použít** přenese výsledek do náhledu TX bez vysílání. **SD** jej také uloží jako nový BMP 320 × 240 do `/SSTV/TX`. Přes **Text** můžete přidat další nápis. **Zrušit** zahodí aktuální změnu, **Původní** odstraní všechny úpravy. Původní soubor zůstává beze změny. Neuložené úpravy se ztratí při načtení dalšího snímku nebo odchodu ze SSTV.
+
 ### Experimentální vysílání Robot36
 
 Vyžaduje zapojení A s DIO2 na GPIO32 a RESET na E3. Na záložce **Vysílání** použijte hotový snímek nebo přes **Obrázky** otevřete průzkumník. Do `/SSTV/TX` můžete nahrát vlastní nekomprimované 24bitové BMP s hlavičkou 54 bajtů, řádky odspodu a rozlišením z tabulky. Zkontrolujte zobrazenou frekvenci a podržte tlačítko **Držet TX 36**. Terminál jednou odvysílá náhled 320 × 240 včetně VIS za 36,91 s. Zelená čára v náhledu sleduje vysílaný řádek. V záhlaví uvidíte procenta i počet řádků. Tlačítka STOP a Zpět vysílání přeruší. Poté se obnoví APRS.

@@ -21,6 +21,11 @@ void selectMode(Mode mode);
 void tune(int direction);
 void loadSettings();
 bool saveImage();
+// The editor draws into a separate 320x240 RGB565 buffer.
+uint16_t* beginEdit();
+void endEdit(bool apply);
+bool hasEdits();
+void restoreOriginal();
 bool loadImage(const char* path);
 bool hasImage();
 bool loadPattern(unsigned index);

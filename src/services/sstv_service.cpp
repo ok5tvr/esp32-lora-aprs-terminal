@@ -46,6 +46,9 @@ uint32_t stepHz = 12500;
 bool settingsLoaded = false;
 bool automaticSave = true;
 bool completeImage = false;
+bool edited = false;
+uint16_t* draft = nullptr;
+constexpr size_t CanvasBytes = 320*240*sizeof(uint16_t);
 uint32_t imageFrequency = 433400000;
 const char* storageState = "";
 void persist() {
@@ -82,6 +85,7 @@ void render(int row, const uint16_t* pair, void*) {
     if (!pixels) return;
     if (row == 0) {
         completeImage = false;
+        edited = false;
         imageFrequency = view.frequencyHz;
         imageMode = decoder->mode();
         imageWidth = format(imageMode).width;
@@ -180,7 +184,35 @@ void tune(int direction) {
     const int64_t next = int64_t(view.frequencyHz) + int64_t(direction) * stepHz;
     if (next >= 430000000 && next <= 440000000) setFrequency(uint32_t(next));
 }
-bool hasImage() { return completeImage && pixels; }
+bool hasImage() { return (completeImage || edited) && pixels; }
+bool hasEdits() { return edited; }
+uint16_t* beginEdit() {
+    if (view.active || draft || !prepareImage()) return nullptr;
+    draft = static_cast<uint16_t*>(heap_caps_malloc(CanvasBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (!draft) view.error = Error::Memory;
+    return draft;
+}
+void endEdit(bool apply) {
+    if (apply && draft && pixels && !view.active) {
+        memcpy(pixels,draft,CanvasBytes);
+        firstDirty = 0;
+        lastDirty = 239;
+        edited = true;
+        view.error = Error::None;
+        storageState = text("Upraveno 320x240","Edited 320x240");
+    }
+    heap_caps_free(draft);
+    draft = nullptr;
+}
+void restoreOriginal() {
+    if (view.active || !edited || !pixels) return;
+    memset(pixels,0,CanvasBytes);
+    if (completeImage && original) preview(0,imageHeight);
+    edited = false;
+    firstDirty = 0;
+    lastDirty = 239;
+    storageState = "";
+}
 bool loadPattern(unsigned index) {
     if (index >= Patterns::Count || view.active || !prepareImage()) return false;
     auto* buffer = static_cast<uint16_t*>(heap_caps_realloc(original, 320*240*2,
@@ -196,6 +228,7 @@ bool loadPattern(unsigned index) {
             original[y*320+x] = Patterns::pixel(Patterns::Id(index), x, y);
     preview(0,240);
     completeImage = true;
+    edited = false;
     view.error = Error::None;
     storageState = "Test 320x240";
     return true;
@@ -216,13 +249,15 @@ bool saveImage() {
     else snprintf(stamp, sizeof(stamp), "boot_%lu", (unsigned long)(esp_timer_get_time()/1000000));
     unsigned n = 0;
     do {
-        snprintf(path, sizeof(path), "/SSTV/RX/%s_%lu_%s_%u.bmp", stamp, (unsigned long)imageFrequency,
-                 imageMode == Mode::Auto ? "BMP" : format(imageMode).name, n++);
+        snprintf(path, sizeof(path), "/SSTV/%s/%s_%lu_%s_%u.bmp", edited ? "TX" : "RX", stamp,
+                 (unsigned long)(edited ? view.frequencyHz : imageFrequency),
+                 edited ? "Text" : imageMode == Mode::Auto ? "BMP" : format(imageMode).name, n++);
     } while (SD.exists(path) && n < 1000);
     if (SD.exists(path)) { storageState = text("Shoda nazvu SD","SD name collision"); return false; }
     File f = SD.open(path, FILE_WRITE);
     if (!f) { storageState = text("Chyba otevreni SD","SD open failed"); return false; }
-    bool ok = Bmp::write(f, original, imageHeight, imageWidth);
+    bool ok = edited ? Bmp::write(f,pixels,240,320)
+                     : Bmp::write(f,original,imageHeight,imageWidth);
     f.close();
     if (!ok) SD.remove(path);
     storageState=ok?"SD OK":text("Chyba zapisu SD","SD write failed");
@@ -270,6 +305,7 @@ bool loadImage(const char* path) {
         memset(pixels,0,320*240*2);
         preview(0,H);
         completeImage=true;
+        edited = false;
         view.error = Error::None;
         snprintf(imageInfo,sizeof(imageInfo),"BMP %dx%d",W,H);
         storageState = imageInfo;
@@ -287,7 +323,7 @@ uint16_t* prepareImage() {
     return pixels;
 }
 void releaseImage() {
-    completeImage = false;
+    completeImage = edited = false;
     storageState = "";
     heap_caps_free(original);
     original = nullptr;

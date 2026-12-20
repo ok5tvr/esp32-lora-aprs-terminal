@@ -20,6 +20,8 @@ Open **SSTV → Receive** and tap the frequency to enter MHz and select the tuni
 | PD160 | 98 | 512 × 400 |
 | PD290 | 94 | 800 × 616 |
 
+**Text editor** — Open **Transmit → Text**, enter up to 64 characters and tap ✓. Tap the picture to position the top left of the text. Cycle through 14, 18, 22 and 28 px and choose from eight colours. Use a loaded picture or a black, blue or white background. **Apply** updates the TX preview without transmitting. **SD** also saves a new 320 × 240 BMP in `/SSTV/TX`. Reopen the editor to add another caption. **Cancel** discards the current change and **Original** removes all edits. The source file stays intact. Unsaved edits are lost when you replace the image or leave SSTV.
+
 **Experimental Robot36 TX** requires variant A with SX1278 DIO2 connected to GPIO32 and RESET on E3. Select **Transmit** with a completed picture. You can put 24-bit uncompressed, bottom-up BMPs with a 54-byte header and a size listed above in `/SSTV/TX`. Check the displayed frequency, then press and hold **Hold TX 36** to send the 320 × 240 preview once (36.91 s including VIS). A green line tracks the current row on the display. The header shows percentage and row count. STOP or Back aborts transmission. The radio returns to APRS. TX uses direct FSK with a square-wave input and a nominal +2 dBm setting. The encoder has been tested in software. Verify modulation and occupied bandwidth on a dummy load before on-air use. Only transmit where authorized.
 
 > [!IMPORTANT]

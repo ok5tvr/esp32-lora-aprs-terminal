@@ -1,3 +1,4 @@
+#include "ui/screens/sstv_editor.h"
 #include "ui/screens/sstv_screen.h"
 #include "app/localization.h"
 #include "services/sstv_service.h"
@@ -21,7 +22,7 @@ Source source;
 bool attached, previewing;
 constexpr int ImageY = 125;
 lv_obj_t *canvas, *frequency, *progress, *details, *marker, *tabs[3];
-lv_obj_t *modeButton, *txButton, *choose, *toggle, *save, *automatic, *minusKey, *plusKey;
+lv_obj_t *modeButton, *txButton, *choose, *edit, *toggle, *save, *automatic, *minusKey, *plusKey;
 lv_obj_t *sources[3], *gallery, *fileTitle, *returnList, *useTx, *exportBmp;
 lv_obj_t *dialog = nullptr, *entry = nullptr, *stepSelect = nullptr, *hint = nullptr;
 const char* tr(const char* cz, const char* en) { return App::Localization::text(cz,en); }
@@ -238,6 +239,7 @@ void removed(lv_event_t*) {
 }
 
 bool back() {
+    if (SstvEditor::back()) return true;
     if (dialog) { closeDialog(); return true; }
     if (page == Explorer && previewing) {
         previewing = false;
@@ -267,7 +269,8 @@ void create() {
     selectKey(tabs,Rx);
     frequency = key(3,91,178,"MHz",openDialog);
     modeButton = key(185,91,132,"Auto",nextMode);
-    choose = key(185,91,132,tr("Obrazky","Pictures"),changePage,Explorer);
+    choose = key(157,91,86,tr("Obrazky","Pictures"),changePage,Explorer);
+    edit = key(247,91,70,"Text",[](lv_event_t*) { SstvEditor::open(); });
     canvas = lv_canvas_create(lv_scr_act());
     lv_obj_set_pos(canvas,0,ImageY);
     lv_obj_add_event_cb(canvas,removed,LV_EVENT_DELETE,nullptr);
@@ -309,7 +312,7 @@ void create() {
 }
 
 void navigate(App::NavigationAction action, App::CommandHandler handler, void* context) {
-    if (dialog || page == Explorer) return;
+    if (dialog || SstvEditor::active() || page == Explorer) return;
     using N = App::NavigationAction;
     const bool active = Sstv::status().active;
     if (action == N::Confirm && handler && (page == Rx || active))
@@ -322,7 +325,7 @@ void navigate(App::NavigationAction action, App::CommandHandler handler, void* c
 }
 
 void update() {
-    if (!canvas) return;
+    if (!canvas || SstvEditor::active()) return;
     const auto& s = Sstv::status();
     const bool browsing = page == Explorer && !previewing;
     const bool preview = page == Explorer && previewing;
@@ -338,6 +341,9 @@ void update() {
     show(marker,s.transmitting && s.rows > 0);
     show(modeButton,page == Rx);
     enable(modeButton,!s.active);
+    lv_obj_set_width(frequency,page == Tx ? 150 : 178);
+    show(edit,page == Tx);
+    enable(edit,!s.active);
     show(choose,page == Tx);
     enable(choose,!s.active);
     show(save,page == Rx);
