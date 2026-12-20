@@ -6,11 +6,16 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
+#include <SD.h>
+#include <cstring>
+#include "drivers/sd_card_driver.h"
 
 namespace Ui::SstvScreen {
 namespace {
 lv_obj_t *canvas, *frequency, *progress, *details, *toggleLabel;
 bool attached;
+lv_obj_t* gallery = nullptr;
+lv_obj_t* autoLabel = nullptr;
 lv_obj_t *minusLabel, *plusLabel;
 lv_obj_t *dialog = nullptr, *entry = nullptr, *stepSelect = nullptr, *hint = nullptr;
 const char* tr(const char* cz, const char* en) { return App::Localization::text(cz,en); }
@@ -58,10 +63,17 @@ void dialogAction(lv_event_t* e) {
     closeDialog();
     update();
 }
+void numberKey(lv_event_t* e) {
+    unsigned k=uintptr_t(lv_event_get_user_data(e));
+    if(k==11) lv_textarea_del_char(entry);
+    else if(k==10) lv_textarea_add_text(entry,".");
+    else {char s[2]={char('0'+k),0};lv_textarea_add_text(entry,s);}
+}
 void openDialog(lv_event_t*) {
     if (dialog || Sstv::status().active) return;
     dialog = lv_obj_create(lv_scr_act());
     lv_obj_set_size(dialog, 320, 340);
+    lv_obj_set_style_pad_all(dialog, 6, 0);
     lv_obj_set_pos(dialog, 0, 55);
     lv_obj_clear_flag(dialog, LV_OBJ_FLAG_SCROLLABLE);
     entry = lv_textarea_create(dialog);
@@ -82,11 +94,18 @@ void openDialog(lv_event_t*) {
     hint = lv_label_create(dialog);
     lv_obj_set_pos(hint, 0, 88);
     lv_label_set_text(hint, "MHz");
-    auto* kb = lv_keyboard_create(dialog);
-    lv_keyboard_set_mode(kb, LV_KEYBOARD_MODE_NUMBER);
-    lv_keyboard_set_textarea(kb, entry);
-    lv_obj_set_size(kb, 280, 145);
-    lv_obj_set_pos(kb, 0, 112);
+    const unsigned keys[]={1,2,3,4,5,6,7,8,9,10,0,11};
+    for(unsigned i=0;i<12;++i){
+        auto* b=lv_btn_create(dialog);
+        lv_obj_set_size(b,94,35);
+        lv_obj_set_pos(b, (i%3)*100, 103+(i/3)*40);
+        auto* l=lv_label_create(b);
+        char s[2]={char('0'+keys[i]),0};
+        lv_label_set_text(l,keys[i]==10?".":keys[i]==11?"DEL":s);
+        lv_obj_center(l);
+        lv_obj_add_event_cb(b,numberKey,LV_EVENT_SHORT_CLICKED,reinterpret_cast<void*>(uintptr_t(keys[i])));
+    }
+    lv_obj_move_foreground(dialog);
     for (int i = 0; i < 2; ++i) {
         auto* b = lv_btn_create(dialog);
         lv_obj_set_size(b, 125, 35);
@@ -97,9 +116,48 @@ void openDialog(lv_event_t*) {
         lv_obj_center(l);
     }
 }
+void galleryClose(lv_event_t*) {
+    if(gallery) lv_obj_del(gallery);
+    gallery=nullptr;
+}
+void galleryPick(lv_event_t* e) {
+    auto* b=lv_event_get_target(e);
+    const char* name=lv_label_get_text(lv_obj_get_child(b,0));
+    char path[128];snprintf(path,sizeof(path),"/SSTV/RX/%s",name);
+    if(Sstv::loadImage(path)){galleryClose(nullptr);update();}
+}
+void storageAction(lv_event_t* e) {
+    unsigned action=uintptr_t(lv_event_get_user_data(e));
+    if(action==0){Sstv::saveImage();return;}
+    if(action==2){Sstv::setAutoSave(!Sstv::autoSave());update();return;}
+    if(gallery || dialog || Sstv::status().active || !Drivers::SdCard::status().mounted)return;
+    gallery=lv_obj_create(lv_scr_act());
+    lv_obj_set_size(gallery,320,320);lv_obj_set_pos(gallery,0,65);
+    auto* close=lv_btn_create(gallery);lv_obj_set_size(close,280,35);
+    auto* l=lv_label_create(close);lv_label_set_text(l,tr("Zavrit","Close"));lv_obj_center(l);
+    lv_obj_add_event_cb(close,galleryClose,LV_EVENT_SHORT_CLICKED,nullptr);
+    auto* list=lv_obj_create(gallery);lv_obj_set_pos(list,0,40);lv_obj_set_size(list,280,240);
+    lv_obj_set_flex_flow(list,LV_FLEX_FLOW_COLUMN);
+    File dir=SD.open("/SSTV/RX");
+    if(dir && dir.isDirectory()){
+        unsigned count=0;
+        for(File f=dir.openNextFile();f && count<100;f=dir.openNextFile()){
+            const char* name=f.name();const char* slash=strrchr(name,'/');if(slash)name=slash+1;
+            size_t len=strlen(name);
+            if(!f.isDirectory() && len>4 && len<100 && strcmp(name+len-4,".bmp")==0){
+                auto* b=lv_btn_create(list);lv_obj_set_width(b,lv_pct(100));
+                auto* l=lv_label_create(b);lv_label_set_text(l,name);lv_obj_set_width(l,lv_pct(100));
+                lv_label_set_long_mode(l,LV_LABEL_LONG_SCROLL_CIRCULAR);
+                lv_obj_add_event_cb(b,galleryPick,LV_EVENT_SHORT_CLICKED,nullptr);++count;
+            }
+            f.close();
+        }
+    }
+}
 void removed(lv_event_t*) {
     Sstv::releaseImage();
     canvas = nullptr;
+    gallery=nullptr;
     attached = false;
     dialog = entry = stepSelect = hint = nullptr;
 }
@@ -120,11 +178,20 @@ void create() {
     minusLabel = button(8, 84, "-12.5 k", App::NavigationAction::Down);
     toggleLabel = button(100, 120, "START", App::NavigationAction::Confirm);
     plusLabel = button(228, 84, "+12.5 k", App::NavigationAction::Up);
+    for(unsigned i=0;i<3;++i){
+        auto* b=lv_btn_create(lv_scr_act());
+        lv_obj_set_pos(b,190+i*43,55);lv_obj_set_size(b,41,26);
+        lv_obj_set_style_pad_all(b,0,0);
+        auto* l=lv_label_create(b);lv_label_set_text(l,i==0?"SD":i==1?"PIC":"A");
+        lv_obj_center(l);
+        lv_obj_add_event_cb(b,storageAction,LV_EVENT_SHORT_CLICKED,reinterpret_cast<void*>(uintptr_t(i)));
+        if(i==2)autoLabel=l;
+    }
     update();
 }
 
 void navigate(App::NavigationAction action, App::CommandHandler handler, void* context) {
-    if (dialog) { if (action == App::NavigationAction::Confirm) return; return; }
+    if (dialog || gallery) return;
     if (action == App::NavigationAction::Confirm && handler) handler(App::Command::SstvToggle, context);
     if (action == App::NavigationAction::Up) Sstv::tune(1);
     if (action == App::NavigationAction::Down) Sstv::tune(-1);
@@ -141,7 +208,7 @@ void update() {
     }
     const auto& s = Sstv::status();
     char text[64];
-    snprintf(text, sizeof(text), "%u.%04u MHz   FM", unsigned(s.frequencyHz / 1000000),
+    snprintf(text, sizeof(text), "%u.%04u MHz", unsigned(s.frequencyHz / 1000000),
              unsigned(s.frequencyHz % 1000000 / 100));
     lv_label_set_text(frequency, text);
     snprintf(text, sizeof(text), "-%g k", double(Sstv::tuningStep()) / 1000);
@@ -149,6 +216,7 @@ void update() {
     snprintf(text, sizeof(text), "+%g k", double(Sstv::tuningStep()) / 1000);
     lv_label_set_text(plusLabel, text);
     lv_label_set_text(toggleLabel, s.active ? "STOP" : "START");
+    lv_label_set_text(autoLabel,Sstv::autoSave()?"A+":"A-");
     const char* state = s.active ? tr("Cekam na VIS", "Waiting for VIS") : tr("Pripraveno", "Ready");
     if (s.receiving) {
         snprintf(text, sizeof(text), "Robot36 %d/240", s.rows);
@@ -157,6 +225,7 @@ void update() {
     else if (s.error == Sstv::Error::Busy) state = tr("Radio obsazeno", "Radio busy");
     else if (s.error == Sstv::Error::Radio) state = tr("Chyba radia", "Radio error");
     else if (s.error == Sstv::Error::Timer) state = tr("Chyba casovace", "Timer error");
+    if (!s.receiving && *Sstv::storageMessage()) state=Sstv::storageMessage();
     lv_label_set_text(progress, state);
     snprintf(text, sizeof(text), "RX %u | %s %lu", s.frames, tr("ztr.", "lost"), (unsigned long)s.missing);
     lv_label_set_text(details, text);
