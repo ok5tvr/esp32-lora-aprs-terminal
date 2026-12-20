@@ -10,7 +10,7 @@ bool near(float x, float center, float radius) { return std::fabs(x - center) <=
 uint8_t intensity(float hz) { return clampByte(int((hz - 1500.f) * (255.f / 800.f) + 0.5f)); }
 }
 
-float Robot36::frequency(int16_t input) {
+float Decoder::frequency(int16_t input) {
     // DC-block the carrier offset. Mix at Fs/4 and low-pass both quadratures
     // with a 15-tap Hamming-windowed sinc (1 kHz cutoff). The quadrature LO
     // has only four phases, so only one real multiply per tap is needed.
@@ -33,51 +33,127 @@ float Robot36::frequency(int16_t input) {
     return Rate / 4.f + angle * 994.718394f; // Fs / (2*pi)
 }
 
-void Robot36::loseSync() {
+void Decoder::loseSync() {
     state_ = Search;
+    pulse_ = 0;
     leader_ = misses_ = ticks_ = votes_ = 0;
     row_ = 0;
 }
 
-void Robot36::sample(int16_t input) { tone(frequency(input)); }
+void Decoder::sample(int16_t input) { tone(frequency(input)); }
 
-void Robot36::tone(float hz) {
+void Decoder::tone(float hz) {
     if (state_ == Search) {
+        // Forced reception can also lock onto a line without a VIS header.
+        if (selected_ != Mode::Auto) {
+            if (near(hz, 1200, 90)) pulse_ = std::min(pulse_ + 1, 76);
+            else if (hz > 1400) {
+                const bool martin = selected_ == Mode::M1 || selected_ == Mode::M2;
+                if (pulse_ >= (martin ? 20 : 40) && pulse_ <= (martin ? 40 : 75)) {
+                    start(selected_, martin ? 4862 : 9000);
+                    return;
+                }
+                pulse_ = 0;
+            } else if (hz < 1050) pulse_ = 0;
+        }
         if (near(hz, 1900, 110)) {
             leader_ = std::min(leader_ + 1, Rate);
             misses_ = 0;
         } else if (leader_ >= Rate / 6 && near(hz, 1200, 70)) {
             state_ = Vis;
-            ticks_ = votes_ = 0;
+            ticks_ = votes_ = ones_ = vis_ = 0;
         } else if (++misses_ > 9) {
             leader_ = misses_ = 0;
         }
         return;
     }
     // Half-samples give exact 30 ms VIS slots and 150 ms scan lines.
+    if (state_ == Image && mode_ != Mode::R36) { scanColor(hz); return; }
     ticks_ += 2;
     if (state_ == Image) { scan(hz); return; }
     constexpr int slotTicks = 375;
     const int slot = ticks_ / slotTicks, part = ticks_ % slotTicks;
     if (slot == 10) {
-        state_ = Image;
-        unconfirmedLines_ = 0;
-        syncFound_ = false;
-        row_ = nextY_ = nextC_ = syncVotes_ = correction_ = 0;
-        ticks_ -= 10 * slotTicks;
+        Mode found = selected_;
+        if (found == Mode::Auto && !__builtin_parity(vis_)) {
+            for (unsigned i = 1; i <= unsigned(Mode::S2); ++i)
+                if (format(Mode(i)).vis == int(vis_ & 127)) found = Mode(i);
+        }
+        if (found == Mode::Auto) { loseSync(); return; }
+        start(found, (ticks_ - 10 * slotTicks) * 80);
         return;
     }
-    // Start, seven LSB-first data bits (VIS 8), even parity, stop.
-    const int expected = (slot == 0 || slot == 9) ? 1200 :
-                         (slot == 4 || slot == 8) ? 1100 : 1300;
-    if (part >= 90 && part < 285 && near(hz, expected, 65)) ++votes_;
+    const bool framing = slot == 0 || slot == 9;
+    if (part >= 90 && part < 285) {
+        if (near(hz, framing ? 1200 : 1300, 65)) ++votes_;
+        if (!framing && near(hz, 1100, 65)) ++ones_;
+    }
     if (part >= 300 && part < 302) {
-        if (votes_ < 58) { loseSync(); return; }
-        votes_ = 0;
+        if (std::max(votes_, ones_) < 58 && (framing || selected_ == Mode::Auto)) {
+            loseSync(); return;
+        }
+        if (ones_ > votes_) vis_ |= 1u << (slot - 1);
+        votes_ = ones_ = 0;
     }
 }
 
-void Robot36::scan(float hz) {
+void Decoder::start(Mode mode, int offsetUs) {
+    state_ = Image;
+    mode_ = mode;
+    ticks_ = offsetUs / 80;
+    // Scottie has an extra initial sync before the first green channel.
+    elapsedUs_ = offsetUs - (mode >= Mode::S1 ? 9000 : 0);
+    unconfirmedLines_ = 0;
+    syncFound_ = offsetUs >= 4000 && mode < Mode::S1;
+    row_ = nextY_ = nextC_ = syncVotes_ = correction_ = pulse_ = 0;
+    std::fill_n(column_, 3, 0);
+}
+
+void Decoder::scanColor(float hz) {
+    // Keep fractional sample remainders across lines (160 us/sample).
+    elapsedUs_ += 1000000 / Rate;
+    const auto& spec = format(mode_);
+    const int syncEnd = spec.syncEndUs;
+    if (!syncFound_ && elapsedUs_ >= syncEnd - 10500 && elapsedUs_ < syncEnd + 2400) {
+        if (near(hz, 1200, 100)) ++syncVotes_;
+        else if (hz > 1400 && syncVotes_ >= 16) {
+            elapsedUs_ = syncEnd;
+            syncFound_ = true;
+        }
+    }
+    // Y, Cr, Cb for Robot72. Green, blue, red for Martin and Scottie.
+    for (int c = 0; c < 3; ++c) {
+        int& x = column_[c];
+        const int duration = spec.durationUs[c];
+        if (x < Width && (elapsedUs_ - spec.startUs[c]) * Width >= (2*x + 1) * duration / 2)
+            channels_[c][x++] = intensity(hz);
+    }
+    if (elapsedUs_ < spec.lineUs) return;
+    if (syncFound_) unconfirmedLines_ = 0;
+    else if (++unconfirmedLines_ >= 5) { loseSync(); return; }
+    for (int x = 0; x < Width; ++x) {
+        int g = channels_[0][x], b = channels_[1][x], r = channels_[2][x];
+        if (mode_ == Mode::R72) {
+            const int y = g, cr = b - 128, cb = r - 128;
+            r = clampByte(y + 359 * cr / 256);
+            g = clampByte(y - (88 * cb + 183 * cr) / 256);
+            b = clampByte(y + 454 * cb / 256);
+        }
+        rgb_[(row_ & 1) * Width + x] = ((r & 248) << 8) | ((g & 252) << 3) | (b >> 3);
+    }
+    if ((row_ & 1) && sink_) sink_(row_ - 1, rgb_, context_);
+    elapsedUs_ -= spec.lineUs;
+    syncFound_ = false;
+    syncVotes_ = 0;
+    std::fill_n(column_, 3, 0);
+    if (++row_ == spec.height) {
+        ++frames_;
+        state_ = Search;
+        leader_ = misses_ = 0;
+    }
+}
+
+void Decoder::scan(float hz) {
     // Use the trailing edge of the sync pulse to follow the sender's clock.
     // Only search around the predicted sync, never in the picture data.
     if (ticks_ < 156 && !syncFound_) {
@@ -111,7 +187,7 @@ void Robot36::scan(float hz) {
     }
 }
 
-void Robot36::finishPair() {
+void Decoder::finishPair() {
     for (int x = 0; x < Width; ++x) {
         const int cr = chroma_[0][x / 2] - 128, cb = chroma_[1][x / 2] - 128;
         for (int r = 0; r < 2; ++r) {

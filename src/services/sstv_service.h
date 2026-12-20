@@ -1,9 +1,11 @@
 #pragma once
 #include <cstdint>
+#include "services/robot36.h"
 
 namespace Sstv {
 enum class Error { None, Busy, Memory, Radio, Timer };
 struct Status {
+    Mode mode = Mode::Auto;
     bool active = false;
     bool receiving = false;
     int rows = 0;
@@ -13,6 +15,8 @@ struct Status {
     Error error = Error::None;
 };
 const Status& status();
+Mode selection();
+void selectMode(Mode mode);
 void tune(int direction);
 void loadSettings();
 bool saveImage();

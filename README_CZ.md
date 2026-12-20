@@ -33,9 +33,9 @@ git pull --ff-only
 
 Připojte Waveshare datovým USB kabelem. V panelu PlatformIO vyberte **Project Tasks → waveshare-esp32-release → General → Upload**. Po dokončení otevřete **Monitor** (115200 baudů).
 
-V menu vyberte **SSTV Robot36**, nastavte frekvenci a stiskněte **START**. Výchozí ladění je 433,400 MHz, krok je 12,5 kHz. Pro zkoušku nastavte UV-K1 na stejnou simplexní frekvenci v analogové FM. Zaklíčujte před spuštěním zvuku Robot36 a držte PTT až do konce. Přijímač potřebuje úvodní identifikaci VIS. Na displeji uvidíte postup po řádcích, počet hotových obrázků (RX) a vynechaných vzorků (ztr.). Při STOP nebo odchodu z obrazovky se obnoví LoRa APRS.
+V menu vyberte **SSTV**. Klepnutím na frekvenci otevřete číselnou klávesnici s volbou kroku. Tlačítkem v záhlaví před příjmem přepínejte mezi Auto, Robot36, Robot72, Martin M1/M2 a Scottie S1/S2. Volba zůstane uložená i po restartu. Stiskněte **START**. Výchozí ladění je 433,400 MHz, krok je 12,5 kHz. Pro zkoušku nastavte UV-K1 na stejnou simplexní frekvenci v analogové FM. Zaklíčujte před spuštěním zvuku Robot36 a držte PTT až do konce. Režim Auto vyžaduje platnou hlavičku VIS. Při ruční volbě stačí řádková synchronizace. Na displeji uvidíte postup po řádcích, počet hotových obrázků (RX) a vynechaných vzorků (ztr.). Při STOP nebo odchodu z obrazovky se obnoví LoRa APRS.
 
-RA-02 dodává vzorky demodulované FM přes SPI. Obrázek 320 × 240 se ukládá do PSRAM a po opuštění obrazovky se uvolní. Metodu vzorkování FEI popisuje [experiment FLN1021](https://github.com/jgromes/RadioLib/discussions/1445). Opravu synchronizace RS41 popisuje [diagnostika RS41](docs/RDZ_RS41.md).
+RA-02 dodává vzorky demodulované FM přes SPI. Tlačítko **A+ / A-** přepíná automatické ukládání, **SD** uloží hotový obrázek a **Obr** po zastavení příjmu otevře galerii. Soubory BMP v `/SSTV/RX` mají původní rozlišení 320 × 240 (Robot) nebo 320 × 256 (Martin a Scottie). Vyšší obrázky se na displeji zobrazí jako vycentrovaný náhled 300 × 240. Po opuštění obrazovky se obraz v PSRAM uvolní. Metodu vzorkování FEI popisuje [experiment FLN1021](https://github.com/jgromes/RadioLib/discussions/1445). Opravu synchronizace RS41 popisuje [diagnostika RS41](docs/RDZ_RS41.md).
 
 ## Hardware a zapojení
 
